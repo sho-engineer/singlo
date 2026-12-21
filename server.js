@@ -3,6 +3,7 @@ import express from "express";
 import { auth } from "./auth.js";
 import { rankHandler, sqliteRank } from "./rank.js";
 import { platform } from "./server/platform.js";
+import { live } from "./server/live.js";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
@@ -108,6 +109,7 @@ app.post("/api/coach", (req, res) => {
 youtubeSearch(app);
 app.use(express.static("dist"));
 const server = app.listen(process.env.PORT || 3000, "0.0.0.0");
+live(server);
 import { WebSocketServer } from "ws";
 import { randomUUID } from "node:crypto";
 const rooms = new Map();
