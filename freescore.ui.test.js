@@ -38,6 +38,9 @@ try {
   console.log(live.split("\n").filter((l) => /調和|時間|揺れ/.test(l)).join(" / "));
   await page.getByText("歌い終わった（採点する）").click();
   await page.getByRole("heading", { name: "採点結果" }).waitFor();
+  // 発表演出: 数え上げが止まると順位の言葉と詳細が出る
+  await page.locator(".reveal.landed .reveal-rank").waitFor({ timeout: 6000 });
+  await page.waitForTimeout(900);
   const out = await page.locator(".voice").innerText();
   console.log(out.split("\n").slice(0, 12).join(" | "));
   assert(!/伴奏の音が届いていません/.test(live), "tab audio reached");

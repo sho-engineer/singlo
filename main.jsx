@@ -3,6 +3,7 @@ import { savedVideos } from "./youtube";
 import { Discover } from "./Discover";
 import { VideoLink, Youtube } from "./Youtube";
 import { Edit } from "./Edit";
+import { Reveal } from "./Reveal";
 import { Account, useAccount } from "./Account";
 import { Remote, useHost } from "./Remote";
 import { Range, Radar, Radar5, fiveAxes } from "./Coach";
@@ -23,7 +24,6 @@ import {
   ChevronRight,
   AudioLines,
   Headphones,
-  Trophy,
   Globe,
   Play,
   Plus,
@@ -186,7 +186,7 @@ function App() {
       }
       R({
         s,
-        mode:part!=null?"精密採点":mode,
+        mode: part != null ? "精密採点" : mode,
         ctx,
         stream,
         record,
@@ -847,17 +847,24 @@ function App() {
                 <h2>{songs[result.sid].title}</h2>
                 {result.mic ? (
                   <>
-                    <Trophy color="#ffb430" />
-                    <h1>{result.total.toFixed(3)} 点</h1>
-                    {result.bonus && (
-                      <p className="score-split">
-                        素点 {result.base.toFixed(3)} ＋ 加点{" "}
-                        <b>{result.bonus.total.toFixed(3)}</b>
-                      </p>
-                    )}
-                    {result.practice ? "練習記録" : "採点結果"}
-                    {result.record && list([result])}
-                    {analysis(result)}
+                    <Reveal
+                      total={result.total}
+                      best={
+                        result.practice
+                          ? undefined
+                          : bestBefore(history, result)
+                      }
+                    >
+                      {result.bonus && (
+                        <p className="score-split">
+                          素点 {result.base.toFixed(3)} ＋ 加点{" "}
+                          <b>{result.bonus.total.toFixed(3)}</b>
+                        </p>
+                      )}
+                      {result.practice ? "練習記録" : "採点結果"}
+                      {result.record && list([result])}
+                      {analysis(result)}
+                    </Reveal>
                   </>
                 ) : (
                   <p>伴奏再生終了 ・ 採点なし</p>
@@ -883,3 +890,11 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(<App />);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+
+// この曲のこれまでの最高点（今回の結果は除く。記録がなければ undefined）
+function bestBefore(history, r) {
+  const past = history.filter(
+    (h) => h.id !== r.id && h.sid === r.sid && h.mic && !h.practice,
+  );
+  return past.length ? Math.max(...past.map((h) => h.total)) : undefined;
+}

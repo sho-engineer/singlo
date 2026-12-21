@@ -1,4 +1,4 @@
-const key = "singlo-v18";
+const key = "singlo-v19";
 self.oninstall = (e) =>
   e.waitUntil(
     (async () => {
@@ -11,9 +11,10 @@ self.oninstall = (e) =>
         "hero.webp",
         ...Array.from({ length: 16 }, (_, i) => "live/" + i + ".webp"),
         "192.png",
-        "mic-192.png",
-        "mic-512.png",
-        "mic.svg",
+        "icon-192.png",
+        "icon-512.png",
+        "icon.svg",
+        "favicon-32.png",
         "manifest.webmanifest",
         ...Array.from({ length: 8 }, (_, i) => i + ".webp"),
       ]);

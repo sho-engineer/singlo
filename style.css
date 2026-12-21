@@ -1936,3 +1936,166 @@ body:has(.veil) {
   justify-self: start;
   padding: 4px 0;
 }
+
+/* 採点結果の発表演出 */
+.reveal {
+  position: relative;
+  cursor: pointer;
+  container-type: inline-size;
+  width: 100%;
+}
+.reveal-mute {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  padding: 6px;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+}
+.reveal-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 18px 0 6px;
+}
+.reveal-num {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(36px, 20cqi, 104px);
+  white-space: nowrap;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #fff 10%, #45f0c2 55%, #b7a4ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(69, 240, 194, 0.25));
+}
+.reveal-num small {
+  display: inline;
+  font-size: 0.28em;
+  margin-left: 0.15em;
+  -webkit-text-fill-color: #cbbfff;
+}
+.reveal.landed .reveal-num {
+  animation: reveal-punch 0.55s cubic-bezier(0.2, 1.6, 0.4, 1);
+  filter: drop-shadow(0 0 18px rgba(69, 240, 194, 0.55));
+}
+.reveal.high.landed .reveal-num {
+  filter: drop-shadow(0 0 22px rgba(255, 214, 102, 0.6));
+}
+@keyframes reveal-punch {
+  0% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.reveal-rank {
+  margin-top: 6px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.18em;
+  font-size: clamp(16px, 4.5vw, 22px);
+  color: #45f0c2;
+  text-shadow: 0 0 12px rgba(69, 240, 194, 0.7);
+  animation: reveal-rise 0.5s 0.12s both ease-out;
+}
+.reveal.high .reveal-rank {
+  color: #ffd666;
+  text-shadow: 0 0 14px rgba(255, 214, 102, 0.8);
+}
+.reveal-best {
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #2a1500;
+  background: linear-gradient(90deg, #ffd666, #ffb430);
+  box-shadow: 0 0 14px rgba(255, 180, 48, 0.6);
+  animation: reveal-rise 0.5s 0.5s both cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+.reveal-burst {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.reveal-burst i {
+  position: absolute;
+  left: -2px;
+  top: 0;
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(#fff, #45f0c2);
+  transform-origin: 2px 0;
+  transform: rotate(var(--a)) translateY(30px) scaleY(0.2);
+  opacity: 0;
+  animation: reveal-ray 0.8s var(--d) ease-out forwards;
+}
+.reveal-burst i:nth-child(even) {
+  background: linear-gradient(#fff, #b7a4ff);
+}
+.reveal.high .reveal-burst i:nth-child(3n) {
+  background: linear-gradient(#fff, #ffd666);
+}
+@keyframes reveal-ray {
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(min(34vw, 150px)) scaleY(1);
+  }
+}
+.reveal-after {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.4s 0.35s,
+    transform 0.4s 0.35s;
+}
+.reveal.landed .reveal-after {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal *,
+  .reveal-after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal-burst {
+    display: none;
+  }
+}
+/* 明るい画面では白地に映える濃い色にする */
+body:not(.dark) .reveal-num {
+  background-image: linear-gradient(180deg, #7657ff 10%, #5b3fe0 50%, #1fb98f 100%);
+  filter: drop-shadow(0 4px 10px rgba(118, 87, 255, 0.25));
+}
+body:not(.dark) .reveal-num small {
+  -webkit-text-fill-color: #7657ff;
+}
+body:not(.dark) .reveal-rank {
+  color: #14a07c;
+  text-shadow: none;
+}
+body:not(.dark) .reveal.high .reveal-rank {
+  color: #e08a00;
+}

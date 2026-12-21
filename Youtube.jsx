@@ -9,9 +9,17 @@ import {
   Video,
 } from "lucide-react";
 import { microphone } from "./Player";
+import { Reveal } from "./Reveal";
 import { yin, hz } from "./sound";
 import { videoId, summarize, deviation } from "./youtube";
-import { freeScore, harmony, chromaFrom, keyOf, sumChroma, STEP } from "./freescore";
+import {
+  freeScore,
+  harmony,
+  chromaFrom,
+  keyOf,
+  sumChroma,
+  STEP,
+} from "./freescore";
 export function VideoLink({ open }) {
   return (
     <button className="video-link" onClick={open}>
@@ -54,6 +62,7 @@ function Voice({ id }) {
     r.tab?.getTracks().forEach((t) => t.stop());
     r.ctx?.close();
     const res = r.frames ? freeScore(r.frames) : null;
+    if (res) res.prev = bestScores()[id];
     setResult(res || (r.frames?.length ? "short" : null));
     if (res) {
       const all = bestScores();
@@ -189,7 +198,9 @@ function Voice({ id }) {
     <section className="voice">
       <h3>
         {on ? "採点中" : status === "done" ? "採点結果" : "歌って採点"}
-        {best != null && <small>　この動画の自己ベスト {best.toFixed(3)}</small>}
+        {best != null && (
+          <small>　この動画の自己ベスト {best.toFixed(3)}</small>
+        )}
       </h3>
       {canShareTab && (
         <label className="tab-share">
@@ -214,7 +225,11 @@ function Voice({ id }) {
       </button>
       {error && <p role="alert">{error}</p>}
       {status === "wait" && !error && (
-        <p>{withTab ? "タブとマイクの共有を許可してください。" : "マイクの使用を許可してください。"}</p>
+        <p>
+          {withTab
+            ? "タブとマイクの共有を許可してください。"
+            : "マイクの使用を許可してください。"}
+        </p>
       )}
       {on && (
         <>
@@ -253,39 +268,42 @@ function Voice({ id }) {
       )}
       {result && result !== "short" && (
         <div className="free-score">
-          <div className="free-total">
-            {result.total.toFixed(3)}
-            <small>点</small>
-          </div>
-          <small className="score-split">
-            素点 {result.base.toFixed(3)} ＋ 加点 <b>{result.bonus.total.toFixed(3)}</b>
-          </small>
-          <small>
-            {result.mode === "key"
-              ? "キー合わせ採点" + (result.key ? "（推定キー " + result.key + "）" : "")
-              : "簡易採点（歌声のみ）"}
-            ・ 歌声 {Math.round(result.seconds)} 秒
-          </small>
-          {result.parts.map((p) => (
-            <div key={p.name} className="free-row">
-              <span>{p.name}</span>
-              <i>
-                <b style={{ width: (p.value / p.max) * 100 + "%" }} />
-              </i>
-              <span>
-                {p.value.toFixed(1)} / {p.max}
-              </span>
-            </div>
-          ))}
-          <small>
-            ビブラート {result.bonus.counts.vibrato}回（{result.bonus.vibSec.toFixed(1)}秒・
-            {result.bonus.vibType}）・ しゃくり {result.bonus.counts.shakuri} ・ こぶし{" "}
-            {result.bonus.counts.kobushi} ・ フォール {result.bonus.counts.fall}
-          </small>
-          <small>
-            全体のピッチのずれ {result.tuningCents > 0 ? "+" : ""}
-            {result.tuningCents}¢（補正済み）・ 音符内の揺れ平均 {result.wobble}¢
-          </small>
+          <Reveal total={result.total} best={result.prev}>
+            <small className="score-split">
+              素点 {result.base.toFixed(3)} ＋ 加点{" "}
+              <b>{result.bonus.total.toFixed(3)}</b>
+            </small>
+            <small>
+              {result.mode === "key"
+                ? "キー合わせ採点" +
+                  (result.key ? "（推定キー " + result.key + "）" : "")
+                : "簡易採点（歌声のみ）"}
+              ・ 歌声 {Math.round(result.seconds)} 秒
+            </small>
+            {result.parts.map((p) => (
+              <div key={p.name} className="free-row">
+                <span>{p.name}</span>
+                <i>
+                  <b style={{ width: (p.value / p.max) * 100 + "%" }} />
+                </i>
+                <span>
+                  {p.value.toFixed(1)} / {p.max}
+                </span>
+              </div>
+            ))}
+            <small>
+              ビブラート {result.bonus.counts.vibrato}回（
+              {result.bonus.vibSec.toFixed(1)}秒・
+              {result.bonus.vibType}）・ しゃくり {result.bonus.counts.shakuri}{" "}
+              ・ こぶし {result.bonus.counts.kobushi} ・ フォール{" "}
+              {result.bonus.counts.fall}
+            </small>
+            <small>
+              全体のピッチのずれ {result.tuningCents > 0 ? "+" : ""}
+              {result.tuningCents}¢（補正済み）・ 音符内の揺れ平均{" "}
+              {result.wobble}¢
+            </small>
+          </Reveal>
         </div>
       )}
       <p>
