@@ -9,8 +9,9 @@ import { Avatar3D, AvatarEditor } from "./Avatar";
 import { RoomHost } from "./Rooms";
 import { Consent } from "./Legal";
 
-export function Online({ t, config, me, refreshMe, play, live, name, history, openAccount, initial }) {
-  const [tab, setTab] = useState(initial || "profile");
+export function Online({ t, config, me, refreshMe, play, live, name, history, openAccount, tab: current, onTab }) {
+  const tab = current || "profile",
+    setTab = onTab;
   if (config && !config.online)
     return (
       <section>

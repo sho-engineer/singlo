@@ -879,8 +879,8 @@ function App() {
               )}
               {page === 13 && (
                 <Online
-                  key={onlineTab || "o"}
-                  initial={onlineTab}
+                  tab={onlineTab}
+                  onTab={setOnlineTab}
                   {...{ t, config, me, refreshMe, name, history }}
                   live={room}
                   play={playWith}

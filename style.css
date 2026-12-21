@@ -2370,12 +2370,12 @@ body {
 .badge.off { background: color-mix(in srgb, var(--muted) 24%, transparent); }
 .tabs-line { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; margin-bottom: 14px; }
 .tabs-line button { white-space: nowrap; }
-main input:not([type]), main input[type="password"], main input[type="number"], main input[type="date"], main input[type="datetime-local"], main textarea, main select {
+.screen input:not([type]), .screen input[type="password"], .screen input[type="number"], .screen input[type="date"], .screen input[type="datetime-local"], .screen textarea, .screen select, .phone-page input {
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin: 4px 6px 4px 0; color: var(--ink); font: inherit; max-width: 100%;
 }
-main textarea { width: 100%; min-height: 70px; }
-main label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 10px 4px 0; }
-main input[type="range"] { accent-color: var(--mint); min-width: 180px; }
+.screen textarea { width: 100%; min-height: 70px; }
+.screen label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 10px 4px 0; }
+.screen input[type="range"] { accent-color: var(--mint); min-width: 180px; }
 progress { accent-color: var(--mint); height: 10px; }
 .unmeasurable { color: var(--muted); font-size: 0.9em; }
 .server-status { margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--lav) 16%, transparent); font-size: 0.92em; }
@@ -2477,3 +2477,4 @@ progress { accent-color: var(--mint); height: 10px; }
   .growth-row small { grid-column: 1 / -1; }
   .countdown { font-size: 48px; }
 }
+.stack button:not(.primary) { background: var(--soft); }

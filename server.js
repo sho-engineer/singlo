@@ -109,14 +109,17 @@ app.post("/api/coach", (req, res) => {
 youtubeSearch(app);
 app.use(express.static("dist"));
 const server = app.listen(process.env.PORT || 3000, "0.0.0.0");
-live(server);
 import { WebSocketServer } from "ws";
+// WebSocket は2種類（旧リモコン /api/remote と部屋 /api/live）。パスで振り分ける（同じ server に直接付けると互いに 400 を返すため）
+const liveRooms = live(null);
 import { randomUUID } from "node:crypto";
 const rooms = new Map();
-const ws = new WebSocketServer({
-  server,
-  path: "/api/remote",
-  maxPayload: 256,
+const ws = new WebSocketServer({ noServer: true, maxPayload: 256 });
+server.on("upgrade", (req, socket, head) => {
+  const path = new URL(req.url, "http://x").pathname;
+  const target = path === "/api/remote" ? ws : path === "/api/live" ? liveRooms.wss : null;
+  if (!target) return socket.destroy();
+  target.handleUpgrade(req, socket, head, (c) => target.emit("connection", c, req));
 });
 ws.on("connection", (client, req) => {
   client.on("error", () => client.terminate());

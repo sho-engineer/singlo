@@ -37,6 +37,7 @@ function cookies(req) {
   return out;
 }
 
+const admins = () => (process.env.ADMIN_USERS || "").split(",").map((s) => s.trim()).filter(Boolean);
 export function core(db) {
   const findSession = db.prepare(
     "SELECT users.* FROM sessions JOIN users ON users.id = sessions.user WHERE token = ? AND expires > ?",
@@ -53,7 +54,14 @@ export function core(db) {
       const t = cookies(req)[COOKIE];
       const u = t ? findSession.get(digest(t), Date.now()) : null;
       req._user = u && !u.banned ? u : null;
-      if (req._user) markActive.run(req._user.id, day());
+      if (req._user) {
+        markActive.run(req._user.id, day());
+        // ADMIN_USERS に名前がある人は、起動後に登録した場合でも管理者にする
+        if (req._user.role !== "admin" && !req._user.guest && admins().includes(req._user.name)) {
+          db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(req._user.id);
+          req._user.role = "admin";
+        }
+      }
       return req._user;
     },
     need(req) {

@@ -13,7 +13,8 @@ const CMDS = ["add", "pause", "up", "down", "next"];
 export function live(server, { graceMs = 60000, maxRooms = 200 } = {}) {
   const rooms = new Map(); // code -> room
   const resumes = new Map(); // resume token -> { room, id }
-  const wss = new WebSocketServer({ server, path: "/api/live", maxPayload: 16 * 1024 });
+  // server を渡せば /api/live を直接受け付け、null なら呼び出し側が handleUpgrade で振り分ける
+  const wss = server ? new WebSocketServer({ server, path: "/api/live", maxPayload: 16 * 1024 }) : new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 
   const send = (ws, msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(msg));
   const members = (room) =>

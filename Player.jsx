@@ -233,7 +233,8 @@ export function Player({ run, finish }) {
         // マイク遅延ぶん前の時刻の音符と照らし合わせる（遅延は成長タブの「マイク遅延補正」で測る）
         const sungAt = pos - (latencyMs / 1000) * (s.bpm * speed) / 60;
         n = s.notes.find((x) => sungAt >= x.t && sungAt < x.t + x.len);
-        if (!n && pos > 4 && rests.length < 600) {
+        // 前奏・休符・後奏（歌う音符がないとき）の入力 = 雑音と伴奏の回り込みの目安
+        if (!n && pos > 0.5 && rests.length < 600) {
           let r2 = 0;
           for (const x of buf) r2 += x * x;
           rests.push({ rms: Math.sqrt(r2 / buf.length), voiced: Number.isFinite(pitch) });
