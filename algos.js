@@ -7,6 +7,12 @@ export const ALGOS = {
     max: [40, 15, 15, 15, 10, 5],
     bonusMax: 5,
   },
+  "1.1": {
+    label: "精密採点 1.1（1.0 ＋ 無音・雑音・伴奏の回り込み・マイク遅延の考慮、測定不能項目の明示）",
+    items: ["pitch", "rhythm", "stability", "dynamics", "longtone", "ending"],
+    max: [40, 15, 15, 15, 10, 5],
+    bonusMax: 5,
+  },
   "free-1.0": {
     label: "簡易採点 1.0（お手本なし・YouTube）",
     items: ["accuracy", "stability", "sustain", "dynamics", "voicing"],
@@ -14,7 +20,7 @@ export const ALGOS = {
     bonusMax: 5,
   },
 };
-export const CURRENT = "1.0";
+export const CURRENT = "1.1";
 export const ITEM_NAMES = {
   pitch: "音程",
   rhythm: "リズム",
