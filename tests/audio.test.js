@@ -250,20 +250,28 @@ assert.ok(range.low >= 59.5 && range.low <= 62.5 && range.high >= 70.5 && range.
   const b = q.add("broken", async () => {
     throw Error("壊れた入力");
   });
-  const c = q.add("long", async (progress) => {
-    for (let i = 0; i < 100; i++) {
-      await new Promise((r) => setTimeout(r, 5));
-      progress(i / 100);
-    }
-  });
+  let delivered = 0;
+  const c = q.add(
+    "long",
+    async (progress) => {
+      for (let i = 0; i < 100; i++) {
+        await new Promise((r) => setTimeout(r, 5));
+        progress(i / 100);
+      }
+      return "ok";
+    },
+    () => delivered++,
+  );
   setTimeout(() => q.cancel(c.id), 60);
   assert.equal((await q.wait(a.id)).result, 42);
   assert.equal(a.attempts, 2);
   const bb = await q.wait(b.id);
   assert.deepEqual([bb.status, bb.attempts, bb.error], ["failed", 2, "壊れた入力"]);
   assert.equal((await q.wait(c.id)).status, "cancelled");
+  assert.equal(delivered, 0);
   q.retry(c.id);
   assert.equal((await q.wait(c.id)).status, "done");
+  assert.equal(delivered, 1, "result delivered after manual retry");
   assert.ok(seen.some((s) => s.includes("running")));
 }
 // ミニゲーム

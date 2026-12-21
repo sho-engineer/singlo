@@ -1,7 +1,7 @@
 // 採点の受け付け・ランキング・非同期対戦・大会。
 // 不正対策: ①歌い始めにサーバーが発行する走行トークン（1回限り・経過時間を確認）②同じ版の配点で検算
 // ③重複送信は採点 ID で1件にまとめる ④怪しいものは flagged にしてランキングから外す（消さずに管理画面で確認）
-import { ALGOS, verify } from "../algos.js";
+import { ALGOS, CURRENT, verify } from "../algos.js";
 import { songInfo } from "./commerce.js";
 import { day, week, month, id, fail, now, VIS, publicUser } from "./core.js";
 import { levelOf } from "./game.js";
@@ -107,7 +107,7 @@ export function scores(c, commerce, game) {
   }
 
   // ランキング: 公開・検算済み・非表示でない・停止されていない利用者の「自己ベスト」を並べる
-  function ranking({ song, algo = "1.0", period = "all", country, scope = "world" }, viewer) {
+  function ranking({ song, algo = CURRENT, period = "all", country, scope = "world" }, viewer) {
     const where = ["s.visibility = 'public'", "s.flagged = 0", "s.hidden = 0", "u.banned = 0", "s.algo = ?"];
     const args = [algo];
     if (song) {
@@ -159,7 +159,7 @@ export function scores(c, commerce, game) {
         const key = req.body?.song_key;
         if (!songInfo(key)) fail(400);
         if (!commerce.playable(key, u.country || "JP", "score")) fail(403, "この地域では採点できない曲です");
-        const algo = ALGOS[req.body?.algo] ? req.body.algo : "1.0";
+        const algo = ALGOS[req.body?.algo] ? req.body.algo : CURRENT;
         c.limit("run:" + u.id, 20, 60);
         const token = id(16);
         db.prepare("INSERT INTO runs VALUES(?, ?, ?, ?, ?, 0)").run(token, u.id, key, algo, now());
@@ -203,14 +203,14 @@ export function scores(c, commerce, game) {
           scope,
           period: ["all", "week", "month"].includes(q.period) ? q.period : "all",
           song: q.song || null,
-          algo: ALGOS[q.algo] ? q.algo : "1.0",
+          algo: ALGOS[q.algo] ? q.algo : CURRENT,
           country: scope === "country" ? q.country || viewer?.country || "JP" : null,
           week: week(),
           month: month(),
           entries: ranking(
             {
               song: q.song && songInfo(q.song) ? q.song : null,
-              algo: ALGOS[q.algo] ? q.algo : "1.0",
+              algo: ALGOS[q.algo] ? q.algo : CURRENT,
               period: q.period,
               scope,
               country: q.country || viewer?.country || "JP",

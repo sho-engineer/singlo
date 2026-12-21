@@ -8,15 +8,16 @@ export class JobQueue {
     this.running = false;
     this.seq = 0;
   }
-  add(name, run) {
-    const job = { id: ++this.seq, name, run, status: "queued", progress: 0, attempts: 0, error: null, result: null };
+  // onDone: 完了したとき（手動の再試行で後から完了した場合も）結果を受け取る
+  add(name, run, onDone) {
+    const job = { id: ++this.seq, name, run, onDone, status: "queued", progress: 0, attempts: 0, error: null, result: null };
     this.jobs.push(job);
     this.onChange(this.list());
     this.pump();
     return job;
   }
   list() {
-    return this.jobs.map(({ run, ...j }) => j);
+    return this.jobs.map(({ run, onDone, ...j }) => j);
   }
   cancel(id) {
     const j = this.jobs.find((x) => x.id === id);
@@ -63,6 +64,9 @@ export class JobQueue {
           if (job.cancelled) throw Object.assign(Error("キャンセルしました"), { cancelled: true });
           job.status = "done";
           job.progress = 1;
+          try {
+            job.onDone?.(job.result);
+          } catch {}
           break;
         } catch (e) {
           if (e.cancelled || job.cancelled) {

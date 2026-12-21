@@ -11,7 +11,7 @@ process.env.ADMIN_USERS = "alice";
 const { auth } = await import("../auth.js");
 const { platform } = await import("../server/platform.js");
 const { songs } = await import("../music.js");
-const { ALGOS } = await import("../algos.js");
+const { ALGOS, CURRENT } = await import("../algos.js");
 
 const db = new DatabaseSync(":memory:");
 const app = express();
@@ -52,9 +52,9 @@ const v1 = (who, m, path, body, h) => call(who, m, "/api/v1" + path, body, h);
 const kira = songs[0],
   seconds = (kira.end * 60) / kira.bpm;
 async function sing(who, total, opts = {}) {
-  const { run } = await ok(v1(who, "POST", "/runs", { song_key: opts.song || "s:0", algo: "1.0" }));
+  const { run } = await ok(v1(who, "POST", "/runs", { song_key: opts.song || "s:0", algo: CURRENT }));
   if (!opts.fast) db.prepare("UPDATE runs SET started = ? WHERE token = ?").run(Date.now() - (seconds + 5) * 1000, run);
-  const max = ALGOS["1.0"].max;
+  const max = ALGOS[CURRENT].max;
   const k = total / 100;
   const items = max.map((m) => +(m * k).toFixed(3));
   const sum = items.reduce((s, x) => s + x, 0);
@@ -62,7 +62,7 @@ async function sing(who, total, opts = {}) {
     id: "score-" + who + "-" + Math.random().toString(36).slice(2, 10),
     run,
     song_key: opts.song || "s:0",
-    algo: "1.0",
+    algo: CURRENT,
     items,
     bonus: 0,
     total: +sum.toFixed(3),
@@ -150,6 +150,7 @@ try {
   assert(gs.xp > 0 && gs.level >= 1);
   assert(gs.stats.pitch > 0.8);
   assert.equal(gs.missions.find((m) => m.code === "sing2").progress, 1);
+  assert.equal(gs.missions.find((m) => m.code === "pitch80").done, true); // 88点 → 音程 88% ≥ 80%
   assert(gs.achievements.some((a) => a.code === "first"));
   assert.equal((await v1("alice", "POST", "/game/outfit", { item: "jacket-navy" })).status, 402);
   await ok(v1("alice", "POST", "/game/outfit", { item: "cap-mint" }));

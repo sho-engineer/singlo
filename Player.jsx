@@ -14,7 +14,9 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { set } from "idb-keyval";
-import { yin, score, arrange } from "./sound";
+import { yin, arrange } from "./sound";
+import { scoreV11 } from "./audio/quality.js";
+import { lineAt, lineStart } from "./music";
 import { detect, bonus, NAMES } from "./technique";
 export async function microphone() {
   let stream = await navigator.mediaDevices.getUserMedia({
@@ -88,7 +90,7 @@ export function Player({ run, finish }) {
   }, []);
   useEffect(() => {
     let pos =
-        part != null ? 4 + 8 * part : mode === "サビ" ? (s.chorus ?? 52) : 0,
+        part != null ? lineStart(s, part) : mode === "サビ" ? (s.chorus ?? 52) : 0,
       key = run.key,
       speed = part != null ? 0.85 : (run.tempo ?? 1),
       back = mode === "アカペラ" ? 0 : 0.7,
@@ -97,6 +99,9 @@ export function Player({ run, finish }) {
       paused = false,
       practice = pos > 0 || speed !== 1,
       frames = [],
+      rests = [], // 歌う音符がないときのマイク入力（雑音・伴奏の回り込みの測定用）
+      latencyMs = Math.max(0, Math.min(500, +localStorage.micLatency || 0)),
+      lastProgress = 0,
       hits = new Map(),
       lastNote = null,
       matched = 0,
@@ -118,7 +123,7 @@ export function Player({ run, finish }) {
       done = false,
       meter = 0,
       plain = false,
-      tolerance = 50;
+      tolerance = { easy: 80, hard: 35 }[localStorage.difficulty] || 50;
     let analyser = ctx.createAnalyser(),
       buf = new Float32Array(2048);
     analyser.fftSize = 2048;
@@ -153,7 +158,7 @@ export function Player({ run, finish }) {
     }
     function close() {
       cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((t) => t.stop());
+      if (!run.keepStream) stream?.getTracks().forEach((t) => t.stop());
       ctx.close();
     }
     const samplesOf = (list) =>
@@ -166,7 +171,7 @@ export function Player({ run, finish }) {
       if (done) return;
       completeNote();
       done = true;
-      const base = score(frames, s),
+      const base = scoreV11(frames, s, { rests, guide, latencyMs }),
         samples = samplesOf(frames),
         voiced = samples.filter((x) => Number.isFinite(x.p)).length * 0.045,
         extra = bonus(detect(samples), voiced);
@@ -177,6 +182,11 @@ export function Player({ run, finish }) {
           bonus: extra,
           notes: new Set(frames.map((f) => f.n)).size,
           total: base.total > 0 ? Math.min(100, base.total + extra.total) : 0,
+          algo: base.version,
+          part,
+          // 曲の中の時間（秒・速さ1倍換算）。サーバーは速さで割って実時間と照合する
+          duration: frames.length ? ((frames.at(-1).t - frames[0].t) * 60) / s.bpm : 0,
+          voicedSec: voiced,
           id,
           sid: s.id,
           key,
@@ -220,6 +230,19 @@ export function Player({ run, finish }) {
         analyser.getFloatTimeDomainData(buf);
         let { pitch, rms } = yin(buf, ctx.sampleRate);
         meter = Math.max(...buf);
+        // マイク遅延ぶん前の時刻の音符と照らし合わせる（遅延は成長タブの「マイク遅延補正」で測る）
+        const sungAt = pos - (latencyMs / 1000) * (s.bpm * speed) / 60;
+        n = s.notes.find((x) => sungAt >= x.t && sungAt < x.t + x.len);
+        if (!n && pos > 4 && rests.length < 600) {
+          let r2 = 0;
+          for (const x of buf) r2 += x * x;
+          rests.push({ rms: Math.sqrt(r2 / buf.length), voiced: Number.isFinite(pitch) });
+        }
+        if (run.onProgress && now - lastProgress > 1000 && frames.length) {
+          lastProgress = now;
+          const v = frames.filter((f) => Number.isFinite(f.e));
+          run.onProgress(Math.round((v.filter((f) => Math.abs(f.e) <= tolerance).length / frames.length) * 1000) / 10);
+        }
         if (n) {
           let e = (pitch - n.p - key) * 100;
           if (Math.abs(e) > 650) e -= 1200 * Math.round(e / 1200);
@@ -310,7 +333,7 @@ export function Player({ run, finish }) {
         repeat: () => {
           loop =
             loop == null
-              ? Math.max(4, 4 + 8 * Math.floor((pos - 4) / 8))
+              ? Math.max(4, lineStart(s, Math.max(0, lineAt(s, pos).i)))
               : null;
           if (loop != null) seek(loop);
         },
@@ -360,13 +383,12 @@ export function Player({ run, finish }) {
     };
   }, []);
   let { pos = 0, key, speed = 1, paused, loop, plain, change } = ui,
-    i = Math.floor((pos - 4) / 8),
+    { i, progress } = lineAt(s, pos),
     clock = (b) => {
       let v = Math.floor((b * 60) / s.bpm / speed);
       return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0");
     };
   const line = s.lines[i] || "",
-    progress = Math.max(0, Math.min(1, ((pos - 4) % 8) / 8)),
     sung = i >= 0 ? Math.round(line.length * progress) : 0;
   return (
     <div

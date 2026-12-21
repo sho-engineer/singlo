@@ -98,7 +98,19 @@ export function arrange(ctx, s, b, key, speed, back, guide) {
     o.start(at);
     o.stop(end + 0.02);
   }
-  for (let i = Math.floor(b / 4); i < s.end / 4; i++) {
+  // 取り込んだ伴奏音源があれば、合成の伴奏の代わりにそれを鳴らす（速さは再生速度で変える。キー変更は不可）
+  let source = null;
+  if (s.buffer) {
+    source = ctx.createBufferSource();
+    source.buffer = s.buffer;
+    source.playbackRate.value = speed;
+    source.connect(master);
+    const from = ((b - 4) * 60) / s.bpm + (s.offset || 0);
+    source.start(ctx.currentTime + Math.max(0, -from / speed), Math.max(0, from));
+  }
+  // ハモリ練習では主旋律を伴奏側で鳴らす
+  (s.lead || []).forEach((n) => tone(n.t, n.p, n.len * 0.94, 0.16, "sine"));
+  for (let i = Math.floor(b / 4); !s.buffer && i < s.end / 4; i++) {
     if (s.chords) {
       for (let j = 0; j < 2; j++) {
         const t = i * 4 + 2 * j,
@@ -139,6 +151,11 @@ export function arrange(ctx, s, b, key, speed, back, guide) {
     mel,
     mix,
     beat: () => (ctx.currentTime - start) / sec,
-    stop: () => mix.disconnect(),
+    stop: () => {
+      try {
+        source?.stop();
+      } catch {}
+      mix.disconnect();
+    },
   };
 }

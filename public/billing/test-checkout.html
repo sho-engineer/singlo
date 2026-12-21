@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>SINGLO テスト決済</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0e1020; color: #eef; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+      main { background: #181b33; border-radius: 20px; padding: 28px; max-width: 420px; }
+      .warn { background: #3a2f12; color: #ffd27a; padding: 10px 12px; border-radius: 10px; }
+      button { font: inherit; border: 0; border-radius: 999px; padding: 12px 20px; margin: 6px 6px 0 0; cursor: pointer; }
+      .go { background: #45f0c2; color: #0e1020; font-weight: 700; }
+      .no { background: #2a2e4f; color: #eef; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>テスト決済</h1>
+      <p class="warn">これはテスト用の決済画面です。カード情報は入力しません。実際の請求は発生しません。</p>
+      <p>受付番号: <code id="s"></code></p>
+      <button class="go" id="ok">テスト決済を完了する</button>
+      <button class="no" onclick="location.href='/?billing=cancel'">やめる</button>
+      <p id="msg" role="status"></p>
+    </main>
+    <script>
+      const session = new URLSearchParams(location.search).get("session") || "";
+      document.getElementById("s").textContent = session || "（なし）";
+      document.getElementById("ok").onclick = async () => {
+        const r = await fetch("/api/v1/billing/test/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session }) });
+        if (r.ok) location.href = "/?billing=done";
+        else document.getElementById("msg").textContent = "完了できませんでした（" + ((await r.json().catch(() => ({}))).error || r.status) + "）";
+      };
+    </script>
+  </body>
+</html>

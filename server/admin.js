@@ -1,3 +1,4 @@
+import { ALGOS, CURRENT } from "../algos.js";
 // 管理画面の API: 利用者・通報・採点（不正確認）・楽曲カタログと権利・大会・原価・KPI・監査ログ・ジョブ・エラー・バックアップ
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -152,7 +153,7 @@ export function admin(c, deps) {
           ends = Number(b.ends) || now() + 7 * 864e5;
         if (ends <= starts) fail(400);
         const tid = id(8);
-        db.prepare("INSERT INTO tournaments VALUES(?, ?, ?, ?, ?, ?, ?)").run(tid, String(b.title || "SINGLO カップ").slice(0, 60), b.song_key, b.algo || "1.0", starts, ends, a.id);
+        db.prepare("INSERT INTO tournaments VALUES(?, ?, ?, ?, ?, ?, ?)").run(tid, String(b.title || "SINGLO カップ").slice(0, 60), b.song_key, ALGOS[b.algo] ? b.algo : CURRENT, starts, ends, a.id);
         c.audit(a.id, "admin.tournament", tid, b);
         return { id: tid };
       }),

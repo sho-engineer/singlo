@@ -27,7 +27,8 @@ export const ACHIEVEMENTS = {
   battle: "対戦に勝った",
   guild: "ギルドに参加",
 };
-const DIFF = { easy: 1.2, normal: 1, hard: 0.85 };
+// 難易度: 判定の幅（画面の PERFECT など）が変わる。難しいほど経験値を多く得る。採点そのものは難易度で変えない
+const DIFF = { easy: 0.85, normal: 1, hard: 1.2 };
 
 export function game(c) {
   const { db } = c;
@@ -80,9 +81,9 @@ export function game(c) {
     // デイリーミッション
     mission(user.id, "sing2", 1, 2);
     mission(user.id, "voice60", score.voiced, 60);
-    const pi = algo.items.indexOf(score.algo === "1.0" ? "pitch" : "accuracy");
+    const pi = algo.items.indexOf(algo.items.includes("pitch") ? "pitch" : "accuracy");
     if (ratio(pi) >= 0.8) mission(user.id, "pitch80", 1, 1);
-    const li = algo.items.indexOf(score.algo === "1.0" ? "longtone" : "sustain");
+    const li = algo.items.indexOf(algo.items.includes("longtone") ? "longtone" : "sustain");
     if (ratio(li) >= 0.7) mission(user.id, "longtone", 1, 1);
     // 実績
     const got = [];

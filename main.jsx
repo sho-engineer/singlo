@@ -9,6 +9,17 @@ import { Finder, report, hitKey } from "./Karaoke";
 import { Account, useAccount } from "./Account";
 import { Remote, useHost } from "./Remote";
 import { Range, Radar, Radar5, fiveAxes } from "./Coach";
+import { Online } from "./Online";
+import { Grow } from "./Grow";
+import { Adventure } from "./Adventure";
+import { Plans } from "./Plans";
+import { Legal } from "./Legal";
+import { Admin } from "./Admin";
+import { useLive, LiveJoin } from "./Rooms";
+import { useConfig, useMe, beginRun, submitScore, flushScores } from "./api";
+import { loadMySongs, withAudio } from "./mysongs";
+import { tr } from "./i18n";
+import { ITEMS } from "./audio/quality.js";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -42,9 +53,15 @@ import {
   Disc3,
   ChevronDown,
   Mic,
+  Globe2,
+  Sprout,
+  Swords,
+  CreditCard,
+  FileText,
+  ShieldCheck,
 } from "lucide-react";
 import { get, del } from "idb-keyval";
-import { songs, LocalMusicProvider } from "./music";
+import { songs, songOf, lineStart, LocalMusicProvider } from "./music";
 import { Player, microphone } from "./Player";
 import "@fontsource-variable/noto-sans-jp";
 import "./style.css";
@@ -150,6 +167,32 @@ function App() {
     [ai, I] = useState(""),
     [result, Z] = useState(),
     [busy, W] = useState(false);
+  const t = tr(lang);
+  const config = useConfig();
+  const [me, refreshMe] = useMe(config?.online);
+  const [phoneMic, setPhoneMic] = useState(null); // ルームでつないだスマホのマイク
+  const [onlineTab, setOnlineTab] = useState(null);
+  const [notice, setNotice] = useState(() => {
+    const b = new URLSearchParams(location.search).get("billing");
+    return b === "done" ? "テスト決済が完了しました（実際の請求はありません）" : b === "cancel" ? "決済を中止しました" : "";
+  });
+  const after = React.useRef(null);
+  const [, bump] = React.useReducer((x) => x + 1, 0);
+  useEffect(() => {
+    loadMySongs().catch(() => {});
+    if (notice) M("info");
+    if (location.search.includes("billing=")) window.history.replaceState(null, "", location.pathname + location.hash);
+  }, []);
+  useEffect(() => {
+    if (me) flushScores().catch(() => {});
+  }, [me?.name]);
+  const room = useLive({
+    play: (s, opts) => playWith(s, opts),
+    onAdd: (id) => U([...queueRef.current, id]),
+    onMic: setPhoneMic,
+  });
+  const queueRef = React.useRef(queue);
+  queueRef.current = queue;
   let l = labels[lang].split("|"),
     lv =
       1 +
@@ -160,6 +203,7 @@ function App() {
   }, [dark, lang]);
   function go(i) {
     setExternal("");
+    setOnlineTab(null);
     P(i);
     Q("");
     M(null);
@@ -176,32 +220,46 @@ function App() {
   function like(id) {
     F(fav.includes(id) ? fav.filter((x) => x !== id) : [id, ...fav]);
   }
-  async function start(s, mic = true, record = false, part = null) {
+  // 他の画面（対戦・大会・ルーム・成長）から曲を始める。opts: key, tempo, mode, onDone(result, submitted), onProgress
+  async function playWith(s, opts = {}) {
+    S(s);
+    await start(s, true, false, null, opts);
+  }
+  async function start(s, mic = true, record = false, part = null, opts = {}) {
     if (busy) return;
     W(true);
     let ctx, stream, recorder;
     try {
       ctx = new AudioContext();
       await ctx.resume();
-      stream = mic ? await microphone() : null;
+      s = await withAudio(s);
+      const remoteMic = mic && phoneMic?.active ? phoneMic : null;
+      stream = mic ? remoteMic || (await microphone()) : null;
+      if (opts.key != null) localStorage["key" + s.id] = opts.key;
+      // ランキングに使える歌唱なら、歌い始めにサーバーの走行トークンをもらう（失敗しても歌える）
+      const rankable = mic && part == null && typeof s.id === "number" && me && !me.needsConsent && config?.online;
+      const token = rankable ? beginRun("s:" + s.id, config.algo?.current || "1.1") : null;
+      after.current = { onDone: opts.onDone, token, mode: opts.mode, started: Date.now() };
       if (record) {
         recorder = new MediaRecorder(stream);
         recorder.start();
       }
       R({
         s,
-        mode: part != null ? "精密採点" : mode,
+        mode: part != null ? "精密採点" : opts.mode && !["battle", "tournament"].includes(opts.mode) ? opts.mode : mode,
         ctx,
         stream,
+        keepStream: !!(stream && stream === phoneMic),
+        onProgress: opts.onProgress,
         record,
         recorder,
         part,
         key: +localStorage["key" + s.id] || 0,
-        tempo: modal === "song" ? tempo : 1,
+        tempo: opts.tempo ?? (modal === "song" ? tempo : 1),
       });
       M(null);
     } catch {
-      stream?.getTracks().forEach((t) => t.stop());
+      if (stream !== phoneMic) stream?.getTracks().forEach((t) => t.stop());
       ctx?.close();
       T(
         "マイクに接続できません。HTTPSとブラウザの許可を確認するか、伴奏のみで再生してください。",
@@ -210,16 +268,67 @@ function App() {
     W(false);
   }
   function finish(r) {
+    const a = after.current;
+    after.current = null;
     R(null);
     I("");
+    r.server = r.mic ? serverStatus(r, a) : null;
     Z(r);
     if (r.mic) H([r, ...history]);
-    if (r.mic && !r.practice) report("s:" + r.sid);
+    if (r.mic && !r.practice && typeof r.sid === "number") report("s:" + r.sid);
     if (queue[0] === r.sid && r.mic && !r.practice) U(queue.slice(1));
     M("result");
+    send(r, a);
+  }
+  // サーバーに記録しない理由（そのまま画面に出す）
+  function serverStatus(r, a) {
+    if (!config?.online) return "サーバー未接続のため、この端末だけに保存しました";
+    if (!me) return "ログインしていないため、この端末だけに保存しました";
+    if (typeof r.sid !== "number") return "取り込んだ曲・ハモリ練習はランキングの対象外です";
+    if (r.practice) return "練習（途中から・速さ変更・区間練習）のためランキングの対象外です";
+    if (r.reference) return "測定できない項目がある、または伴奏の回り込みが疑われるため参考記録です（ランキング対象外）";
+    if (!a?.token) return "記録の準備ができなかったため、この端末だけに保存しました";
+    return "ランキングに送信中…";
+  }
+  async function send(r, a) {
+    let submitted = null;
+    if (r.server === "ランキングに送信中…") {
+      const run = await a.token;
+      const body = {
+        id: "sc-" + r.id + "-" + Math.random().toString(36).slice(2, 8),
+        run,
+        song_key: "s:" + r.sid,
+        algo: r.algo,
+        items: r.values.map((v) => (v == null ? null : Math.round(v * 1000) / 1000)),
+        bonus: Math.round((r.bonus?.total || 0) * 1000) / 1000,
+        duration: r.duration,
+        voiced: r.voicedSec,
+        key_shift: r.key,
+        speed: r.speed,
+        mode: a.mode === "battle" || a.mode === "tournament" ? a.mode : "normal",
+        visibility: me.visibility || "public",
+        quality: r.quality,
+      };
+      body.total = Math.round(Math.min(100, body.items.reduce((x, v) => x + (v ?? 0), 0) + body.bonus) * 1000) / 1000;
+      let status;
+      try {
+        submitted = await submitScore(body);
+        status = submitted.score.flagged ? "記録しました（確認待ち: " + submitted.score.flag_reason + "）" : "ランキングに記録しました" + (submitted.progress?.xp ? " ・ +" + submitted.progress.xp + " XP" : "");
+      } catch (e) {
+        status = e.status === 0 || e.status >= 500 ? "通信できないため、次回自動で送信します" : "記録できませんでした: " + e.message;
+      }
+      Z((x) => (x && x.id === r.id ? { ...x, server: status } : x));
+    }
+    a?.onDone?.(r, submitted);
   }
   let remote = useHost(queue, U);
   if (location.hash.startsWith("#remote=")) return <Remote />;
+  if (location.hash.startsWith("#live") && !run)
+    return (
+      <main className="phone-page">
+        <LiveJoin live={room} code={location.hash.slice(6)} name={name} t={t} />
+      </main>
+    );
   if (run) return <Player {...{ run, finish }} />;
   let icons = [
     House,
@@ -231,7 +340,18 @@ function App() {
     History,
     ListMusic,
     Settings,
+    null,
+    null,
+    null,
+    null,
+    Globe2,
+    Sprout,
+    Swords,
+    CreditCard,
+    FileText,
+    ShieldCheck,
   ];
+  const extraNames = { 13: t("オンライン"), 14: t("成長"), 15: t("アドベンチャー"), 16: t("プラン"), 17: t("規約とプライバシー"), 18: t("管理") };
   function nav(i) {
     let Icon = icons[i];
     return (
@@ -241,7 +361,7 @@ function App() {
         onClick={() => go(i)}
       >
         <Icon />
-        {l[i]}
+        {l[i] && i < 13 ? l[i] : extraNames[i]}
         {i === 7 && !!queue.length && <small>{queue.length}</small>}
       </button>
     );
@@ -288,12 +408,12 @@ function App() {
     );
   }
   function list(rows) {
-    return rows.map((r, i) => (
+    return rows.filter((r) => songOf(r.sid)).map((r, i) => (
       <section key={r.id}>
-        <button className="row track" onClick={() => choose(songs[r.sid])}>
-          <img src={songs[r.sid].cover} />
-          <b>{songs[r.sid].title}</b>
-          {r.total.toFixed(3)} {r.practice ? "練習" : ""}
+        <button className="row track" onClick={() => choose(songOf(r.sid))}>
+          <img src={songOf(r.sid).cover} />
+          <b>{songOf(r.sid).title}</b>
+          {r.total.toFixed(3)} {r.practice ? "練習" : r.reference ? "参考記録" : ""}
           <small>{new Date(r.id).toLocaleString()}</small>
         </button>
         {r.record && (
@@ -320,8 +440,9 @@ function App() {
     ...history.filter((h) => !h.practice).map((h) => h.total),
   );
   function analysis(r) {
-    let s = songs[r.sid],
+    let s = songOf(r.sid),
       w = r.weak;
+    if (!s) return null;
     return (
       <>
         {r.bonus && (
@@ -352,7 +473,7 @@ function App() {
           </div>
         )}
         <h3>
-          苦手フレーズ ・ {Math.round(((4 + w * 8) * 60) / s.bpm / r.speed)}秒〜
+          苦手フレーズ ・ {Math.round((lineStart(s, w) * 60) / s.bpm / r.speed)}秒〜
         </h3>
         <b>「{s.lines[w]}」</b>
         <p>
@@ -378,16 +499,29 @@ function App() {
           ].map((x, i) => (
             <div key={x}>
               {x}{" "}
-              <progress max={[40, 15, 15, 15, 10, 5][i]} value={r.values[i]} />{" "}
-              {r.values[i].toFixed(2)}
+              {r.values[i] == null ? (
+                <span className="unmeasurable">
+                  {t("測定不能")}（{r.reasons?.[i] || "理由不明"}）
+                </span>
+              ) : (
+                <>
+                  <progress max={[40, 15, 15, 15, 10, 5][i]} value={r.values[i]} /> {r.values[i].toFixed(2)}
+                </>
+              )}
             </div>
           ))}
+          {r.quality && (
+            <p>
+              測定条件: 声と周りの音の差 {r.quality.snr}dB ・ 休符中の音程のある音 {Math.round(r.quality.restPitched * 100)}% ・ マイク遅延補正 {r.quality.latencyMs}ms
+              {r.quality.bleed && <b className="error"> ・ {r.quality.bleedReason}（イヤホンをおすすめします）</b>}
+            </p>
+          )}
           <p>
             発声率 {Math.round(r.coverage * 100)}% ・ 平均偏差{" "}
             {Math.round(r.mean)}¢ ・ 最大 {Math.round(r.max)}¢ ・ 最大コンボ{" "}
             {r.best}
           </p>
-          v{r.version} ｜
+          採点 v{r.version} ｜
           小数3桁は表示形式です。測定精度は端末と環境に依存します。
         </details>
         <button
@@ -446,10 +580,13 @@ function App() {
           {brand}
         </strong>
         {[0, 1, 2, 3, 4].map(nav)}
+        {[13, 14].map(nav)}
+        {localStorage.adventure === "1" && nav(15)}
         <hr />
         <small>ライブラリ</small>
         {[5, 6, 7].map(nav)}
         <div style={{ flex: 1 }} />
+        {me?.role === "admin" && nav(18)}
         {nav(8)}
       </aside>
       <main>
@@ -525,9 +662,7 @@ function App() {
                 Music2,
                 lang === 0 ? "おなじみの定番曲" : "Sing-along classics",
               )}
-              <div className="rail">{grid(songs.slice(8, 18))}</div>
-              {title(null, Music2, "ショート練習曲")}
-              <div className="short-songs">{grid(songs.slice(18))}</div>
+              <div className="rail">{grid(songs)}</div>
               {history.length ? (
                 <>
                   {title(6, History, "最近歌った曲")}
@@ -550,7 +685,7 @@ function App() {
               ) : page === 12 ? (
                 <Discover key={q} query={q} open={findVideo} />
               ) : (
-                <h2>{l[page] || ["AIコーチ", "スタジオ"][page - 9]}</h2>
+                <h2>{page >= 13 ? extraNames[page] : l[page] || ["AIコーチ", "スタジオ"][page - 9]}</h2>
               )}
               {[1, 2].includes(page) && (
                 <>
@@ -642,7 +777,7 @@ function App() {
                     <Account {...account} />
                     <h2>自己ベスト　{best.toFixed(3)}</h2>
                     <p>歌唱履歴 {history.length} 件</p>
-                    {[5, 6, 7, 8].map(nav)}
+                    {[5, 6, 7, 13, 14, 16, 17, 8].map(nav)}
                   </section>
                 </>
               )}
@@ -723,8 +858,52 @@ function App() {
                     />{" "}
                     Lumi を表示
                   </label>
+                  <p>
+                    <button onClick={() => go(16)}>{extraNames[16]}</button> <button onClick={() => go(17)}>{extraNames[17]}</button>{" "}
+                    <button onClick={() => go(14)}>{t("マイク遅延補正")}</button>
+                  </p>
+                  <p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={localStorage.adventure === "1"}
+                        onChange={(e) => {
+                          localStorage.adventure = e.target.checked ? "1" : "0";
+                          bump();
+                        }}
+                      />{" "}
+                      {t("アドベンチャー")}（RPG）をメニューに表示
+                    </label>
+                  </p>
                 </section>
               )}
+              {page === 13 && (
+                <Online
+                  key={onlineTab || "o"}
+                  initial={onlineTab}
+                  {...{ t, config, me, refreshMe, name, history }}
+                  live={room}
+                  play={playWith}
+                  openAccount={() => go(4)}
+                />
+              )}
+              {page === 14 && (
+                <Grow t={t} history={history} play={playWith} choose={choose} practice={(s, line) => start(s, true, false, line)} />
+              )}
+              {page === 15 && (
+                <Adventure
+                  {...{ t, config, me, history }}
+                  play={playWith}
+                  goGrow={() => go(14)}
+                  goOnline={(tab) => {
+                    go(13);
+                    setOnlineTab(typeof tab === "string" ? tab : null);
+                  }}
+                />
+              )}
+              {page === 16 && <Plans t={t} me={me} config={config} />}
+              {page === 17 && <Legal t={t} me={me} refreshMe={refreshMe} config={config} />}
+              {page === 18 && <Admin me={me} />}
               {page === 9 && <Range choose={choose} />}
               {page === 9 && (
                 <section>
@@ -769,7 +948,8 @@ function App() {
             {modal === "info" && (
               <>
                 <h2>お知らせ</h2>
-                定番10曲、オリジナル8曲、練習4曲を無料で歌えます。録音はこの端末だけに保存されます。
+                パブリックドメインの定番{songs.length}曲を無料で歌えます。録音はこの端末だけに保存されます（共有を選んだときだけアップロードします）。
+                {notice && <p>{notice}</p>}
                 <p>
                   <button onClick={() => go(8)}>言語・表示設定</button>
                 </p>
@@ -856,7 +1036,7 @@ function App() {
             )}
             {modal === "result" && (
               <>
-                <h2>{songs[result.sid].title}</h2>
+                <h2>{songOf(result.sid)?.title}</h2>
                 {result.mic ? (
                   <>
                     <Reveal
@@ -873,7 +1053,8 @@ function App() {
                           <b>{result.bonus.total.toFixed(3)}</b>
                         </p>
                       )}
-                      {result.practice ? "練習記録" : "採点結果"}
+                      {result.practice ? "練習記録" : result.reference ? t("参考記録") : "採点結果"}
+                      {result.server && <p className="server-status">{result.server}</p>}
                       {result.record && list([result])}
                       {analysis(result)}
                     </Reveal>
@@ -883,7 +1064,7 @@ function App() {
                 )}
                 <button
                   className="primary"
-                  onClick={() => choose(songs[result.sid])}
+                  onClick={() => choose(songOf(result.sid))}
                 >
                   もう一度
                 </button>
