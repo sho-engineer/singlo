@@ -5,7 +5,7 @@ import { VideoLink, Youtube } from "./Youtube";
 import { Edit } from "./Edit";
 import { Account, useAccount } from "./Account";
 import { Remote, useHost } from "./Remote";
-import { Range, Radar } from "./Coach";
+import { Range, Radar, Radar5, fiveAxes } from "./Coach";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -319,6 +319,33 @@ function App() {
       w = r.weak;
     return (
       <>
+        {r.bonus && (
+          <div className="precise">
+            <Radar5 items={fiveAxes(r)} />
+            <dl>
+              <dt>音程正確率</dt>
+              <dd>{Math.round(r.accuracy * 100)}%</dd>
+              <dt>ビブラート</dt>
+              <dd>
+                {r.bonus.counts.vibrato}回 ・ {r.bonus.vibSec.toFixed(1)}秒 ・{" "}
+                {r.bonus.vibType}
+              </dd>
+              <dt>しゃくり</dt>
+              <dd>{r.bonus.counts.shakuri}回</dd>
+              <dt>こぶし</dt>
+              <dd>{r.bonus.counts.kobushi}回</dd>
+              <dt>フォール</dt>
+              <dd>{r.bonus.counts.fall}回</dd>
+              <dt>加点の内訳</dt>
+              <dd>
+                ビブラート {r.bonus.items.vibrato.toFixed(2)} ・ しゃくり{" "}
+                {r.bonus.items.shakuri.toFixed(2)} ・ こぶし{" "}
+                {r.bonus.items.kobushi.toFixed(2)} ・ フォール{" "}
+                {r.bonus.items.fall.toFixed(2)}（最大5点）
+              </dd>
+            </dl>
+          </div>
+        )}
         <h3>
           苦手フレーズ ・ {Math.round(((4 + w * 8) * 60) / s.bpm / r.speed)}秒〜
         </h3>
@@ -822,6 +849,12 @@ function App() {
                   <>
                     <Trophy color="#ffb430" />
                     <h1>{result.total.toFixed(3)} 点</h1>
+                    {result.bonus && (
+                      <p className="score-split">
+                        素点 {result.base.toFixed(3)} ＋ 加点{" "}
+                        <b>{result.bonus.total.toFixed(3)}</b>
+                      </p>
+                    )}
                     {result.practice ? "練習記録" : "採点結果"}
                     {result.record && list([result])}
                     {analysis(result)}

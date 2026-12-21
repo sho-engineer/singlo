@@ -157,3 +157,52 @@ export function Radar({ values }) {
     </svg>
   );
 }
+// 5項目レーダー（0〜1の値）
+export function Radar5({ items }) {
+  const n = items.length,
+    cx = 130,
+    cy = 112,
+    R = 78;
+  const at = (r, i) => [
+    cx + R * r * Math.sin((i * 2 * Math.PI) / n),
+    cy - R * r * Math.cos((i * 2 * Math.PI) / n),
+  ];
+  const poly = (vals) => vals.map((r, i) => at(r, i).join(",")).join(" ");
+  return (
+    <svg viewBox="0 0 260 230" className="radar5" role="img" aria-label="採点レーダー">
+      {[1, 0.75, 0.5, 0.25].map((r) => (
+        <polygon key={r} points={poly(Array(n).fill(r))} className="grid" />
+      ))}
+      <polygon points={poly(items.map(([, v]) => Math.max(0.03, Math.min(1, v))))} className="shape" />
+      {items.map(([label, v], i) => {
+        const [x, y] = at(1.28, i);
+        return (
+          <text key={label} x={x} y={y + 4 - (label.split("\n").length - 1) * 7} textAnchor="middle">
+            {label.split("\n").map((l, k) => (
+              <tspan key={k} x={x} dy={k ? 13 : 0}>
+                {l}
+              </tspan>
+            ))}
+            <tspan x={x} dy="15" className="val">
+              {Math.round(Math.max(0, Math.min(1, v)) * 100)}
+            </tspan>
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
+// 採点結果から5項目を作る
+export function fiveAxes(r) {
+  const v = r.values,
+    b = r.bonus,
+    clamp = (x) => Math.max(0, Math.min(1, x));
+  const moves = b.counts.shakuri + b.counts.kobushi + b.counts.fall;
+  return [
+    ["音程", clamp(v[0] / 40)],
+    ["安定性", clamp(v[2] / 15)],
+    ["表現力", clamp(0.6 * (v[3] / 15) + 0.4 * Math.min(1, moves / Math.max(3, (r.notes || 20) * 0.15)))],
+    ["ビブラート＆\nロングトーン", clamp(0.6 * (v[4] / 10) + 0.4 * Math.min(1, b.vibRatio / 0.12))],
+    ["リズム", clamp(v[1] / 15)],
+  ];
+}

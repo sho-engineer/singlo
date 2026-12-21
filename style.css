@@ -1819,3 +1819,91 @@ body:has(.veil) {
   margin: 0 auto;
   box-sizing: border-box;
 }
+/* 精密採点（加点・レーダー） */
+.score-split {
+  margin: -6px 0 8px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.score-split b {
+  color: #2fd6a6;
+}
+.dark .score-split b {
+  color: #7ff5d2;
+}
+.precise {
+  margin: 12px 0;
+}
+.radar5 {
+  display: block;
+  width: min(100%, 300px);
+  margin: 0 auto;
+}
+.radar5 .grid {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.18;
+}
+.radar5 .shape {
+  fill: #45f0c255;
+  stroke: #2fd6a6;
+  stroke-width: 2;
+}
+.radar5 text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: currentColor;
+}
+.radar5 .val {
+  font-size: 13px;
+  fill: #7657ff;
+}
+.dark .radar5 .val {
+  fill: #b7a4ff;
+}
+.precise dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  text-align: left;
+  font-size: 14px;
+  margin: 10px auto 0;
+  max-width: 380px;
+}
+.precise dt {
+  opacity: 0.7;
+}
+.precise dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tech-pop {
+  color: #fff;
+  background: linear-gradient(90deg, #7657ff, #c04dff);
+  padding: 2px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  animation: tech-pop 0.9s ease-out both;
+}
+@keyframes tech-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(4px);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tech-pop {
+    animation: none;
+  }
+}

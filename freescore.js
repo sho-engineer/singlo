@@ -1,3 +1,4 @@
+import { detect, bonus } from "./technique.js";
 // 正解メロディのない曲（YouTube）向けの採点
 // frames: 約60msごとの { pitch: MIDI値 or NaN, rms, chroma?: 伴奏の12音の強さ, bgm?: 伴奏の音量 }
 const avg = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1),
@@ -149,8 +150,15 @@ export function freeScore(frames) {
         ["発声", coverage, 10],
       ];
   const parts = items.map(([name, v, max]) => ({ name, max, value: v * max }));
+  const base = parts.reduce((s, p) => s + p.value, 0);
+  const extra = bonus(
+    detect(frames.map((f, i) => ({ t: i * STEP, p: f.pitch }))),
+    voiced.length * STEP,
+  );
   return {
-    total: parts.reduce((s, p) => s + p.value, 0),
+    total: Math.min(100, base + extra.total),
+    base,
+    bonus: extra,
     parts,
     mode: withKey ? "key" : "simple",
     key: withKey ? song?.name ?? null : null,

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { set } from "idb-keyval";
 import { yin, score, arrange } from "./sound";
+import { detect, bonus, NAMES } from "./technique";
 export async function microphone() {
   let stream = await navigator.mediaDevices.getUserMedia({
     audio: {
@@ -105,6 +106,10 @@ export function Player({ run, finish }) {
       best = 0,
       hp = 100,
       judgment = "",
+      tech = "",
+      techUntil = 0,
+      techSeen = 0,
+      techCheck = 0,
       last = -1,
       engine,
       raf,
@@ -151,13 +156,27 @@ export function Player({ run, finish }) {
       stream?.getTracks().forEach((t) => t.stop());
       ctx.close();
     }
+    const samplesOf = (list) =>
+      list.map((f) => ({
+        t: (f.t * 60) / s.bpm / speed,
+        p: Number.isFinite(f.e) ? f.n.p + f.e / 100 : NaN,
+        q: f.n.p,
+      }));
     async function stop() {
       if (done) return;
       completeNote();
       done = true;
+      const base = score(frames, s),
+        samples = samplesOf(frames),
+        voiced = samples.filter((x) => Number.isFinite(x.p)).length * 0.045,
+        extra = bonus(detect(samples), voiced);
       let id = Date.now(),
         result = {
-          ...score(frames, s),
+          ...base,
+          base: base.total,
+          bonus: extra,
+          notes: new Set(frames.map((f) => f.n)).size,
+          total: base.total > 0 ? Math.min(100, base.total + extra.total) : 0,
           id,
           sid: s.id,
           key,
@@ -234,6 +253,25 @@ export function Player({ run, finish }) {
           if (mode === "サバイバル" && !(d <= tolerance)) hp -= 0.4;
         }
       }
+      // 歌いながらテクニックを見つけたら一瞬表示する
+      if (stream && !paused && now - techCheck > 300 && frames.length > 10) {
+        techCheck = now;
+        const recent = samplesOf(frames.slice(-45));
+        const edge = recent.at(-1).t;
+        // 途中の区間はまだ終わっていないので、フォールは区間が切れてから数える
+        const found = detect(recent).filter(
+          (e) =>
+            e.t > techSeen &&
+            (e.type !== "fall" || !Number.isFinite(recent.at(-1).p)) &&
+            e.t < edge - 0.05,
+        );
+        if (found.length) {
+          const e = found.at(-1);
+          techSeen = e.t + (e.dur || 0);
+          tech = NAMES[e.type];
+          techUntil = ctx.currentTime + 0.9;
+        }
+      }
       if (!["ブラインド", "ライブ"].includes(mode))
         pitchBoard(canvas.current, s, pos, hits, plain || reduce.matches);
       if (now - lastRender < 33) {
@@ -254,6 +292,7 @@ export function Player({ run, finish }) {
         meter,
         hp,
         judgment,
+        tech: techUntil > ctx.currentTime ? tech : "",
         milestone: flash > ctx.currentTime && combo > 0,
         combo,
         seek,
@@ -411,6 +450,11 @@ export function Player({ run, finish }) {
         {mode !== "ライブ" && stream && (
           <div className="k-status">
             <span className="judge">{ui.judgment}</span>
+            {ui.tech && (
+              <span key={ui.tech + Math.floor(ui.pos)} className="tech-pop">
+                {ui.tech}
+              </span>
+            )}
             <span>
               {mode === "サバイバル"
                 ? "HP " + Math.ceil(ui.hp)

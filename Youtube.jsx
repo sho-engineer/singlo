@@ -257,6 +257,9 @@ function Voice({ id }) {
             {result.total.toFixed(3)}
             <small>点</small>
           </div>
+          <small className="score-split">
+            素点 {result.base.toFixed(3)} ＋ 加点 <b>{result.bonus.total.toFixed(3)}</b>
+          </small>
           <small>
             {result.mode === "key"
               ? "キー合わせ採点" + (result.key ? "（推定キー " + result.key + "）" : "")
@@ -274,6 +277,11 @@ function Voice({ id }) {
               </span>
             </div>
           ))}
+          <small>
+            ビブラート {result.bonus.counts.vibrato}回（{result.bonus.vibSec.toFixed(1)}秒・
+            {result.bonus.vibType}）・ しゃくり {result.bonus.counts.shakuri} ・ こぶし{" "}
+            {result.bonus.counts.kobushi} ・ フォール {result.bonus.counts.fall}
+          </small>
           <small>
             全体のピッチのずれ {result.tuningCents > 0 ? "+" : ""}
             {result.tuningCents}¢（補正済み）・ 音符内の揺れ平均 {result.wobble}¢
