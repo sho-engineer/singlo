@@ -2165,3 +2165,186 @@ body:not(.dark) .reveal.high .reveal-rank {
   align-items: center;
   gap: 6px;
 }
+
+/* 選曲（曲名・歌手名・歌詞・ランキング） */
+.finder {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.finder-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.finder-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 6px;
+  border-radius: 16px;
+  font-weight: 800;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid #7657ff33;
+}
+.finder-tabs button[aria-selected="true"] {
+  background: linear-gradient(135deg, #7657ff, #4b55ff);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 18px #7657ff55;
+}
+.finder-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid #7657ff33;
+}
+.finder-input input {
+  flex: 1;
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 13px 0;
+  font-size: 16px;
+  outline: none;
+}
+.finder-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.finder-index button {
+  min-width: 38px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+}
+.finder-index button[aria-pressed="true"] {
+  background: #7657ff;
+  color: #fff;
+}
+.finder-artists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.finder-artists button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+.finder-artists small {
+  margin-left: auto;
+  opacity: 0.6;
+}
+.finder-back button {
+  margin-left: auto;
+}
+.k-list {
+  display: grid;
+  gap: 8px;
+}
+.k-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+.k-row img,
+.k-yt {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: none;
+}
+.k-yt {
+  display: grid;
+  place-items: center;
+  background: #ff3d6e22;
+  color: #ff3d6e;
+}
+.k-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+.k-name small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.k-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ff3d6e1f;
+  color: #ff3d6e;
+  white-space: nowrap;
+}
+.k-badge.on {
+  background: #45f0c226;
+  color: #14a07c;
+}
+body.dark .k-badge.on {
+  color: #45f0c2;
+}
+.k-rank {
+  width: 30px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 900;
+  font-style: italic;
+  opacity: 0.75;
+}
+.k-rank.top1 {
+  color: #ffb430;
+  opacity: 1;
+  font-size: 26px;
+}
+.k-rank.top2 {
+  color: #a9b4c8;
+  opacity: 1;
+  font-size: 24px;
+}
+.k-rank.top3 {
+  color: #d08a4c;
+  opacity: 1;
+  font-size: 22px;
+}
+.ranking {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .finder-tabs button {
+    flex-direction: column;
+    padding: 10px 4px;
+    font-size: 13px;
+  }
+  .k-badge {
+    display: none;
+  }
+}

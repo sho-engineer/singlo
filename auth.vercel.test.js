@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { generateKeyPairSync, sign } from "node:crypto";
 import fn from "./api/auth.js";
+import rankFn from "./api/rank.js";
 
 // --- 偽 Upstash（REST /pipeline だけ） ---
 const kv = new Map(), ttl = new Map();
@@ -25,6 +26,8 @@ const run = ([c, k, ...a]) => {
   if (c === "SADD") { const s = alive(k) ? kv.get(k) : new Set(); a.forEach((x) => s.add(x)); kv.set(k, s); return a.length; }
   if (c === "SREM") { if (alive(k)) a.forEach((x) => kv.get(k).delete(x)); return 1; }
   if (c === "SMEMBERS") return alive(k) ? [...kv.get(k)] : [];
+  if (c === "ZINCRBY") { const z = alive(k) ? kv.get(k) : new Map(); z.set(a[1], (z.get(a[1]) || 0) + Number(a[0])); kv.set(k, z); return String(z.get(a[1])); }
+  if (c === "ZREVRANGE") return alive(k) ? [...kv.get(k)].sort((x, y) => y[1] - x[1]).slice(a[0], a[1] + 1).flatMap(([m, n]) => [m, String(n)]) : [];
   throw Error("unknown " + c);
 };
 const redis = http.createServer(async (req, res) => {
@@ -39,7 +42,7 @@ const app = http.createServer((req, res) => {
   const m = req.url.match(/^\/api\/auth\/([^?]*)/);
   if (m) req.url = "/api/auth?path=" + m[1];
   req.headers["x-forwarded-proto"] = "https";
-  fn(req, res);
+  (req.url.startsWith("/api/rank") ? rankFn : fn)(req, res);
 }).listen(0);
 const url = "http://localhost:" + app.address().port;
 const H = { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" };
@@ -110,6 +113,15 @@ try {
   for (let i = 0; i < 20; i++) await call("login", { method: "POST", body: { name: "nobody", password: "xxxxxxxx" } });
   assert.equal((await call("login", { method: "POST", body: { name: "taro_1", password: "password123" } })).status, 429);
   assert.equal((await call("nothing")).status, 404);
+  // みんなのランキング（Redis）
+  const rank = (key, h = {}) => fetch(url + "/api/rank", { method: "POST", headers: { ...H, ...h }, body: JSON.stringify({ key }) });
+  assert.equal((await rank("h:米津玄師 Lemon")).status, 200);
+  assert.equal((await rank("h:米津玄師 Lemon")).status, 200);
+  assert.equal((await rank("s:8", { "X-Forwarded-For": "203.0.113.9" })).status, 200);
+  assert.equal((await rank("s:8", { "X-Forwarded-For": "203.0.113.10" })).status, 200);
+  assert.equal((await rank("nope")).status, 400);
+  const top = (await (await fetch(url + "/api/rank")).json()).items;
+  assert.deepEqual(top, [{ key: "s:8", count: 2 }, { key: "h:米津玄師 Lemon", count: 1 }]);
   console.log("Vercel auth function with Redis store: signup, sync, login, Google, delete, rate limit OK");
 } finally {
   app.close(); redis.close();

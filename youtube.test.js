@@ -49,7 +49,7 @@ try {
   await page.locator(".yt form button").click();
   assert.equal(
     await page.locator("iframe").getAttribute("src"),
-    "https://www.youtube-nocookie.com/embed/" + id + "?playsinline=1",
+    "https://www.youtube-nocookie.com/embed/" + id + "?playsinline=1&enablejsapi=1&origin=" + encodeURIComponent(new URL(page.url()).origin),
   );
   for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 800 });
@@ -76,8 +76,10 @@ try {
     console.log("player status",await player.locator("body").innerText().then(t=>t.slice(0,420)))
     console.log("time",await player.locator(".ytp-time-current").first().textContent({timeout:1500}).catch(()=>"not available"))
   }
-  await page.getByText("動画を閉じる").click();
+  // 歌唱画面は動画の上に重なるので、画面の「歌い終わった」で終えるとマイクが止まる
+  await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
   await page.waitForFunction(() => window.testStream.active === false);
+  await page.getByText("動画を閉じる").click();
   assert.equal(await page.locator("iframe").count(), 0);
   console.log("embed URL, responsive layout and mic release passed");
 } finally {

@@ -9,10 +9,9 @@ export function kvConfig(env = process.env) {
   return url && token ? { url: url.replace(/\/+$/, ""), token } : null;
 }
 
-export function kvStore({ url, token }) {
-  const P = "singlo:";
+export function kvPipe({ url, token }) {
   // 複数の命令を1往復で送る
-  async function pipe(cmds) {
+  return async function pipe(cmds) {
     const r = await fetch(url + "/pipeline", {
       method: "POST",
       headers: {
@@ -26,7 +25,12 @@ export function kvStore({ url, token }) {
     const out = await r.json();
     for (const o of out) if (o.error) throw Error("kv " + o.error);
     return out.map((o) => o.result);
-  }
+  };
+}
+
+export function kvStore(config) {
+  const P = "singlo:";
+  const pipe = kvPipe(config);
   const one = async (...cmd) => (await pipe([cmd]))[0];
   const B = (b) => Buffer.from(b).toString("base64");
   const nameKey = (name) => P + "n:" + name.toLowerCase();

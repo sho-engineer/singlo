@@ -4,6 +4,7 @@ import { Discover } from "./Discover";
 import { VideoLink, Youtube } from "./Youtube";
 import { Edit } from "./Edit";
 import { Reveal } from "./Reveal";
+import { Finder, report, hitKey } from "./Karaoke";
 import { Account, useAccount } from "./Account";
 import { Remote, useHost } from "./Remote";
 import { Range, Radar, Radar5, fiveAxes } from "./Coach";
@@ -115,6 +116,8 @@ function App() {
       .catch(() => {});
   }, []);
   function findVideo(term) {
+    const key = hitKey(term);
+    if (key) report(key);
     if (!api && !Object.hasOwn(savedVideos(), term))
       window.open(
         "https://www.youtube.com/results?search_query=" +
@@ -210,6 +213,7 @@ function App() {
     I("");
     Z(r);
     if (r.mic) H([r, ...history]);
+    if (r.mic && !r.practice) report("s:" + r.sid);
     if (queue[0] === r.sid && r.mic && !r.practice) U(queue.slice(1));
     M("result");
   }
@@ -549,6 +553,13 @@ function App() {
               )}
               {[1, 2].includes(page) && (
                 <>
+                  {page === 1 && !q && (
+                    <Finder
+                      history={history}
+                      choose={choose}
+                      open={findVideo}
+                    />
+                  )}
                   <VideoLink open={() => P(11)} />
                   {!q && (
                     <div className="genre-pair">
