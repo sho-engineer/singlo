@@ -24,6 +24,39 @@ export async function microphone() {
   });
   return stream;
 }
+// コンボ達成の一瞬の演出（5・10・20・30・50コンボ）
+const STAR = "M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z";
+const BITS = [
+  // [x%, y%, 大きさpx, 色, 遅れs]  星
+  [8, -4, 22, "mint", 0.05],
+  [86, 6, 18, "lav", 0.12],
+  [-2, 135, 14, "lav", 0.18],
+  [90, 150, 16, "mint", 0.1],
+  [-12, 42, 10, "mint", 0.22],
+  [104, 52, 9, "lav", 0.26],
+];
+const SPARKS = [-140, -110, -80, -50, 50, 80, 110, 140];
+function ComboBurst({ combo }) {
+  return (
+    <div className="combo-burst" role="status" aria-label={combo + "コンボ"}>
+      {SPARKS.map((a, i) => (
+        <i key={"s" + i} className="spark" style={{ "--a": a + "deg", "--d": i * 0.02 + "s" }} />
+      ))}
+      {BITS.map(([x, y, size, c, d], i) => (
+        <svg
+          key={i}
+          viewBox="0 0 24 24"
+          className={"twinkle " + c}
+          style={{ left: x + "%", top: y + "%", width: size, height: size, animationDelay: d + "s" }}
+        >
+          <path d={STAR} />
+        </svg>
+      ))}
+      <b className="combo-num">{combo}</b>
+      <span className="combo-word">COMBO</span>
+    </div>
+  );
+}
 export function Player({ run, finish }) {
   let { s, mode, ctx, stream, record, part } = run;
   let canvas = useRef(),
@@ -324,21 +357,20 @@ export function Player({ run, finish }) {
         />
         −{clock(s.end - pos)}
       </div>
-      <canvas ref={canvas} />
+      <div className="lane">
+        <canvas ref={canvas} />
+        {mode !== "ライブ" && stream && ui.milestone && (
+          <ComboBurst key={ui.combo} combo={ui.combo} />
+        )}
+      </div>
       <div>
         {mode !== "ライブ" && stream && (
           <>
-            {ui.milestone ? (
-              <strong className="milestone">{ui.combo} COMBO</strong>
-            ) : (
-              ui.judgment
-            )}
+            {ui.judgment}
             　
             {mode === "サバイバル"
               ? "HP " + Math.ceil(ui.hp)
-              : ui.milestone
-                ? ""
-                : ui.combo + " COMBO"}{" "}
+              : ui.combo + " COMBO"}{" "}
             <meter value={ui.meter || 0} />
             {ui.meter > 0.97 && "入力過大"}
           </>
