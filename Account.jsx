@@ -68,7 +68,8 @@ export function useAccount() {
         document.addEventListener("visibilitychange", hide);
         stop = () => document.removeEventListener("visibilitychange", hide);
       } catch {
-        setUser(null);
+        // ログイン用サーバーがない配信先（静的ホスティング）では欄ごと隠す
+        setUser(undefined);
         setOnline(false);
       }
     })();
