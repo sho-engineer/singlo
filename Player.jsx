@@ -11,6 +11,7 @@ import {
   Maximize,
   SlidersHorizontal,
   Repeat,
+  ChevronDown,
 } from "lucide-react";
 import { set } from "idb-keyval";
 import { yin, score, arrange } from "./sound";
@@ -25,7 +26,8 @@ export async function microphone() {
   return stream;
 }
 // コンボ達成の一瞬の演出（5・10・20・30・50コンボ）
-const STAR = "M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z";
+const STAR =
+  "M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z";
 const BITS = [
   // [x%, y%, 大きさpx, 色, 遅れs]  星
   [8, -4, 22, "mint", 0.05],
@@ -40,14 +42,24 @@ function ComboBurst({ combo }) {
   return (
     <div className="combo-burst" role="status" aria-label={combo + "コンボ"}>
       {SPARKS.map((a, i) => (
-        <i key={"s" + i} className="spark" style={{ "--a": a + "deg", "--d": i * 0.02 + "s" }} />
+        <i
+          key={"s" + i}
+          className="spark"
+          style={{ "--a": a + "deg", "--d": i * 0.02 + "s" }}
+        />
       ))}
       {BITS.map(([x, y, size, c, d], i) => (
         <svg
           key={i}
           viewBox="0 0 24 24"
           className={"twinkle " + c}
-          style={{ left: x + "%", top: y + "%", width: size, height: size, animationDelay: d + "s" }}
+          style={{
+            left: x + "%",
+            top: y + "%",
+            width: size,
+            height: size,
+            animationDelay: d + "s",
+          }}
         >
           <path d={STAR} />
         </svg>
@@ -314,108 +326,162 @@ export function Player({ run, finish }) {
       let v = Math.floor((b * 60) / s.bpm / speed);
       return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0");
     };
+  const line = s.lines[i] || "",
+    progress = Math.max(0, Math.min(1, ((pos - 4) % 8) / 8)),
+    sung = i >= 0 ? Math.round(line.length * progress) : 0;
   return (
     <div
-      className="stage"
+      className={"stage karaoke" + (plain ? " plain" : "")}
       onPointerDown={wake}
       onKeyDown={wake}
-      style={{
-        backgroundImage: plain
-          ? "none"
-          : "linear-gradient(#101122c9,#101122f5),url(" + s.cover + ")",
-      }}
     >
-      <div className="row">
-        <b>
-          {s.title} ・ {s.artist}
-        </b>
-        <span style={{ flex: 1 }} />
-        Key {key}
-        {stream ? <Mic /> : <MicOff />}
-        {record && "🔴 REC"}
-        {document.fullscreenEnabled && (
-          <button
-            onClick={() =>
-              document.fullscreenElement
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen()
-            }
+      {!plain && (
+        <div className="waves" aria-hidden="true">
+          <svg
+            className="wave top"
+            viewBox="0 0 400 400"
+            preserveAspectRatio="none"
           >
-            <Maximize />
-          </button>
-        )}
-      </div>
-      <div className="row">
-        {clock(pos)}
-        <input
-          type="range"
-          min="0"
-          max={s.end}
-          step=".1"
-          value={pos}
-          onChange={(e) => ui.seek(+e.target.value)}
-        />
-        −{clock(s.end - pos)}
-      </div>
+            <defs>
+              <linearGradient id="wt" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#c45cff" />
+                <stop offset=".45" stopColor="#5b3cff" />
+                <stop offset="1" stopColor="#2a1a9e" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 0H260C200 30 170 70 130 140C95 200 50 250 0 300Z"
+              fill="url(#wt)"
+            />
+            <path
+              d="M0 0H330C250 40 210 90 170 160C130 230 70 290 0 340V300C60 250 100 190 135 130C175 60 215 25 290 0Z"
+              fill="url(#wt)"
+              opacity=".55"
+            />
+          </svg>
+          <svg
+            className="wave bottom"
+            viewBox="0 0 400 400"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="wb" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stopColor="#6a2bff" />
+                <stop offset=".5" stopColor="#4b55ff" />
+                <stop offset=".8" stopColor="#c04dff" />
+                <stop offset="1" stopColor="#ff5fd2" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 260C90 230 150 300 230 250C300 205 340 120 400 90V400H0Z"
+              fill="url(#wb)"
+              opacity=".55"
+            />
+            <path
+              d="M0 330C110 300 170 350 250 300C320 255 360 190 400 170V400H0Z"
+              fill="url(#wb)"
+            />
+            <path
+              d="M0 330C110 300 170 350 250 300C320 255 360 190 400 170"
+              fill="none"
+              stroke="#ffffff"
+              strokeOpacity=".35"
+              strokeWidth="1.2"
+            />
+          </svg>
+        </div>
+      )}
+      <header className="k-head">
+        <button className="k-icon" onClick={ui.stop} aria-label="閉じる">
+          <ChevronDown />
+        </button>
+        <div className="k-title">
+          <h2>{s.title}</h2>
+          <small>{s.artist}</small>
+        </div>
+        <div className="k-icon k-mic">
+          {key ? (
+            <span className="k-key">Key {key > 0 ? "+" + key : key}</span>
+          ) : null}
+          {record && <i className="rec-dot" aria-label="録音中" />}
+          {stream ? <Mic /> : <MicOff />}
+        </div>
+      </header>
       <div className="lane">
+        {mode !== "ライブ" && stream && (
+          <div className="k-status">
+            <span className="judge">{ui.judgment}</span>
+            <span>
+              {mode === "サバイバル"
+                ? "HP " + Math.ceil(ui.hp)
+                : ui.combo + " COMBO"}
+            </span>
+            <meter value={ui.meter || 0} aria-label="入力レベル" />
+            {ui.meter > 0.97 && <b>入力過大</b>}
+          </div>
+        )}
         <canvas ref={canvas} />
         {mode !== "ライブ" && stream && ui.milestone && (
           <ComboBurst key={ui.combo} combo={ui.combo} />
         )}
       </div>
-      <div>
-        {mode !== "ライブ" && stream && (
-          <>
-            {ui.judgment}
-            　
-            {mode === "サバイバル"
-              ? "HP " + Math.ceil(ui.hp)
-              : ui.combo + " COMBO"}{" "}
-            <meter value={ui.meter || 0} />
-            {ui.meter > 0.97 && "入力過大"}
-          </>
-        )}
-      </div>
-      <div>
-        <h1
-          key={i}
-          className="lyric"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg,#ffda65 " +
-              ((pos - 4) % 8) * 12.5 +
-              "%,white 0)",
-          }}
-        >
-          {s.lines[i] || (i < 0 ? Math.ceil(4 - pos) : "♪")}
+      <div className="k-lyrics">
+        <h1 key={i} className="lyric">
+          {i < 0 ? (
+            <span className="count">{Math.ceil(4 - pos)}</span>
+          ) : line ? (
+            <>
+              <span className="sung">{line.slice(0, sung)}</span>
+              {line.slice(sung)}
+            </>
+          ) : (
+            "♪"
+          )}
         </h1>
-        {s.lines[i + 1]}
+        <p className="next">{s.lines[i + 1]}</p>
       </div>
-      <div
-        className={"row controls" + (dim && !paused && !settings ? " dim" : "")}
-      >
-        <button onClick={() => show(!settings)} aria-label="設定">
-          <SlidersHorizontal />
-        </button>
-        <button onClick={() => ui.seek(pos - (5 * s.bpm * speed) / 60)}>
-          <RotateCcw />5
-        </button>
-        <button className="primary" onClick={ui.toggle}>
-          {paused ? <Play /> : <Pause />}
-        </button>
-        <button onClick={() => ui.seek(pos + (5 * s.bpm * speed) / 60)}>
-          5<RotateCw />
-        </button>
-        <button
-          onClick={ui.repeat}
-          style={{ color: loop != null ? "gold" : "white" }}
+      <div className={"k-bottom" + (dim && !paused && !settings ? " dim" : "")}>
+        <div className="row k-seek">
+          <small>{clock(pos)}</small>
+          <input
+            type="range"
+            min="0"
+            max={s.end}
+            step=".1"
+            value={pos}
+            aria-label="再生位置"
+            onChange={(e) => ui.seek(+e.target.value)}
+          />
+          <small>−{clock(s.end - pos)}</small>
+        </div>
+        <div
+          className={
+            "row controls" + (dim && !paused && !settings ? " dim" : "")
+          }
         >
-          <Repeat />
-        </button>
-        <button onClick={ui.stop}>
-          <Square />
-          終了
-        </button>
+          <button onClick={() => show(!settings)} aria-label="設定">
+            <SlidersHorizontal />
+          </button>
+          <button onClick={() => ui.seek(pos - (5 * s.bpm * speed) / 60)}>
+            <RotateCcw />5
+          </button>
+          <button className="primary" onClick={ui.toggle}>
+            {paused ? <Play /> : <Pause />}
+          </button>
+          <button onClick={() => ui.seek(pos + (5 * s.bpm * speed) / 60)}>
+            5<RotateCw />
+          </button>
+          <button
+            onClick={ui.repeat}
+            style={{ color: loop != null ? "gold" : "white" }}
+          >
+            <Repeat />
+          </button>
+          <button onClick={ui.stop}>
+            <Square />
+            終了
+          </button>
+        </div>
       </div>
       {settings && (
         <section className="panel">
@@ -438,6 +504,17 @@ export function Player({ run, finish }) {
           <button onClick={() => ui.seek(0)}>最初へ</button>
           <button onClick={() => ui.seek(s.chorus ?? 52)}>サビ</button>
           <button onClick={() => change(5)}>背景切替</button>
+          {document.fullscreenEnabled && (
+            <button
+              onClick={() =>
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen()
+              }
+            >
+              <Maximize size={16} /> 全画面
+            </button>
+          )}
           <button onClick={() => show(false)}>閉じる</button>
         </section>
       )}

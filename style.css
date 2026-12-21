@@ -1548,3 +1548,274 @@ body:has(.veil) {
     }
   }
 }
+/* 歌唱画面（モダンデザイン） */
+.stage.karaoke {
+  background:
+    radial-gradient(120% 70% at 70% 35%, #2a1580 0%, transparent 60%),
+    linear-gradient(180deg, #170a4f 0%, #120743 55%, #0e0638 100%);
+  background-image:
+    radial-gradient(120% 70% at 70% 35%, #2a1580 0%, transparent 60%),
+    linear-gradient(180deg, #170a4f 0%, #120743 55%, #0e0638 100%) !important;
+  backdrop-filter: none;
+  justify-content: flex-start;
+  gap: clamp(8px, 2dvh, 22px);
+  padding: max(14px, env(safe-area-inset-top)) clamp(16px, 5vw, 64px)
+    max(14px, env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  isolation: isolate;
+  font-family: inherit;
+}
+.stage.karaoke.plain {
+  background-image: none !important;
+  background: #120743;
+}
+.stage.karaoke > * {
+  position: relative;
+  z-index: 1;
+}
+.stage.karaoke > div {
+  text-align: left;
+}
+.waves {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  pointer-events: none;
+  overflow: hidden;
+}
+.wave {
+  position: absolute;
+  filter: blur(1.5px) saturate(1.2);
+}
+.wave.top {
+  left: -6%;
+  top: -4%;
+  width: min(62vw, 520px);
+  height: 46dvh;
+  opacity: 0.85;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+.wave.bottom {
+  left: -10%;
+  bottom: -2%;
+  width: 120%;
+  height: 42dvh;
+  opacity: 0.9;
+  animation: drift 18s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift {
+  to {
+    transform: translate(2%, 1.5%) scale(1.03);
+  }
+}
+.k-head {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  text-align: center;
+}
+.k-head .k-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  color: #fff;
+  padding: 6px;
+}
+.k-head .k-icon svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.8;
+}
+.k-head .k-mic {
+  justify-content: flex-end;
+  position: relative;
+}
+.k-key {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #cbbfff;
+}
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4d7d;
+  box-shadow: 0 0 8px #ff4d7d;
+  animation: rec 1.4s ease-in-out infinite;
+}
+@keyframes rec {
+  50% {
+    opacity: 0.35;
+  }
+}
+.k-title h2 {
+  margin: 0;
+  font-size: clamp(26px, 6vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+.k-title small {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(13px, 3.2vw, 18px);
+  color: #f2efff;
+  opacity: 0.95;
+}
+.stage.karaoke .lane {
+  margin-top: clamp(4px, 3dvh, 40px);
+}
+.stage.karaoke canvas {
+  display: block;
+  width: calc(100% + 2 * clamp(16px, 5vw, 64px));
+  margin: 0 calc(-1 * clamp(16px, 5vw, 64px));
+  height: 38dvh;
+  min-height: 160px;
+}
+.k-status {
+  position: absolute;
+  left: 0;
+  top: -6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #cbbfff;
+  z-index: 2;
+}
+.k-status .judge {
+  color: #7ff5d2;
+  min-width: 4.5em;
+}
+.k-status meter {
+  width: 54px;
+  height: 5px;
+}
+.k-status b {
+  color: #ff7ab8;
+}
+.k-lyrics {
+  margin-top: clamp(0px, 2dvh, 24px);
+  max-width: 1100px;
+}
+.stage.karaoke h1.lyric {
+  background: none;
+  color: #fff;
+  font-size: clamp(34px, 9.4vw, 76px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: 0.005em;
+  margin: 0;
+  text-wrap: balance;
+}
+.lyric .sung {
+  color: #45f0c2;
+  text-shadow: 0 0 18px rgba(69, 240, 194, 0.35);
+}
+.lyric .count {
+  color: #45f0c2;
+}
+.k-lyrics .next {
+  margin: clamp(10px, 2.4dvh, 26px) 0 0;
+  font-size: clamp(20px, 5.4vw, 38px);
+  font-weight: 600;
+  color: #b9a7ff;
+  min-height: 1.2em;
+}
+.k-bottom {
+  margin-top: auto;
+  transition: opacity 0.3s;
+}
+.k-bottom.dim:not(:focus-within):not(:hover) {
+  opacity: 0.18;
+}
+.k-seek {
+  gap: 10px;
+  color: #cbbfff;
+  font-variant-numeric: tabular-nums;
+}
+.k-seek input {
+  height: 4px;
+}
+.stage.karaoke .controls {
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.stage.karaoke .controls button {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  border-radius: 999px;
+}
+.stage.karaoke .controls .primary {
+  background: #45f0c2 !important;
+  color: #0c1033;
+}
+.stage.karaoke .controls.dim {
+  opacity: 1;
+}
+.stage.karaoke .panel {
+  background: rgba(30, 18, 90, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  backdrop-filter: blur(12px);
+  z-index: 5;
+}
+@media (min-width: 900px) {
+  .stage.karaoke canvas {
+    height: 40dvh;
+  }
+  .k-lyrics {
+    padding-left: 2vw;
+  }
+}
+@media (max-height: 560px) {
+  .stage.karaoke canvas {
+    height: 30dvh;
+    min-height: 110px;
+  }
+  .stage.karaoke h1.lyric {
+    font-size: clamp(24px, 5vw, 40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave,
+  .rec-dot {
+    animation: none;
+  }
+  .k-bottom.dim {
+    opacity: 1 !important;
+  }
+}
+.stage.karaoke {
+  place-items: stretch;
+  align-items: stretch;
+}
+.stage.karaoke > * {
+  width: auto;
+  align-self: stretch;
+}
+.rec-dot {
+  flex: none;
+  display: inline-block;
+}
+.k-head {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.stage.karaoke > .k-head {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
