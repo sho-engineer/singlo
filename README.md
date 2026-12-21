@@ -100,5 +100,5 @@ api/youtube.js（Vercelのサーバーレス関数）を追加。Vercelのプロ
   1. Google Cloud Console →「APIとサービス」→「認証情報」→「OAuth クライアント ID を作成」→ 種類は「ウェブ アプリケーション」
   2. 「承認済みの JavaScript 生成元」にアプリのURL（例 `http://localhost:3000`）を追加
   3. 出てきたクライアントIDを環境変数 `GOOGLE_CLIENT_ID` に入れてサーバーを起動（`GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com npm start`）
-- 同意画面で求めるのは `openid` だけで、メール・プロフィールの権限は要りません。
+- Googleの確認画面には「名前・メールアドレス・プロフィール写真を共有」と表示されます（Googleログインボタンの仕様で外せません）。SINGLOはトークンの署名と有効期限を確かめたあと sub 以外を捨て、保存もログ出力もしません。
 - ログインはNodeサーバー（`server.js`）で動きます。Vercelの静的公開ではログイン欄は表示されません。

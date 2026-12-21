@@ -247,7 +247,7 @@ export function Account({ user, online }) {
         <>
           <div className="google-box" ref={googleBox} />
           <p className="account-note">
-            Googleからはログインの確認だけを受け取り、メールアドレス・名前・顔写真は受け取りません。
+            Googleの確認画面には名前・メールの共有と表示されますが、SINGLOはログインの確認だけに使い、メールアドレス・名前・顔写真は保存しません。
           </p>
           <div className="or">または</div>
         </>
