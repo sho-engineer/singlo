@@ -1,6 +1,6 @@
 // ログイン・新規登録と、端末のデータ（履歴・お気に入り・予約・設定）のサーバー同期
-import React, { useEffect, useState } from "react";
-import { LogIn, LogOut, UserPlus, Cloud, CloudOff } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { LogIn, LogOut, UserPlus, Cloud, CloudOff, Trash2 } from "lucide-react";
 
 const SYNC = "singloSync"; // 最後にサーバーと一致した内容
 const synced = (k) =>
@@ -16,11 +16,28 @@ function snapshot() {
   return d;
 }
 const text = (d) =>
-  JSON.stringify(Object.keys(d).sort().map((k) => [k, d[k]]));
+  JSON.stringify(
+    Object.keys(d)
+      .sort()
+      .map((k) => [k, d[k]]),
+  );
 function apply(d) {
   for (const k of Object.keys(snapshot())) localStorage.removeItem(k);
   for (const [k, v] of Object.entries(d || {})) localStorage.setItem(k, v);
   localStorage.setItem(SYNC, text(snapshot()));
+}
+// Googleのログインボタン用スクリプトは、Googleログインが有効なサーバーでだけ読み込む
+let gsi;
+function loadGoogle() {
+  gsi ??= new Promise((resolve, reject) => {
+    const tag = document.createElement("script");
+    tag.src = "https://accounts.google.com/gsi/client";
+    tag.async = true;
+    tag.onload = () => resolve(window.google);
+    tag.onerror = reject;
+    document.head.appendChild(tag);
+  });
+  return gsi;
 }
 const api = (path, body, method = "POST") =>
   fetch("/api/auth/" + path, {
@@ -53,7 +70,11 @@ export function useAccount() {
         const { data } = await (await fetch("/api/auth/data")).json();
         const local = text(snapshot());
         // 端末側に未保存の変更がなく、サーバー側が新しければ取り込む
-        if (data && local === localStorage.getItem(SYNC) && text(data) !== local) {
+        if (
+          data &&
+          local === localStorage.getItem(SYNC) &&
+          text(data) !== local
+        ) {
           apply(data);
           return location.reload();
         }
@@ -86,15 +107,48 @@ export function Account({ user, online }) {
     [name, setName] = useState(""),
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [googleId, setGoogleId] = useState(null),
+    googleBox = useRef();
+  useEffect(() => {
+    if (user !== null) return;
+    fetch("/api/auth/config")
+      .then((r) => r.json())
+      .then((c) => setGoogleId(c.google || null))
+      .catch(() => {});
+  }, [user]);
+  useEffect(() => {
+    if (!googleId || !googleBox.current) return;
+    loadGoogle()
+      .then((g) => {
+        g.accounts.id.initialize({
+          client_id: googleId,
+          callback: (r) => enter("google", { credential: r.credential }),
+          ux_mode: "popup",
+          auto_select: false,
+          itp_support: true,
+        });
+        g.accounts.id.renderButton(googleBox.current, {
+          theme: "filled_black",
+          shape: "pill",
+          text: "signin_with",
+          locale: "ja",
+          width: Math.min(360, googleBox.current.clientWidth || 300),
+        });
+      })
+      .catch(() => setError("Googleログインを読み込めませんでした"));
+  }, [googleId]);
   if (user === undefined) return null;
 
   async function submit(e) {
     e.preventDefault();
+    enter(mode, { name: name.trim(), password });
+  }
+  async function enter(path, body) {
     setBusy(true);
     setError("");
     try {
-      const r = await api(mode, { name: name.trim(), password });
+      const r = await api(path, body);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "通信に失敗しました");
       if (j.data) {
@@ -109,7 +163,9 @@ export function Account({ user, online }) {
       }
       location.reload();
     } catch (err) {
-      setError(err.message === "Failed to fetch" ? "オフラインです" : err.message);
+      setError(
+        err.message === "Failed to fetch" ? "オフラインです" : err.message,
+      );
       setBusy(false);
     }
   }
@@ -123,16 +179,42 @@ export function Account({ user, online }) {
     location.reload();
   }
 
+  async function removeAccount() {
+    if (
+      !confirm(
+        "アカウントと、サーバーに保存した履歴・設定をすべて削除します。元に戻せません。よろしいですか？",
+      )
+    )
+      return;
+    setBusy(true);
+    const r = await fetch("/api/auth/account", { method: "DELETE" }).catch(
+      () => null,
+    );
+    if (!r?.ok) {
+      setBusy(false);
+      return alert("削除できませんでした。通信を確認してください。");
+    }
+    apply({});
+    localStorage.removeItem(SYNC);
+    location.reload();
+  }
   if (user)
     return (
       <div className="account">
         <p className="row">
           {online ? <Cloud size={18} /> : <CloudOff size={18} />}
           <b>{user.name}</b>&nbsp;でログイン中
-          <small>{online ? "　履歴・設定を保存しています" : "　オフライン（再接続後に保存）"}</small>
+          <small>
+            {online
+              ? "　履歴・設定を保存しています"
+              : "　オフライン（再接続後に保存）"}
+          </small>
         </p>
         <button className="soft" disabled={busy} onClick={logout}>
           <LogOut size={18} /> ログアウト
+        </button>
+        <button className="danger-link" disabled={busy} onClick={removeAccount}>
+          <Trash2 size={16} /> アカウントを削除
         </button>
       </div>
     );
@@ -161,6 +243,15 @@ export function Account({ user, online }) {
       <p className="account-note">
         ログインすると履歴・お気に入り・予約・設定を保存し、他の端末でも使えます（録音は端末内のみ）。
       </p>
+      {googleId && (
+        <>
+          <div className="google-box" ref={googleBox} />
+          <p className="account-note">
+            Googleからはログインの確認だけを受け取り、メールアドレス・名前・顔写真は受け取りません。
+          </p>
+          <div className="or">または</div>
+        </>
+      )}
       <input
         aria-label="ユーザー名"
         placeholder="ユーザー名"
@@ -172,7 +263,9 @@ export function Account({ user, online }) {
       />
       <input
         aria-label="パスワード"
-        placeholder={mode === "signup" ? "パスワード（8文字以上）" : "パスワード"}
+        placeholder={
+          mode === "signup" ? "パスワード（8文字以上）" : "パスワード"
+        }
         type="password"
         autoComplete={mode === "signup" ? "new-password" : "current-password"}
         value={password}
@@ -180,7 +273,11 @@ export function Account({ user, online }) {
         onChange={(e) => setPassword(e.target.value)}
         required
       />
-      {error && <p className="account-error" role="alert">{error}</p>}
+      {error && (
+        <p className="account-error" role="alert">
+          {error}
+        </p>
+      )}
       <button className="primary" disabled={busy}>
         {mode === "login" ? <LogIn size={18} /> : <UserPlus size={18} />}
         {mode === "login" ? "ログイン" : "登録してログイン"}

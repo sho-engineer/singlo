@@ -91,3 +91,14 @@ freescore.js が計算。試験は node freescore.test.js（合成した歌声�
 
 ## YouTube検索をVercelで使う
 api/youtube.js（Vercelのサーバーレス関数）を追加。Vercelのプロジェクト設定 → Environment Variables に YOUTUBE_API_KEY（YouTube Data API v3 のキー）を追加して再デプロイすると、アプリ内で動画検索ができます。キーは Google Cloud Console でYouTube Data API v3を有効にして作成し、「APIの制限」でYouTube Data API v3のみに絞ってください。検索1回で100ユニット（無料枠は1日10,000ユニット＝約100回）を消費します。node api.vercel.test.js で確認。
+
+## 0.9 Googleログイン（個人情報を持たない）
+
+- Googleからは「本人確認済みの識別子（sub）」だけを受け取り、サーバーには `SHA-256("google:"+sub)` のハッシュだけを保存します。メールアドレス・名前・顔写真は保存しません（`google.test.js` で確認）。
+- 表示名は自動で `user-xxxxxxxx` になります。アカウント画面から「アカウントを削除」でサーバー上のデータを全部消せます。
+- 有効にする手順:
+  1. Google Cloud Console →「APIとサービス」→「認証情報」→「OAuth クライアント ID を作成」→ 種類は「ウェブ アプリケーション」
+  2. 「承認済みの JavaScript 生成元」にアプリのURL（例 `http://localhost:3000`）を追加
+  3. 出てきたクライアントIDを環境変数 `GOOGLE_CLIENT_ID` に入れてサーバーを起動（`GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com npm start`）
+- 同意画面で求めるのは `openid` だけで、メール・プロフィールの権限は要りません。
+- ログインはNodeサーバー（`server.js`）で動きます。Vercelの静的公開ではログイン欄は表示されません。

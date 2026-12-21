@@ -1907,3 +1907,32 @@ body:has(.veil) {
     animation: none;
   }
 }
+.google-box {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  color-scheme: normal;
+}
+.account .or {
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account .or::before,
+.account .or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.3;
+}
+.account .danger-link {
+  background: none;
+  color: #ff6b9a;
+  font-size: 13px;
+  justify-self: start;
+  padding: 4px 0;
+}
