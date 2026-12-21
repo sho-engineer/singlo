@@ -101,4 +101,12 @@ api/youtube.js（Vercelのサーバーレス関数）を追加。Vercelのプロ
   2. 「承認済みの JavaScript 生成元」にアプリのURL（例 `http://localhost:3000`）を追加
   3. 出てきたクライアントIDを環境変数 `GOOGLE_CLIENT_ID` に入れてサーバーを起動（`GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com npm start`）
 - Googleの確認画面には「名前・メールアドレス・プロフィール写真を共有」と表示されます（Googleログインボタンの仕様で外せません）。SINGLOはトークンの署名と有効期限を確かめたあと sub 以外を捨て、保存もログ出力もしません。
-- ログインはNodeサーバー（`server.js`）で動きます。Vercelの静的公開ではログイン欄は表示されません。
+- 手元では `server.js`（SQLite）、Vercelでは `api/auth.js`（Redis）でログインが動きます。中身の処理は `authcore.js` で共通です。
+
+## ログインをVercelの本番で使う
+
+1. Vercel → singlo → **Storage** →「Create Database」→ **Upstash for Redis**（無料プラン）を作り、singlo につなぐ。`KV_REST_API_URL` と `KV_REST_API_TOKEN` が自動で入ります。
+2. Googleログインも使うなら、Settings → Environment Variables に `GOOGLE_CLIENT_ID` を入れる。Google Cloud Console の「承認済みの JavaScript 生成元」には `https://singlo.vercel.app` を追加。
+3. Deployments から Redeploy。`https://singlo.vercel.app/api/auth/config` が `{"google":"…"}` を返せば有効です。
+
+Redisに入るのは、表示名・パスワードのハッシュ・Google IDのハッシュ・同期データ（お気に入り・履歴・設定）・ログイン中トークンのハッシュだけです。ログイン失敗回数はIPアドレスをハッシュにして15分だけ数えます。Redisがつながっていない間は、ログイン欄は出ません。
