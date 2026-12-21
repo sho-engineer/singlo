@@ -7,8 +7,13 @@ import {
   Search,
   ChevronRight,
   Video,
+  ChevronDown,
+  Eye,
+  EyeOff,
 } from "lucide-react";
-import { microphone } from "./Player";
+import { microphone, ComboBurst } from "./Player";
+import { voiceLane } from "./pitch";
+import { detect, NAMES } from "./technique";
 import { Reveal } from "./Reveal";
 import { yin, hz } from "./sound";
 import { videoId, summarize, deviation } from "./youtube";
@@ -45,7 +50,14 @@ function bestScores() {
     return {};
   }
 }
-function Voice({ id }) {
+// 埋め込みプレーヤーへの命令（enablejsapi=1 の iframe に postMessage で送る）
+function command(frame, func) {
+  frame?.contentWindow?.postMessage(
+    JSON.stringify({ event: "command", func, args: [] }),
+    "*",
+  );
+}
+function Voice({ id, title, frame, onSing }) {
   const [status, S] = useState("off"),
     [data, D] = useState({}),
     [withTab, setWithTab] = useState(false),
@@ -58,6 +70,8 @@ function Voice({ id }) {
     if (!r) return;
     session.current = null;
     clearInterval(r.timer);
+    command(frame?.current, "pauseVideo");
+    onSing?.(false);
     r.stream?.getTracks().forEach((t) => t.stop());
     r.tab?.getTracks().forEach((t) => t.stop());
     r.ctx?.close();
@@ -137,12 +151,46 @@ function Voice({ id }) {
         ctx.createMediaStreamSource(r.tab).connect(bgm);
       }
       const frames = (r.frames = []);
+      // 歌唱画面用: 歌った音（半音ごとのバー）・歌声の線・コンボ
+      Object.assign(r, {
+        t0: performance.now(),
+        notes: [],
+        trace: [],
+        cur: null,
+        combo: 0,
+        judge: "",
+        center: 62,
+        techSeen: 0,
+        techCheck: 0,
+      });
+      const judgeNote = (n) => {
+        if (n.judged) return;
+        n.judged = true;
+        if (n.t1 - n.t0 < 0.3) return;
+        const cents =
+          (n.ps.reduce((a, p) => a + Math.abs(p - n.p), 0) / n.ps.length) * 100;
+        const fit = n.hs.length
+          ? n.hs.reduce((a, x) => a + x, 0) / n.hs.length
+          : null;
+        n.good = cents < 35 && (fit == null || fit >= 0.6);
+        if (n.good) {
+          r.combo++;
+          r.judge =
+            cents < 18 && (fit == null || fit >= 0.9) ? "PERFECT" : "GREAT";
+          if (r.combo % 10 === 0) r.flash = performance.now() + 1300;
+        } else {
+          r.combo = 0;
+          r.judge = "GOOD";
+        }
+      };
       let pitches = [],
         recent = [],
         range = null,
         fits = [],
         song = null;
       S("on");
+      onSing?.(true);
+      command(frame?.current, "playVideo");
       r.timer = setInterval(() => {
         analyser.getFloatTimeDomainData(buf);
         const { pitch, rms = 0 } = yin(buf, ctx.sampleRate);
@@ -156,6 +204,32 @@ function Voice({ id }) {
         if (frames.length < 20000) frames.push(f);
         if (bgm && frames.length % 16 === 0) song = keyOf(sumChroma(frames));
         let fit = null;
+        const t = (performance.now() - r.t0) / 1000;
+        let hNow = null;
+        if (Number.isFinite(pitch) && f.chroma && f.bgm > 0.004)
+          hNow = harmony(pitch, f.chroma, song?.scale);
+        if (Number.isFinite(pitch)) {
+          r.trace.push({ t, p: pitch });
+          const k = Math.round(pitch);
+          let cur = r.cur;
+          if (cur && cur.p === k && t - cur.t1 < 0.15) {
+            cur.t1 = t;
+            cur.ps.push(pitch);
+          } else {
+            if (cur) judgeNote(cur);
+            cur = r.cur = { p: k, t0: t, t1: t, ps: [pitch], hs: [] };
+            r.notes.push(cur);
+          }
+          if (hNow != null) cur.hs.push(hNow);
+          if (!cur.judged && cur.t1 - cur.t0 >= 0.35) judgeNote(cur);
+        } else if (r.cur && t - r.cur.t1 > 0.15) {
+          judgeNote(r.cur);
+          r.cur = null;
+        }
+        while (r.trace.length && r.trace[0].t < t - 8) r.trace.shift();
+        while (r.notes.length && r.notes[0].t1 < t - 8) r.notes.shift();
+        r.scale = song?.scale;
+        r.meter = Math.min(1, rms * 6);
         if (Number.isFinite(pitch)) {
           pitches.push(pitch);
           recent.push(pitch);
@@ -196,6 +270,14 @@ function Voice({ id }) {
     busy = on || status === "wait";
   return (
     <section className="voice">
+      {on && session.current && (
+        <SingStage
+          run={session.current}
+          title={title}
+          withTab={withTab}
+          onEnd={stop}
+        />
+      )}
       <h3>
         {on ? "採点中" : status === "done" ? "採点結果" : "歌って採点"}
         {best != null && (
@@ -330,7 +412,10 @@ export function Youtube({ initial, term = "", internal = false }) {
     [msg, M] = useState(""),
     [results, R] = useState([]),
     [enabled, E] = useState(internal),
-    [busy, B] = useState(false);
+    [busy, B] = useState(false),
+    [title, setTitle] = useState(term),
+    [singing, setSinging] = useState(false),
+    frame = useRef();
   const query = input.trim(),
     code = videoId(query),
     invalid = /^https?:/i.test(query) && !code;
@@ -482,6 +567,7 @@ export function Youtube({ initial, term = "", internal = false }) {
           className="yt-result"
           onClick={() => {
             V(item.id);
+            setTitle(item.title);
             R([]);
           }}
         >
@@ -493,16 +579,18 @@ export function Youtube({ initial, term = "", internal = false }) {
         </button>
       ))}
       {id && (
-        <div key={id} className="yt-stage">
+        <div key={id} className={"yt-stage" + (singing ? " singing" : "")}>
           <div>
             <iframe
+              ref={frame}
               title="YouTube 動画プレーヤー"
               src={
                 "https://www.youtube-nocookie.com/embed/" +
                 id +
-                "?playsinline=1"
+                "?playsinline=1&enablejsapi=1&origin=" +
+                encodeURIComponent(location.origin)
               }
-              allow="encrypted-media; fullscreen; picture-in-picture"
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
             />
@@ -538,9 +626,130 @@ export function Youtube({ initial, term = "", internal = false }) {
               動画内の再生ボタンを押してください。埋め込みが制限されている場合は別の動画を選んでください。
             </small>
           </div>
-          <Voice key={id} id={id} />
+          <Voice
+            key={id}
+            id={id}
+            title={title}
+            frame={frame}
+            onSing={setSinging}
+          />
         </div>
       )}
+    </div>
+  );
+}
+
+// YouTube の歌唱画面: 動画を背景に流し、歌った音をバーにして横に流す（お手本のメロディはない）
+function SingStage({ run, title, withTab, onEnd }) {
+  const canvas = useRef(),
+    [ui, setUi] = useState({}),
+    [video, setVideo] = useState(false);
+  useEffect(() => {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf,
+      last = 0,
+      tech = "",
+      techUntil = 0;
+    const draw = (now) => {
+      const r = run,
+        t = (now - r.t0) / 1000;
+      // 声の高さの中心にゆっくり追従
+      const recent = r.trace.filter((s) => s.t > t - 4).map((s) => s.p);
+      if (recent.length > 5) {
+        const sorted = recent.sort((a, b) => a - b),
+          mid = sorted[sorted.length >> 1];
+        r.center += (mid - r.center) * 0.04;
+      }
+      if (canvas.current)
+        voiceLane(canvas.current, {
+          now: t,
+          notes: r.notes.filter((n) => n.t1 - n.t0 >= 0.12),
+          trace: r.trace,
+          lo: Math.round(r.center) - 7,
+          hi: Math.round(r.center) + 7,
+          scale: r.scale,
+          plain: reduce,
+        });
+      // テクニックを見つけたら一瞬表示する
+      if (now - r.techCheck > 300 && r.trace.length > 10) {
+        r.techCheck = now;
+        const samples = r.trace.filter((s) => s.t > t - 3);
+        if (samples.length > 10) {
+          const edge = samples.at(-1).t;
+          const found = detect(samples).filter(
+            (e) =>
+              e.t > r.techSeen &&
+              (e.type !== "fall" || t - edge > 0.2) &&
+              e.t < edge - 0.05,
+          );
+          if (found.length) {
+            const e = found.at(-1);
+            r.techSeen = e.t + (e.dur || 0);
+            tech = NAMES[e.type];
+            techUntil = now + 900;
+          }
+        }
+      }
+      if (now - last > 33) {
+        last = now;
+        setUi({
+          judge: r.judge,
+          combo: r.combo,
+          meter: r.meter,
+          tech: techUntil > now ? tech : "",
+          burst: r.flash > now && r.combo > 0,
+        });
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [run]);
+  return (
+    <div className={"stage karaoke yt-sing" + (video ? " show-video" : "")}>
+      <header className="k-head">
+        <button
+          className="k-icon"
+          onClick={onEnd}
+          aria-label="歌い終わって採点する"
+        >
+          <ChevronDown />
+        </button>
+        <div className="k-title">
+          <h2>{title || "YouTubeで歌う"}</h2>
+          <small>{withTab ? "キー合わせ採点" : "簡易採点"}</small>
+        </div>
+        <div className="k-icon k-mic">
+          <Mic />
+        </div>
+      </header>
+      <div className="lane">
+        <div className="k-status">
+          <span className="judge">{ui.judge}</span>
+          {ui.tech && (
+            <span key={ui.tech + ui.combo} className="tech-pop">
+              {ui.tech}
+            </span>
+          )}
+          <span>{(ui.combo || 0) + " COMBO"}</span>
+          <meter value={ui.meter || 0} aria-label="入力レベル" />
+        </div>
+        <canvas ref={canvas} />
+        {ui.burst && <ComboBurst key={ui.combo} combo={ui.combo} />}
+      </div>
+      <p className="yt-sing-hint">
+        歌詞は動画の画面に合わせて歌ってください。音を伸ばして半音にぴったり合うとミントのバーになり、コンボがつながります。
+      </p>
+      <div className="k-bottom yt-sing-bottom">
+        <button className="soft" onClick={() => setVideo(!video)}>
+          {video ? <EyeOff size={18} /> : <Eye size={18} />}
+          {video ? "バーを前に出す" : "動画をはっきり見る"}
+        </button>
+        <button className="primary" onClick={onEnd}>
+          <Square size={18} />
+          歌い終わった
+        </button>
+      </div>
     </div>
   );
 }

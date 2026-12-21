@@ -25,7 +25,7 @@ try {
   await page.getByText("採点スタート").click();
   await page.getByRole("heading", { name: "採点中" }).waitFor();
   await page.waitForTimeout(3000);
-  await page.getByText("歌い終わった（採点する）").click();
+  await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
   await page.getByRole("heading", { name: "採点結果" }).waitFor();
   const msg = await page.locator(".voice").innerText();
   assert(/10秒未満|点/.test(msg), msg);
@@ -34,9 +34,13 @@ try {
   await page.getByText("採点スタート").click();
   await page.getByRole("heading", { name: "採点中" }).waitFor({ timeout: 8000 });
   await page.waitForTimeout(13000);
+  // 歌唱画面: バーの描画とコンボ表示
+  await page.locator(".yt-sing canvas").waitFor();
+  assert(await page.locator(".yt-sing .k-status").innerText().then((t) => /COMBO/.test(t)));
+  await page.screenshot({ path: "screenshot-ytsing.png" });
   const live = await page.locator(".voice").innerText();
   console.log(live.split("\n").filter((l) => /調和|時間|揺れ/.test(l)).join(" / "));
-  await page.getByText("歌い終わった（採点する）").click();
+  await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
   await page.getByRole("heading", { name: "採点結果" }).waitFor();
   // 発表演出: 数え上げが止まると順位の言葉と詳細が出る
   await page.locator(".reveal.landed .reveal-rank").waitFor({ timeout: 6000 });

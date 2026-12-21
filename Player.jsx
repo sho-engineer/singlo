@@ -39,7 +39,7 @@ const BITS = [
   [104, 52, 9, "lav", 0.26],
 ];
 const SPARKS = [-140, -110, -80, -50, 50, 80, 110, 140];
-function ComboBurst({ combo }) {
+export function ComboBurst({ combo }) {
   return (
     <div className="combo-burst" role="status" aria-label={combo + "コンボ"}>
       {SPARKS.map((a, i) => (

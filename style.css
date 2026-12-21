@@ -2099,3 +2099,69 @@ body:not(.dark) .reveal-rank {
 body:not(.dark) .reveal.high .reveal-rank {
   color: #e08a00;
 }
+
+/* YouTube の歌唱画面: 動画を全面に敷き、その上にバーとコンボを重ねる */
+.yt-stage.singing iframe {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 9;
+  background: #0e0638;
+}
+.stage.karaoke.yt-sing {
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 7, 67, 0.92) 0%,
+    rgba(18, 7, 67, 0.8) 55%,
+    rgba(18, 7, 67, 0.25) 78%,
+    rgba(18, 7, 67, 0.6) 100%
+  ) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(18, 7, 67, 0.92) 0%,
+    rgba(18, 7, 67, 0.8) 55%,
+    rgba(18, 7, 67, 0.25) 78%,
+    rgba(18, 7, 67, 0.6) 100%
+  ) !important;
+  transition: background 0.3s;
+}
+.stage.karaoke.yt-sing.show-video {
+  background-image: linear-gradient(
+    180deg,
+    rgba(18, 7, 67, 0.55) 0%,
+    rgba(18, 7, 67, 0.15) 40%,
+    rgba(18, 7, 67, 0) 70%,
+    rgba(18, 7, 67, 0.5) 100%
+  ) !important;
+}
+.yt-sing button,
+.yt-sing .k-head {
+  pointer-events: auto;
+}
+.yt-sing .k-title small {
+  color: #cbbfff;
+}
+.yt-sing-hint {
+  margin: 0;
+  font-size: 13px;
+  color: #cbbfff;
+  text-shadow: 0 1px 4px #0008;
+}
+.yt-sing.show-video .yt-sing-hint {
+  opacity: 0;
+}
+.yt-sing-bottom {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.yt-sing-bottom button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
