@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {songs} from './music.js'
 import {pitchBoard, MINT, LAVENDER} from './pitch.js'
-const s=songs[8],marks=[]
+const s=songs[0],marks=[]
 const g={beginPath(){},roundRect(x,y,w,h){this.rect={x,y,w,h}},fill(){marks.push({...this.rect,color:this.fillStyle})}}
 const canvas={clientWidth:480,clientHeight:180,getContext:()=>({...g,clearRect(){marks.length=0}})}
 pitchBoard(canvas,s,7,new Map(),false)

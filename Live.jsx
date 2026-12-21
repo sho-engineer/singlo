@@ -3,7 +3,7 @@ import { MicVocal, ChevronRight, Headphones } from "lucide-react";
 import { songs } from "./music";
 export function LiveHome({ queue, history, choose, coach, cta }) {
   const recent = [...new Set(history.map((r) => r.sid))].slice(0, 3);
-  const feature = songs[queue[0] ?? 18];
+  const feature = songs[queue[0] ?? 0];
   return (
     <div className="showcase">
       <div className="feature hero-live">
@@ -21,7 +21,7 @@ export function LiveHome({ queue, history, choose, coach, cta }) {
       <div className="side-picks">
         <h2>{recent.length ? "最近歌った曲" : "おすすめの曲"}</h2>
         <div className="mini-picks">
-          {(recent.length ? recent : [19, 20, 21]).map((i) => (
+          {(recent.length ? recent : [1, 4, 8]).map((i) => (
             <button key={i} onClick={() => choose(songs[i])}>
               <img alt="" src={songs[i].cover} />
               <b>{songs[i].title}</b>

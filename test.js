@@ -84,7 +84,7 @@ try {
     await click("終了");
     await p.locator(".close").click();
   }
-  console.log("10 classics and 4 practice songs OK");
+  console.log("10 public-domain songs OK");
   await click("今すぐ歌う");
   await click("伴奏のみ再生");
   await p.waitForTimeout(400);
@@ -110,7 +110,7 @@ try {
   await p.locator("[role=dialog] audio + a + button").click();
   await p.locator("audio").first().waitFor({ state: "detached" });
   await p.locator(".close").click();
-  await p.locator(".search input").fill("Horizon");
+  await p.locator(".search input").fill("Amazing");
   assert((await p.locator(".cover").count()) === 1);
   await p.locator(".cover").click();
   await click("伴奏のみ再生");

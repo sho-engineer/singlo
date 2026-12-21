@@ -4,7 +4,7 @@ import { LogIn, LogOut, UserPlus, Cloud, CloudOff, Trash2 } from "lucide-react";
 
 const SYNC = "singloSync"; // 最後にサーバーと一致した内容
 const synced = (k) =>
-  /^(fav|queue|history|lang|dark|liveLayout|nickname|hide|range|singloVideos|ytBest|key\d+)$/.test(
+  /^(fav|queue|history|lang|dark|liveLayout|nickname|hide|range|singloVideos|ytBest|songsV|key\d+)$/.test(
     k,
   );
 function snapshot() {

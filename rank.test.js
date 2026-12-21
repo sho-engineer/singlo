@@ -3,18 +3,18 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { validKey, week } from "./rank.js";
 const url = "http://localhost:" + (process.env.PORT || 3000);
-assert(validKey("s:8") && validKey("h:米津玄師 Lemon"));
-assert(!validKey("s:999") && !validKey("h:だれか 知らない曲") && !validKey("x"));
+assert(validKey("s:0") && validKey("h:米津玄師 Lemon"));
+assert(!validKey("s:999") && !validKey("s:10") && !validKey("h:だれか 知らない曲") && !validKey("x"));
 assert.match(week(new Date("2026-12-21T00:00:00Z")), /^2026-W52$/);
 const H = { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" };
 const post = (key, h = H) => fetch(url + "/api/rank", { method: "POST", headers: h, body: JSON.stringify({ key }) });
-const count = async () => (await (await fetch(url + "/api/rank")).json()).items.find((x) => x.key === "s:8")?.count || 0;
-assert.equal((await post("s:8")).status, 200);
+const count = async () => (await (await fetch(url + "/api/rank")).json()).items.find((x) => x.key === "s:0")?.count || 0;
+assert.equal((await post("s:0")).status, 200);
 const once = await count();
 assert(once >= 1);
-assert.equal((await post("s:8")).status, 200); // 30分以内の同じ曲は数えない
+assert.equal((await post("s:0")).status, 200); // 30分以内の同じ曲は数えない
 assert.equal((await post("s:999")).status, 400);
-assert.equal((await post("s:8", { ...H, "Sec-Fetch-Site": "cross-site" })).status, 403);
+assert.equal((await post("s:0", { ...H, "Sec-Fetch-Site": "cross-site" })).status, 403);
 assert.equal(await count(), once);
 
 const b = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });

@@ -1,3 +1,4 @@
+import "./migrate";
 import { LiveHome, GameGrid } from "./Live";
 import { savedVideos } from "./youtube";
 import { Discover } from "./Discover";
@@ -496,7 +497,7 @@ function App() {
                   <div className="tag">Sing. Grow. Connect.</div>
                   <h1>{l[13]}</h1>
                   <p>好きな曲で、あなたの声を響かせよう。</p>
-                  <button onClick={() => choose(songs[queue[0] ?? 8])}>
+                  <button onClick={() => choose(songs[queue[0] ?? 0])}>
                     <MicVocal />
                     {l[10]}
                     <ChevronRight size={18} />
@@ -535,7 +536,7 @@ function App() {
               ) : (
                 <>
                   {title(1, Disc3, "ピックアップ")}
-                  {grid(recommended.filter((s) => s.id < 8))}
+                  {grid(recommended)}
                 </>
               )}
             </>
@@ -743,9 +744,9 @@ function App() {
                       </p>
                       <button
                         className="primary"
-                        onClick={() => choose(songs[6])}
+                        onClick={() => choose(songs[0])}
                       >
-                        森のこだまで練習
+                        きらきら星で練習
                       </button>
                     </>
                   )}

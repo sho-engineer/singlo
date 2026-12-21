@@ -117,11 +117,11 @@ try {
   const rank = (key, h = {}) => fetch(url + "/api/rank", { method: "POST", headers: { ...H, ...h }, body: JSON.stringify({ key }) });
   assert.equal((await rank("h:米津玄師 Lemon")).status, 200);
   assert.equal((await rank("h:米津玄師 Lemon")).status, 200);
-  assert.equal((await rank("s:8", { "X-Forwarded-For": "203.0.113.9" })).status, 200);
-  assert.equal((await rank("s:8", { "X-Forwarded-For": "203.0.113.10" })).status, 200);
+  assert.equal((await rank("s:0", { "X-Forwarded-For": "203.0.113.9" })).status, 200);
+  assert.equal((await rank("s:0", { "X-Forwarded-For": "203.0.113.10" })).status, 200);
   assert.equal((await rank("nope")).status, 400);
   const top = (await (await fetch(url + "/api/rank")).json()).items;
-  assert.deepEqual(top, [{ key: "s:8", count: 2 }, { key: "h:米津玄師 Lemon", count: 1 }]);
+  assert.deepEqual(top, [{ key: "s:0", count: 2 }, { key: "h:米津玄師 Lemon", count: 1 }]);
   console.log("Vercel auth function with Redis store: signup, sync, login, Google, delete, rate limit OK");
 } finally {
   app.close(); redis.close();

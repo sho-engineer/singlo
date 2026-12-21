@@ -51,16 +51,16 @@ export function rankHandler(store) {
 
 export function sqliteRank(db) {
   db.exec(
-    "CREATE TABLE IF NOT EXISTS rank(week TEXT, key TEXT, n INTEGER NOT NULL, PRIMARY KEY(week, key))",
+    "CREATE TABLE IF NOT EXISTS rank2(week TEXT, key TEXT, n INTEGER NOT NULL, PRIMARY KEY(week, key))",
   );
   db.exec(
     "CREATE TABLE IF NOT EXISTS rank_seen(tag TEXT PRIMARY KEY, until INTEGER NOT NULL)",
   );
   const add = db.prepare(
-      "INSERT INTO rank VALUES(?, ?, 1) ON CONFLICT(week, key) DO UPDATE SET n = n + 1",
+      "INSERT INTO rank2 VALUES(?, ?, 1) ON CONFLICT(week, key) DO UPDATE SET n = n + 1",
     ),
     top = db.prepare(
-      "SELECT key, n AS count FROM rank WHERE week = ? ORDER BY n DESC, key LIMIT ?",
+      "SELECT key, n AS count FROM rank2 WHERE week = ? ORDER BY n DESC, key LIMIT ?",
     ),
     seen = db.prepare("SELECT until FROM rank_seen WHERE tag = ?"),
     mark = db.prepare("INSERT OR REPLACE INTO rank_seen VALUES(?, ?)"),
@@ -83,7 +83,7 @@ export function sqliteRank(db) {
 }
 
 export function redisRank(pipe) {
-  const P = "singlo:rank:";
+  const P = "singlo:rank2:"; // 内蔵曲の番号を振り直したので新しい入れ物にする
   return {
     async add(w, key) {
       await pipe([
