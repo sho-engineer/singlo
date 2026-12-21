@@ -1,0 +1,854 @@
+import { LiveHome, GameGrid } from "./Live";
+import { savedVideos } from "./youtube";
+import { Discover } from "./Discover";
+import { VideoLink, Youtube } from "./Youtube";
+import { Edit } from "./Edit";
+import { Account, useAccount } from "./Account";
+import { Remote, useHost } from "./Remote";
+import { Range, Radar } from "./Coach";
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  House,
+  Compass,
+  MicVocal,
+  Gamepad2,
+  UserRound,
+  Heart,
+  History,
+  ListMusic,
+  Settings,
+  Search,
+  Bell,
+  ChevronRight,
+  AudioLines,
+  Headphones,
+  Trophy,
+  Globe,
+  Play,
+  Plus,
+  X,
+  Check,
+  Music2,
+  Smartphone,
+  Flame,
+  ArrowUp,
+  Trash2,
+  Download,
+  SlidersHorizontal,
+  Radio,
+  Disc3,
+  ChevronDown,
+  Mic,
+} from "lucide-react";
+import { get, del } from "idb-keyval";
+import { songs, LocalMusicProvider } from "./music";
+import { Player, microphone } from "./Player";
+import "@fontsource-variable/noto-sans-jp";
+import "./style.css";
+const brand = "SINGLO",
+  provider = new LocalMusicProvider();
+const languages = [
+  "日本語",
+  "English",
+  "Bahasa Melayu",
+  "Bahasa Indonesia",
+  "Filipino",
+];
+const labels = [
+  "ホーム|探す|歌う|プレイ|マイページ|お気に入り|履歴|予約リスト|設定|曲名・アーティスト名で検索|今すぐ歌う|あなたにおすすめ|すべて見る|今日も、歌おう！",
+  "Home|Discover|Sing|Play|Profile|Favorites|History|Queue|Settings|Search songs or artists|Sing now|For you|See all|Let’s sing!",
+  "Utama|Cari|Nyanyi|Main|Profil|Kegemaran|Sejarah|Giliran|Tetapan|Cari lagu atau artis|Nyanyi kini|Untuk anda|Lihat semua|Mari menyanyi!",
+  "Beranda|Cari|Nyanyi|Main|Profil|Favorit|Riwayat|Antrean|Setelan|Cari lagu atau artis|Mulai|Untukmu|Lihat semua|Ayo bernyanyi!",
+  "Simula|Hanap|Kanta|Laro|Profile|Paborito|Kasaysayan|Pila|Setting|Hanapin ang kanta|Kumanta|Para sa iyo|Lahat|Kanta tayo!",
+];
+function saved(k, d) {
+  let [v, set] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(k) ?? "null") ?? d;
+    } catch {
+      return d;
+    }
+  });
+  return [
+    v,
+    (x) => {
+      set(x);
+      localStorage.setItem(k, JSON.stringify(x));
+    },
+  ];
+}
+function Recording({ id, remove }) {
+  let [src, set] = useState();
+  useEffect(() => {
+    let u;
+    get(id).then((b) => b && set((u = URL.createObjectURL(b))));
+    return () => {
+      if (u) URL.revokeObjectURL(u);
+    };
+  }, [id]);
+  return (
+    src && (
+      <>
+        <div className="row">
+          <audio src={src} controls />
+          <a href={src} download={"take-" + id}>
+            <Download />
+          </a>
+          <button onClick={remove}>
+            <Trash2 />
+          </button>
+        </div>
+        <Edit src={src} />
+      </>
+    )
+  );
+}
+function App() {
+  const account = useAccount();
+  const [external, setExternal] = useState(""),
+    [api, setApi] = useState(false);
+  useEffect(() => {
+    fetch("/api/youtube")
+      .then((r) => r.json())
+      .then((x) => setApi(!!x.enabled))
+      .catch(() => {});
+  }, []);
+  function findVideo(term) {
+    if (!api && !Object.hasOwn(savedVideos(), term))
+      window.open(
+        "https://www.youtube.com/results?search_query=" +
+          encodeURIComponent(term + " カラオケ"),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    go(11);
+    setExternal(term);
+  }
+
+  let [page, P] = useState(0),
+    [modal, M] = useState(null),
+    [q, Q] = useState(""),
+    [fav, F] = saved("fav", []),
+    [queue, U] = saved("queue", []),
+    [history, H] = saved("history", []),
+    [lang, L] = saved("lang", 0),
+    [dark, D] = saved("dark", true),
+    [live, Live] = saved("liveLayout", true),
+    [quickKey, setQuickKey] = useState(0),
+    [tempo, setTempo] = useState(1),
+    [name, N] = saved("nickname", "ゲスト"),
+    [hide, A] = saved("hide", false),
+    [run, R] = useState(),
+    [song, S] = useState(songs[0]),
+    [mode, B] = useState("精密採点"),
+    [msg, T] = useState(""),
+    [ai, I] = useState(""),
+    [result, Z] = useState(),
+    [busy, W] = useState(false);
+  let l = labels[lang].split("|"),
+    lv =
+      1 +
+      Math.floor(history.filter((h) => h.total > 0 && !h.practice).length / 3);
+  useEffect(() => {
+    document.body.classList.toggle("dark", dark);
+    document.documentElement.lang = ["ja", "en", "ms", "id", "fil"][lang];
+  }, [dark, lang]);
+  function go(i) {
+    setExternal("");
+    P(i);
+    Q("");
+    M(null);
+    B("精密採点");
+    window.scrollTo(0, 0);
+  }
+  function choose(s) {
+    setQuickKey(+localStorage["key" + s.id] || 0);
+    setTempo(1);
+    S(s);
+    T("");
+    M("song");
+  }
+  function like(id) {
+    F(fav.includes(id) ? fav.filter((x) => x !== id) : [id, ...fav]);
+  }
+  async function start(s, mic = true, record = false, part = null) {
+    if (busy) return;
+    W(true);
+    let ctx, stream, recorder;
+    try {
+      ctx = new AudioContext();
+      await ctx.resume();
+      stream = mic ? await microphone() : null;
+      if (record) {
+        recorder = new MediaRecorder(stream);
+        recorder.start();
+      }
+      R({
+        s,
+        mode:part!=null?"精密採点":mode,
+        ctx,
+        stream,
+        record,
+        recorder,
+        part,
+        key: +localStorage["key" + s.id] || 0,
+        tempo: modal === "song" ? tempo : 1,
+      });
+      M(null);
+    } catch {
+      stream?.getTracks().forEach((t) => t.stop());
+      ctx?.close();
+      T(
+        "マイクに接続できません。HTTPSとブラウザの許可を確認するか、伴奏のみで再生してください。",
+      );
+    }
+    W(false);
+  }
+  function finish(r) {
+    R(null);
+    I("");
+    Z(r);
+    if (r.mic) H([r, ...history]);
+    if (queue[0] === r.sid && r.mic && !r.practice) U(queue.slice(1));
+    M("result");
+  }
+  let remote = useHost(queue, U);
+  if (location.hash.startsWith("#remote=")) return <Remote />;
+  if (run) return <Player {...{ run, finish }} />;
+  let icons = [
+    House,
+    Compass,
+    MicVocal,
+    Gamepad2,
+    UserRound,
+    Heart,
+    History,
+    ListMusic,
+    Settings,
+  ];
+  function nav(i) {
+    let Icon = icons[i];
+    return (
+      <button
+        key={i}
+        className={(page === i ? "active " : "") + "nav n" + i}
+        onClick={() => go(i)}
+      >
+        <Icon />
+        {l[i]}
+        {i === 7 && !!queue.length && <small>{queue.length}</small>}
+      </button>
+    );
+  }
+  function title(i, Icon, t) {
+    return (
+      <div className="row heading">
+        <Icon />
+        <h2>{t}</h2>
+        {i != null && (
+          <button onClick={() => go(i)}>
+            {l[12]}
+            <ChevronRight size={17} />
+          </button>
+        )}
+      </div>
+    );
+  }
+  function grid(list) {
+    return list.length ? (
+      <div className="grid">
+        {list.map((s) => (
+          <article key={s.id}>
+            <button className="cover" onClick={() => choose(s)}>
+              <img src={s.cover} />
+              <span>
+                <Play fill="currentColor" size={17} />
+              </span>
+              <b>{s.title}</b>
+              <small>{s.artist}</small>
+            </button>
+            <button
+              aria-label="お気に入り"
+              className="heart"
+              onClick={() => like(s.id)}
+            >
+              <Heart size={17} fill={fav.includes(s.id) ? "#ff5798" : "none"} />
+            </button>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p>曲がありません</p>
+    );
+  }
+  function list(rows) {
+    return rows.map((r, i) => (
+      <section key={r.id}>
+        <button className="row track" onClick={() => choose(songs[r.sid])}>
+          <img src={songs[r.sid].cover} />
+          <b>{songs[r.sid].title}</b>
+          {r.total.toFixed(3)} {r.practice ? "練習" : ""}
+          <small>{new Date(r.id).toLocaleString()}</small>
+        </button>
+        {r.record && (
+          <Recording
+            id={r.id}
+            remove={async () => {
+              if (confirm("録音を削除しますか？")) {
+                await del(r.id);
+                H(
+                  history.map((h) =>
+                    h.id === r.id ? { ...h, record: false } : h,
+                  ),
+                );
+                if (result?.id === r.id) Z({ ...r, record: false });
+              }
+            }}
+          />
+        )}
+      </section>
+    ));
+  }
+  let best = Math.max(
+    0,
+    ...history.filter((h) => !h.practice).map((h) => h.total),
+  );
+  function analysis(r) {
+    let s = songs[r.sid],
+      w = r.weak;
+    return (
+      <>
+        <h3>
+          苦手フレーズ ・ {Math.round(((4 + w * 8) * 60) / s.bpm / r.speed)}秒〜
+        </h3>
+        <b>「{s.lines[w]}」</b>
+        <p>
+          ルール分析 ｜ 音程一致度 {Math.round(r.parts[w] * 100)}%。
+          {r.coverage < 0.2
+            ? "入力が少ないため、マイクを確認しましょう。"
+            : "85%の速さで、ガイド音と一緒に3回繰り返しましょう。"}
+        </p>
+        <button className="soft" onClick={() => start(s, true, false, w)}>
+          ここを練習
+        </button>{" "}
+        <button onClick={() => start(s, false, false, w)}>お手本</button>
+        <details>
+          <summary>詳しい分析</summary>
+          <Radar values={r.values} />
+          {[
+            "音程",
+            "リズム",
+            "安定性",
+            "抑揚",
+            "ロングトーン",
+            "語尾の精度",
+          ].map((x, i) => (
+            <div key={x}>
+              {x}{" "}
+              <progress max={[40, 15, 15, 15, 10, 5][i]} value={r.values[i]} />{" "}
+              {r.values[i].toFixed(2)}
+            </div>
+          ))}
+          <p>
+            発声率 {Math.round(r.coverage * 100)}% ・ 平均偏差{" "}
+            {Math.round(r.mean)}¢ ・ 最大 {Math.round(r.max)}¢ ・ 最大コンボ{" "}
+            {r.best}
+          </p>
+          v{r.version} ｜
+          小数3桁は表示形式です。測定精度は端末と環境に依存します。
+        </details>
+        <button
+          onClick={async () => {
+            if (
+              !confirm(
+                "6項目の点数と発声率のみをサーバー経由でCodexに送信しますか？",
+              )
+            )
+              return;
+            I("分析中…");
+            try {
+              let res = await fetch("/api/coach", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify([...r.values, r.coverage]),
+              });
+              if (!res.ok) throw Error();
+              I((await res.json()).text);
+            } catch {
+              I("Codexを利用できません。上のルール分析をご利用ください。");
+            }
+          }}
+        >
+          Codex に相談
+        </button>
+        <p>{ai}</p>
+        {msg}
+      </>
+    );
+  }
+  let modes = [
+    "精密採点",
+    "サバイバル",
+    "サビ",
+    "ブラインド",
+    "アカペラ",
+    "ライブ",
+  ];
+  let tools = [
+    [Headphones, "AIコーチ", "歌声を分析", 9],
+    [Gamepad2, "ゲーム", "歌って遊ぶ", 3],
+    [AudioLines, "スタジオ", "録音を聴く", 10],
+    [ListMusic, "予約リスト", queue.length + " 曲", 7],
+  ];
+  let recommended = [...songs].sort(
+    (a, b) =>
+      history.filter((h) => h.sid === a.id).length -
+      history.filter((h) => h.sid === b.id).length,
+  );
+  return (
+    <>
+      <aside>
+        <strong>
+          <AudioLines size={38} strokeWidth={3.3} />
+          {brand}
+        </strong>
+        {[0, 1, 2, 3, 4].map(nav)}
+        <hr />
+        <small>ライブラリ</small>
+        {[5, 6, 7].map(nav)}
+        <div style={{ flex: 1 }} />
+        {nav(8)}
+      </aside>
+      <main>
+        <header className="row">
+          <label className="search row">
+            <Search />
+            <input
+              value={q}
+              placeholder={l[9]}
+              onChange={(e) => {
+                Q(e.target.value);
+                setExternal("");
+                if (page !== 12) P(1);
+              }}
+            />
+            {q && (
+              <button onClick={() => Q("")}>
+                <X />
+              </button>
+            )}
+          </label>
+          <button className="bell" onClick={() => M("info")}>
+            <Bell />
+          </button>
+          <button className="row profile" onClick={() => go(4)}>
+            <img className="portrait" src="live/3.webp" alt="プロフィール" />
+            <b>
+              {name}
+              <small>{account.user === null ? "ログイン" : "Lv. " + lv}</small>
+            </b>
+            <ChevronDown size={16} />
+          </button>
+        </header>
+        <div className="screen" key={page}>
+          {page === 0 ? (
+            <>
+              {live ? (
+                <LiveHome
+                  {...{ queue, history, choose }}
+                  coach={() => go(9)}
+                  cta={l[10]}
+                />
+              ) : (
+                <div className={"hero " + (hide ? "hidden" : "")}>
+                  <div className="tag">Sing. Grow. Connect.</div>
+                  <h1>{l[13]}</h1>
+                  <p>好きな曲で、あなたの声を響かせよう。</p>
+                  <button onClick={() => choose(songs[queue[0] ?? 8])}>
+                    <MicVocal />
+                    {l[10]}
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              )}
+              <VideoLink open={() => go(11)} />
+              <div className="tools">
+                {tools.map(([Icon, t, d, i]) => (
+                  <button key={i} onClick={() => go(i)}>
+                    <span>
+                      <Icon strokeWidth={2} />
+                    </span>
+                    <div>
+                      {t}
+                      <small>{d}</small>
+                    </div>
+                    <ChevronRight size={17} />
+                  </button>
+                ))}
+              </div>
+              <Discover home open={findVideo} all={() => go(12)} />
+              {title(
+                1,
+                Music2,
+                lang === 0 ? "おなじみの定番曲" : "Sing-along classics",
+              )}
+              <div className="rail">{grid(songs.slice(8, 18))}</div>
+              {title(null, Music2, "ショート練習曲")}
+              <div className="short-songs">{grid(songs.slice(18))}</div>
+              {history.length ? (
+                <>
+                  {title(6, History, "最近歌った曲")}
+                  {list(history.slice(0, 3))}
+                </>
+              ) : (
+                <>
+                  {title(1, Disc3, "ピックアップ")}
+                  {grid(recommended.filter((s) => s.id < 8))}
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              {page === 11 ? (
+                <>
+                  <h2>YouTubeで歌う</h2>
+                  <Youtube initial={q} term={external} internal={api} />
+                </>
+              ) : page === 12 ? (
+                <Discover key={q} query={q} open={findVideo} />
+              ) : (
+                <h2>{l[page] || ["AIコーチ", "スタジオ"][page - 9]}</h2>
+              )}
+              {[1, 2].includes(page) && (
+                <>
+                  <VideoLink open={() => P(11)} />
+                  {page === 1 && !q && (
+                    <button className="soft" onClick={() => go(12)}>
+                      有名曲一覧
+                    </button>
+                  )}
+                  {!q && (
+                    <div className="genre-pair">
+                      {["J-POP", "Pop"].map((g, i) => (
+                        <button
+                          key={g}
+                          onClick={() => Q(g)}
+                          style={{
+                            backgroundImage:
+                              "linear-gradient(90deg,#0e101aaa,transparent),url(/live/" +
+                              (i + 1) +
+                              ".webp)",
+                          }}
+                        >
+                          {g}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="chips">
+                    {[
+                      "",
+                      "定番",
+                      "J-POP",
+                      "Pop",
+                      "Ballad",
+                      "Rock",
+                      "日本語",
+                      "English",
+                    ].map((x) => (
+                      <button
+                        key={x}
+                        className={q === x ? "soft" : ""}
+                        onClick={() => Q(x)}
+                      >
+                        {x || "すべて"}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() =>
+                        choose(songs[Math.floor(Math.random() * songs.length)])
+                      }
+                    >
+                      シャッフル
+                    </button>
+                  </div>
+                  {q.trim() && page === 1 && !/^https?:/i.test(q) && (
+                    <Discover key={q} query={q} open={findVideo} />
+                  )}
+                  <h2>内蔵曲 ・ 採点対応</h2>
+                  {grid(provider.search(q))}
+                </>
+              )}
+              {page === 3 && (
+                <GameGrid
+                  modes={modes}
+                  play={(m) => {
+                    go(2);
+                    B(m);
+                  }}
+                />
+              )}
+              {page === 4 && (
+                <>
+                  <section>
+                    <div className="profile-card">
+                      <img src="live/3.webp" alt="" />
+                      <input
+                        aria-label="表示名"
+                        value={name}
+                        maxLength={16}
+                        onChange={(e) => N(e.target.value)}
+                      />{" "}
+                      Lv. {lv}
+                    </div>
+                    <Account {...account} />
+                    <h2>自己ベスト　{best.toFixed(3)}</h2>
+                    <p>歌唱履歴 {history.length} 件</p>
+                    {[5, 6, 7, 8].map(nav)}
+                  </section>
+                </>
+              )}
+              {page === 5 && grid(fav.map((i) => songs[i]))}
+              {[6, 10].includes(page) &&
+                (list(history.filter((r) => page === 6 || r.record)).length ? (
+                  list(history.filter((r) => page === 6 || r.record))
+                ) : (
+                  <button className="soft" onClick={() => go(2)}>
+                    曲を選んで歌う
+                  </button>
+                ))}
+              {page === 7 && remote}
+              {page === 7 &&
+                (queue.length ? (
+                  queue.map((id, i) => (
+                    <section className="row" key={i}>
+                      <button onClick={() => choose(songs[id])}>
+                        {songs[id].title}
+                      </button>
+                      {i > 0 && (
+                        <button
+                          onClick={() => {
+                            let a = queue.slice();
+                            a.splice(i, 1);
+                            a.splice(i - 1, 0, id);
+                            U(a);
+                          }}
+                        >
+                          <ArrowUp />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => U(queue.filter((_, j) => j !== i))}
+                      >
+                        <X />
+                      </button>
+                    </section>
+                  ))
+                ) : (
+                  <button onClick={() => go(1)}>曲を予約する</button>
+                ))}
+              {page === 8 && (
+                <section>
+                  <h3>ホームのデザイン</h3>
+                  <select
+                    aria-label="ホームのデザイン"
+                    value={live ? "live" : "lumi"}
+                    onChange={(e) => Live(e.target.value === "live")}
+                  >
+                    <option value="live">Live ・ 写真</option>
+                    <option value="lumi">Lumi ・ イラスト</option>
+                  </select>
+                  <p />
+                  Language　
+                  <select value={lang} onChange={(e) => L(+e.target.value)}>
+                    {languages.map((x, i) => (
+                      <option key={x} value={i}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                  <p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={dark}
+                        onChange={() => D(!dark)}
+                      />{" "}
+                      ダークモード
+                    </label>
+                  </p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!hide}
+                      onChange={() => A(!hide)}
+                    />{" "}
+                    Lumi を表示
+                  </label>
+                </section>
+              )}
+              {page === 9 && <Range choose={choose} />}
+              {page === 9 && (
+                <section>
+                  {!hide && (
+                    <img
+                      width="98"
+                      style={{ borderRadius: "50%" }}
+                      src="192.png"
+                    />
+                  )}
+                  {history.length ? (
+                    analysis(history[0])
+                  ) : (
+                    <>
+                      <p>
+                        マイクで歌うと、苦手なフレーズを見つけて練習できます。
+                      </p>
+                      <button
+                        className="primary"
+                        onClick={() => choose(songs[6])}
+                      >
+                        森のこだまで練習
+                      </button>
+                    </>
+                  )}
+                </section>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      {modal && (
+        <div className="veil" onClick={() => !busy && M(null)}>
+          <section role="dialog" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="close"
+              aria-label="閉じる"
+              onClick={() => !busy && M(null)}
+            >
+              <X />
+            </button>
+            {modal === "info" && (
+              <>
+                <h2>お知らせ</h2>
+                定番10曲、オリジナル8曲、練習4曲を無料で歌えます。録音はこの端末だけに保存されます。
+                <p>
+                  <button onClick={() => go(8)}>言語・表示設定</button>
+                </p>
+              </>
+            )}
+            {modal === "song" && (
+              <>
+                <img className="art" src={song.cover} />
+                <h2>{song.title}</h2>
+                {song.artist} ・ {song.genre} ・ {song.bpm} BPM
+                <p>{mode}　イヤホン推奨</p>
+                <div className="setup">
+                  <label>
+                    キー
+                    <select
+                      value={quickKey}
+                      onChange={(e) => {
+                        setQuickKey(+e.target.value);
+                        localStorage["key" + song.id] = e.target.value;
+                      }}
+                    >
+                      {Array.from({ length: 17 }, (_, i) => (
+                        <option key={i} value={i - 8}>
+                          {i === 8 ? "原曲" : i > 8 ? "+" + (i - 8) : i - 8}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    速さ
+                    <select
+                      value={tempo}
+                      onChange={(e) => setTempo(+e.target.value)}
+                    >
+                      {[85, 100, 115].map((n) => (
+                        <option key={n} value={n / 100}>
+                          {n}%
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <button
+                  disabled={busy}
+                  className="primary full"
+                  onClick={() => start(song)}
+                >
+                  <Mic />
+                  マイクで歌う
+                </button>
+                {window.MediaRecorder && (
+                  <button
+                    disabled={busy}
+                    className="soft full"
+                    onClick={() => start(song, true, true)}
+                  >
+                    録音して歌う
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  className="full"
+                  onClick={() => start(song, false)}
+                >
+                  <Play />
+                  伴奏のみ再生
+                </button>
+                <button
+                  disabled={busy || queue.includes(song.id)}
+                  onClick={() => {
+                    U([...queue, song.id]);
+                    M(null);
+                  }}
+                >
+                  <Plus />
+                  {queue.includes(song.id) ? "予約済み" : "予約"}
+                </button>
+                <button onClick={() => like(song.id)}>
+                  <Heart fill={fav.includes(song.id) ? "#ff5798" : "none"} />
+                  お気に入り
+                </button>
+                <p>{msg}</p>
+              </>
+            )}
+            {modal === "result" && (
+              <>
+                <h2>{songs[result.sid].title}</h2>
+                {result.mic ? (
+                  <>
+                    <Trophy color="#ffb430" />
+                    <h1>{result.total.toFixed(3)} 点</h1>
+                    {result.practice ? "練習記録" : "採点結果"}
+                    {result.record && list([result])}
+                    {analysis(result)}
+                  </>
+                ) : (
+                  <p>伴奏再生終了 ・ 採点なし</p>
+                )}
+                <button
+                  className="primary"
+                  onClick={() => choose(songs[result.sid])}
+                >
+                  もう一度
+                </button>
+                {queue.length > 0 && (
+                  <button onClick={() => choose(songs[queue[0]])}>
+                    次の曲
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
