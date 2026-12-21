@@ -2,6 +2,7 @@ import { youtubeSearch } from "./youtube-api.js";
 import express from "express";
 import { auth } from "./auth.js";
 import { rankHandler, sqliteRank } from "./rank.js";
+import { platform } from "./server/platform.js";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
@@ -13,6 +14,7 @@ const app = express();
 let busy = false;
 app.set("trust proxy", "loopback");
 auth(app, db);
+platform(app, db);
 const rank = rankHandler(sqliteRank(db));
 app.all("/api/rank", express.json({ limit: "2kb" }), async (req, res, next) => {
   try {
