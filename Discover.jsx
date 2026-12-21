@@ -27,7 +27,7 @@ export function Discover({ query = "", home = false, open, all }) {
           </button>
         )}
       </div>
-      <small>YouTubeでカラオケ動画を検索 ・ 内蔵採点の対象外</small>
+      <small>YouTubeでカラオケ動画を検索 ・ 簡易採点に対応</small>
       <div className="genres">
         {(home ? genres : ["", ...genres]).map((g) => (
           <button

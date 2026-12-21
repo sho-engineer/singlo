@@ -55,8 +55,8 @@ try {
     await page.setViewportSize({ width, height: 800 });
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
-  await page.getByText("マイクで測定").click();
-  await page.getByText("マイク使用中").waitFor();
+  await page.getByText("採点スタート").click();
+  await page.getByRole("heading", { name: "採点中" }).waitFor();
   await page.waitForTimeout(1300);
   console.log(
     "embed frame:",

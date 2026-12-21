@@ -1,0 +1,49 @@
+// node freescore.ui.test.js（サーバー起動後）: YouTube画面の採点（簡易・タブ共有）を仮想マイクで確認
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/opt/pw-browsers/chromium",
+  args: ["--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + (process.env.SING_WAV || "/tmp/sing.wav"), "--use-fake-ui-for-media-stream", "--auto-accept-this-tab-capture", "--autoplay-policy=no-user-gesture-required"],
+});
+try {
+  const page = await browser.newPage({ permissions: ["microphone"], serviceWorkers: "block" });
+  // この試験環境ではタブの実キャプチャができないため、伴奏（Cメジャー和音）を流すタブ共有に置き換える
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const c = new AudioContext(), d = c.createMediaStreamDestination(), g = c.createGain();
+      g.gain.value = 0.2; g.connect(d);
+      for (const f of [130.81, 261.63, 329.63, 392]) { const o = c.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); }
+      const v = document.createElement("canvas").captureStream(1).getVideoTracks()[0];
+      return new MediaStream([...d.stream.getAudioTracks(), v]);
+    };
+  });
+  await page.goto("http://localhost:3000");
+  await page.locator(".video-link").click();
+  await page.locator("#yt-query").fill("https://youtu.be/M7lc1UVf-VE");
+  await page.locator(".yt form button").click();
+  // 1) 簡易採点
+  await page.getByText("採点スタート").click();
+  await page.getByRole("heading", { name: "採点中" }).waitFor();
+  await page.waitForTimeout(3000);
+  await page.getByText("歌い終わった（採点する）").click();
+  await page.getByRole("heading", { name: "採点結果" }).waitFor();
+  const msg = await page.locator(".voice").innerText();
+  assert(/10秒未満|点/.test(msg), msg);
+  // 2) タブの音（ページ内で鳴らした和音）と合わせる
+  await page.getByLabel(/伴奏とのキー合わせ採点/).check();
+  await page.getByText("採点スタート").click();
+  await page.getByRole("heading", { name: "採点中" }).waitFor({ timeout: 8000 });
+  await page.waitForTimeout(13000);
+  const live = await page.locator(".voice").innerText();
+  console.log(live.split("\n").filter((l) => /調和|時間|揺れ/.test(l)).join(" / "));
+  await page.getByText("歌い終わった（採点する）").click();
+  await page.getByRole("heading", { name: "採点結果" }).waitFor();
+  const out = await page.locator(".voice").innerText();
+  console.log(out.split("\n").slice(0, 12).join(" | "));
+  assert(!/伴奏の音が届いていません/.test(live), "tab audio reached");
+  assert(/キー合わせ採点（推定キー/.test(out) && /伴奏との調和/.test(out), "key mode result");
+  await page.screenshot({ path: "screenshot-ytscore.png", fullPage: false });
+  console.log("YouTube free scoring UI OK");
+} finally {
+  await browser.close();
+}

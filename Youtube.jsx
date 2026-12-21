@@ -11,6 +11,7 @@ import {
 import { microphone } from "./Player";
 import { yin, hz } from "./sound";
 import { videoId, summarize, deviation } from "./youtube";
+import { freeScore, harmony, chromaFrom, keyOf, sumChroma, STEP } from "./freescore";
 export function VideoLink({ open }) {
   return (
     <button className="video-link" onClick={open}>
@@ -25,9 +26,24 @@ const note = (p) =>
     Math.round(p) % 12
   ] +
   (Math.floor(Math.round(p) / 12) - 1);
-function Voice() {
+const canShareTab =
+  typeof navigator !== "undefined" &&
+  !!navigator.mediaDevices?.getDisplayMedia &&
+  !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+function bestScores() {
+  try {
+    return JSON.parse(localStorage.ytBest || "{}");
+  } catch {
+    return {};
+  }
+}
+function Voice({ id }) {
   const [status, S] = useState("off"),
     [data, D] = useState({}),
+    [withTab, setWithTab] = useState(false),
+    [result, setResult] = useState(null),
+    [best, setBest] = useState(() => bestScores()[id]),
+    [error, setError] = useState(""),
     session = useRef();
   function stop() {
     const r = session.current;
@@ -35,7 +51,18 @@ function Voice() {
     session.current = null;
     clearInterval(r.timer);
     r.stream?.getTracks().forEach((t) => t.stop());
+    r.tab?.getTracks().forEach((t) => t.stop());
     r.ctx?.close();
+    const res = r.frames ? freeScore(r.frames) : null;
+    setResult(res || (r.frames?.length ? "short" : null));
+    if (res) {
+      const all = bestScores();
+      if (!(all[id] >= res.total)) {
+        all[id] = +res.total.toFixed(3);
+        localStorage.ytBest = JSON.stringify(all);
+        setBest(all[id]);
+      }
+    }
     S("done");
   }
   useEffect(() => {
@@ -54,7 +81,28 @@ function Voice() {
     const r = (session.current = {});
     S("wait");
     D({});
+    setResult(null);
+    setError("");
     try {
+      // タブの音（伴奏）の共有は、ボタン操作の直後に求める必要がある
+      if (withTab) {
+        const tab = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: { suppressLocalAudioPlayback: false },
+          preferCurrentTab: true,
+          selfBrowserSurface: "include",
+          systemAudio: "exclude",
+        });
+        r.tab = tab;
+        if (!tab.getAudioTracks().length) {
+          setError(
+            "タブの音声が共有されていません。共有画面で「このタブ」を選び、「タブの音声も共有する」をオンにしてください。",
+          );
+          stop();
+          S("off");
+          return;
+        }
+      }
       const ctx = (r.ctx = new AudioContext());
       await ctx.resume();
       if (session.current !== r) return;
@@ -69,25 +117,69 @@ function Voice() {
         buf = new Float32Array(2048);
       analyser.fftSize = buf.length;
       ctx.createMediaStreamSource(stream).connect(analyser);
+      let bgm, spec, bbuf;
+      if (r.tab) {
+        r.tab.getAudioTracks()[0].onended = stop;
+        bgm = ctx.createAnalyser();
+        bgm.fftSize = 8192;
+        bgm.smoothingTimeConstant = 0.5;
+        spec = new Float32Array(bgm.frequencyBinCount);
+        bbuf = new Float32Array(2048);
+        ctx.createMediaStreamSource(r.tab).connect(bgm);
+      }
+      const frames = (r.frames = []);
       let pitches = [],
         recent = [],
-        range = null;
+        range = null,
+        fits = [],
+        song = null;
       S("on");
       r.timer = setInterval(() => {
         analyser.getFloatTimeDomainData(buf);
-        const { pitch } = yin(buf, ctx.sampleRate);
+        const { pitch, rms = 0 } = yin(buf, ctx.sampleRate);
+        const f = { pitch: Number.isFinite(pitch) ? pitch : NaN, rms };
+        if (bgm) {
+          bgm.getFloatFrequencyData(spec);
+          bgm.getFloatTimeDomainData(bbuf);
+          f.bgm = Math.sqrt(bbuf.reduce((s, x) => s + x * x, 0) / bbuf.length);
+          f.chroma = chromaFrom(spec, ctx.sampleRate, bgm.fftSize);
+        }
+        if (frames.length < 20000) frames.push(f);
+        if (bgm && frames.length % 16 === 0) song = keyOf(sumChroma(frames));
+        let fit = null;
         if (Number.isFinite(pitch)) {
           pitches.push(pitch);
           recent.push(pitch);
           if (recent.length > 10) recent.shift();
           if (pitches.length % 10 === 0) range = summarize(pitches);
+          if (f.chroma && f.bgm > 0.004) {
+            const h = harmony(pitch, f.chroma, song?.scale);
+            if (h != null) fits.push(h);
+            if (fits.length > 30) fits.shift();
+          }
         } else recent = [];
-        D({ pitch, range, dev: deviation(recent) });
-      }, 60);
-    } catch {
+        if (fits.length >= 5)
+          fit = fits.reduce((s, x) => s + x, 0) / fits.length;
+        D({
+          pitch,
+          range,
+          dev: deviation(recent),
+          fit,
+          sec: pitches.length * STEP,
+          bgmOn: f.bgm > 0.004,
+          key: song?.name,
+        });
+      }, STEP * 1000);
+    } catch (e) {
       if (session.current === r) {
         stop();
         S("error");
+        setResult(null);
+        setError(
+          e?.name === "NotAllowedError" && withTab && !r.ctx
+            ? "タブの共有が許可されませんでした。"
+            : "マイクを利用できません。ブラウザの権限と接続を確認してください。",
+        );
       }
     }
   }
@@ -96,43 +188,110 @@ function Voice() {
   return (
     <section className="voice">
       <h3>
-        {on ? "マイク使用中" : status === "done" ? "測定終了" : "歌声チェック"}
+        {on ? "採点中" : status === "done" ? "採点結果" : "歌って採点"}
+        {best != null && <small>　この動画の自己ベスト {best.toFixed(3)}</small>}
       </h3>
+      {canShareTab && (
+        <label className="tab-share">
+          <input
+            type="checkbox"
+            checked={withTab}
+            disabled={busy}
+            onChange={(e) => setWithTab(e.target.checked)}
+          />{" "}
+          伴奏とのキー合わせ採点（PCのChrome）
+          <small>
+            開始時に「このタブ」と「タブの音声も共有する」を選んでください。画面と音は端末内で解析するだけで、保存・送信はしません。
+          </small>
+        </label>
+      )}
       <button
         className={busy ? "soft" : "primary"}
         onClick={busy ? stop : start}
       >
         {busy ? <Square size={18} /> : <Mic size={18} />}
-        {on ? "測定を終了" : busy ? "キャンセル" : "マイクで測定"}
+        {on ? "歌い終わった（採点する）" : busy ? "キャンセル" : "採点スタート"}
       </button>
-      {status === "error" && (
-        <p role="alert">
-          マイクを利用できません。ブラウザの権限と接続を確認してください。
-        </p>
+      {error && <p role="alert">{error}</p>}
+      {status === "wait" && !error && (
+        <p>{withTab ? "タブとマイクの共有を許可してください。" : "マイクの使用を許可してください。"}</p>
       )}
-      {status === "wait" && <p>マイクの使用を許可してください。</p>}
       {on && (
-        <h2>
-          {data.pitch
-            ? note(data.pitch) + " ・ " + Math.round(hz(data.pitch)) + " Hz"
-            : "声を待っています"}
-        </h2>
+        <>
+          <p className="muted">
+            動画を再生して歌い、歌い終わったら上のボタンを押してください。
+          </p>
+          <h2>
+            {data.pitch
+              ? note(data.pitch) + " ・ " + Math.round(hz(data.pitch)) + " Hz"
+              : "声を待っています"}
+          </h2>
+          <p>
+            歌った時間　<b>{Math.floor(data.sec || 0)} 秒</b>
+            {(data.sec || 0) < 10 && <small>（10秒以上で採点）</small>}
+          </p>
+          <p>
+            直近の音程の揺れ　<b>{data.dev == null ? "—" : data.dev + " ¢"}</b>
+          </p>
+          {withTab && (
+            <p>
+              伴奏との調和　
+              <b>
+                {data.fit == null
+                  ? data.bgmOn
+                    ? "—"
+                    : "伴奏の音が届いていません"
+                  : Math.round(data.fit * 100) + "%"}
+              </b>
+              {data.key && <small>　推定キー {data.key}</small>}
+            </p>
+          )}
+        </>
+      )}
+      {result === "short" && (
+        <p role="alert">歌声が10秒未満だったため、採点できませんでした。</p>
+      )}
+      {result && result !== "short" && (
+        <div className="free-score">
+          <div className="free-total">
+            {result.total.toFixed(3)}
+            <small>点</small>
+          </div>
+          <small>
+            {result.mode === "key"
+              ? "キー合わせ採点" + (result.key ? "（推定キー " + result.key + "）" : "")
+              : "簡易採点（歌声のみ）"}
+            ・ 歌声 {Math.round(result.seconds)} 秒
+          </small>
+          {result.parts.map((p) => (
+            <div key={p.name} className="free-row">
+              <span>{p.name}</span>
+              <i>
+                <b style={{ width: (p.value / p.max) * 100 + "%" }} />
+              </i>
+              <span>
+                {p.value.toFixed(1)} / {p.max}
+              </span>
+            </div>
+          ))}
+          <small>
+            全体のピッチのずれ {result.tuningCents > 0 ? "+" : ""}
+            {result.tuningCents}¢（補正済み）・ 音符内の揺れ平均 {result.wobble}¢
+          </small>
+        </div>
       )}
       <p>
         声域の目安　
         <b>{data.range ? data.range.map(note).join(" 〜 ") : "—"}</b>
       </p>
-      {on && (
-        <p>
-          直近の音程の揺れ　<b>{data.dev == null ? "—" : data.dev + " ¢"}</b>
-        </p>
-      )}
       <small>
-        イヤホン推奨。声域は検出音の中央90％です。同じ音を伸ばしたとき、揺れが小さいほど安定しています。音の移り変わりや伴奏の音漏れも数値に影響します。
+        イヤホン推奨。正解のメロディがないため、
+        {canShareTab ? "簡易採点は" : ""}
+        音程の正確さ（半音への近さ）・安定・ロングトーン・抑揚・発声から点数を出します。曲のメロディどおりかは判定しません。
+        {canShareTab &&
+          "キー合わせ採点では、伴奏で鳴っている音と歌声の音名が合っているかも判定します。"}
       </small>
-      <small>
-        解析は端末内のみ。録音・送信・曲に対する精密採点は行いません。
-      </small>
+      <small>解析は端末内のみ。録音・送信は行いません。</small>
     </section>
   );
 }
@@ -353,7 +512,7 @@ export function Youtube({ initial, term = "", internal = false }) {
               動画内の再生ボタンを押してください。埋め込みが制限されている場合は別の動画を選んでください。
             </small>
           </div>
-          <Voice />
+          <Voice key={id} id={id} />
         </div>
       )}
     </div>

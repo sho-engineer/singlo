@@ -523,11 +523,6 @@ function App() {
               {[1, 2].includes(page) && (
                 <>
                   <VideoLink open={() => P(11)} />
-                  {page === 1 && !q && (
-                    <button className="soft" onClick={() => go(12)}>
-                      有名曲一覧
-                    </button>
-                  )}
                   {!q && (
                     <div className="genre-pair">
                       {["J-POP", "Pop"].map((g, i) => (
@@ -578,6 +573,9 @@ function App() {
                   )}
                   <h2>内蔵曲 ・ 採点対応</h2>
                   {grid(provider.search(q))}
+                  {page === 1 && !q && (
+                    <Discover home open={findVideo} all={() => go(12)} />
+                  )}
                 </>
               )}
               {page === 3 && (

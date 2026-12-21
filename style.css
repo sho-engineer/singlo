@@ -1361,3 +1361,58 @@ body:has(.veil) {
   outline: 2px solid var(--purple);
   border-color: transparent;
 }
+.tab-share {
+  display: block;
+  margin: 0 0 12px;
+}
+.tab-share small,
+.voice .muted {
+  display: block;
+  opacity: 0.7;
+  font-size: 13px;
+  margin: 4px 0 0 24px;
+}
+.voice .muted {
+  margin: 8px 0;
+}
+.free-score {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--purple) 14%, transparent);
+}
+.free-total {
+  display: flex;
+  align-items: baseline;
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.free-total small {
+  font-size: 18px;
+  margin-left: 4px;
+}
+.free-row {
+  display: grid;
+  grid-template-columns: 6.6em 1fr 4.6em;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.free-row i {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+  overflow: hidden;
+}
+.free-row b {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7657ff, #7ff5d2);
+}
+.free-row span:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
