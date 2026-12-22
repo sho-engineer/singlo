@@ -125,7 +125,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
       last = now;
       if (!scene.s && scenec.current) scene.s = new Scene(scenec.current);
       if (next && now > next) { next = 0; wave++; foe = waveAt(wave, level); hp = foe.hp; scene.s.gone = 0; }
-      scene.s?.draw(now, { hp: hp / foe.hp, dead: !hp, still: quiet, hero: save.hero, down });
+      scene.s?.draw(now, { hp: hp / foe.hp, dead: !hp, still: quiet, hero: save.hero, down, voice: Number.isFinite(trace.at(-1)) ? 0.35 + r.meter * 0.6 : 0 });
       paint(lane.current, trace, ph.off, r.gate);
       setUi({ hp, foe, me, mp, down, note, wave, meter: r.meter, on: Number.isFinite(trace.at(-1)), streak });
     };
@@ -185,8 +185,8 @@ export function OpenBattle({ save, onExit, onEnd }) {
               <div className="foe"><b>{foe.name}</b><small>弱点　{foe.weak}</small><div className="hp" role="meter" aria-label="敵の残り" aria-valuemin="0" aria-valuemax={foe.hp} aria-valuenow={ui.hp ?? foe.hp}><i style={{ width: ((ui.hp ?? foe.hp) / foe.hp) * 100 + "%" }} /></div></div>
               {n && <p key={n.id} className={"strike " + n.grade} role="status">{n.text}<b>{n.power}</b></p>}
               <div className={"vital" + (ui.down ? " down" : "")}><Face hero={save.hero} /><b>{save.name || "ハル"}<small>Lv.{hero}</small></b>
-                <span>HP<i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
-                <span className="mp">MP<i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span></div>
+                <span><small>HP<em>{ui.me ?? st.hp}/{st.hp}</em></small><i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
+                <span className="mp"><small>MP<em>{ui.mp ?? st.mp}/{st.mp}</em></small><i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span></div>
             </>}
             {cut && <div className="cutin" style={{ "--c": TECH_COLOR[cut.tech] }} role="status"><img src={art(save.hero)} alt="" className={save.hero} /><div><small>{NAMES[cut.tech]}</small><b>{SPECIAL[cut.tech]}</b></div></div>}
           </div>

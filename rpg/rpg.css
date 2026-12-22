@@ -388,3 +388,68 @@
 @media (orientation: portrait) { .victory { right: 58px; font-size: clamp(28px, 8vw, 60px) !important; } }
 @media (orientation: landscape) { .battle:not(.arena):is(.in-ready, .in-result) .slip > .acts:last-child, .openb.fighting:not(.with-yt) .slip > .acts:last-child { background: #0b142b; } .openb.fighting:not(.with-yt):not(.in-result) .slip > .acts:last-child { background: none; } }
 @media (orientation: landscape) and (max-height: 520px) { .victory { top: auto; bottom: 16px; } }
+
+
+/* 見本の絵に合わせた飾り枠: 朱の主ボタン・札・下の板・敵のゲージ */
+.rpg .go { background: none; box-shadow: none; border: 28px solid transparent; border-width: 28px 30px; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='60' viewBox='0 0 100 60'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23d9572c'/%3E%3Cstop offset='1' stop-color='%23a22c12'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 2H84L88 10Q90 22 98 30Q90 38 88 50L84 58H16L12 50Q10 38 2 30Q10 22 12 10Z' fill='url(%23a)' stroke='%23f2cd8b' stroke-width='2.4'/%3E%3Cpath d='M19 7H81L83 13Q85 23 91 30Q85 37 83 47L81 53H19L17 47Q15 37 9 30Q15 23 17 13Z' fill='none' stroke='%23f2cd8b' stroke-width='1' opacity='.75'/%3E%3C/svg%3E") 29 30 fill / 28px 30px stretch; border-radius: 0; padding: 0 4px; min-height: 58px; height: auto; font-size: 21px; color: #ffedc6; text-shadow: 0 1px 2px #5c1406; filter: drop-shadow(0 4px 10px #0008); line-height: 1; }
+.rpg .go > * { margin-block: -14px; } .rpg .go:active { box-shadow: none; } .rpg .go:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ring { display: grid !important; place-items: center; flex: none; width: 60px; height: 60px; padding: 0 !important; border-radius: 50% !important; background: #0c1838e0 !important; border: 1.5px solid var(--line) !important; color: var(--gold) !important; box-shadow: inset 0 0 0 3px #0c1838, inset 0 0 0 4px #ecc78433; pointer-events: auto; } .ring svg { width: 28px; height: 28px; }
+.face.hero_f img { width: 100%; left: 0; top: 0; }
+
+/* 町 */
+.town { background: var(--ink); } .town > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.town-ui { position: absolute; inset: 0; pointer-events: none; } .town-ui button, .town-ui .talkbox { pointer-events: auto; }
+.town .me-card { background: none; border: 0; padding: 0; gap: 10px; align-items: center; text-align: left; } .town .me-card .face { width: 78px; height: 78px; border-width: 2.5px; box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px var(--line); }
+.town .me-card > span:not(.face) { width: auto; height: auto; background: none; overflow: visible; display: grid; gap: 4px; min-width: 128px; }
+.town .me-card b { font-size: 21px; font-weight: 800; } .town .me-card b small { margin-left: 14px; font: 600 16px var(--serif); color: var(--paper); } .town .me-card > span > small { display: flex; gap: 14px; font: 600 14px var(--serif); color: var(--paper); } .town .me-card em { font-style: normal; }
+.town .me-card i { height: 9px; border-radius: 9px; background: linear-gradient(90deg, #57caae, var(--mint)); outline: 1px solid #f0d59b; }
+.town-top { align-items: center; } .town-top .ring { width: 50px; height: 50px; }
+.town .goal { position: absolute; left: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 94px); max-width: calc(100% - 20px); display: flex; align-items: center; gap: 10px; background: none; border: 12px solid transparent; border-width: 14px 12px; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40'%3E%3Cpath d='M10 1H70L74 9L79 20L74 31L70 39H10L6 31L1 20L6 9Z' fill='%230c1838' fill-opacity='.86' stroke='%23d9b877' stroke-width='1.4'/%3E%3C/svg%3E") 19 14 fill / 18px 13px stretch; padding: 0 8px 0 2px; font: 600 16px/1.3 var(--serif); text-align: left; }
+.town .goal b { flex: none; display: grid; place-items: center; width: 17px; height: 17px; rotate: 45deg; background: var(--gold); color: var(--ink); font: 900 13px/1 sans-serif; } .town .goal b { rotate: none; background: none; position: relative; z-index: 0; } .town .goal b::before { content: ""; position: absolute; inset: 0; z-index: -1; rotate: 45deg; background: var(--gold); border-radius: 2px; }
+.walk { position: absolute; left: 10px; right: 10px; top: 58%; display: flex; justify-content: space-between; } .walk button { width: 46px; height: 46px; padding: 0; justify-content: center; border-radius: 50%; background: #0c183899; border: 1px solid #ecc78499; color: var(--paper); touch-action: none; } .walk button:disabled { opacity: 0; } .walk .to { background: #0c1838e0; border-color: var(--gold); color: var(--gold); animation: beckon 1.6s ease-in-out infinite; }
+@keyframes beckon { 50% { box-shadow: 0 0 0 7px #f3cf8633; } }
+.town .pad { align-items: center; gap: 6px; left: 12px; right: 12px; } .town .pad .go { flex: 1; max-width: 330px; flex-wrap: nowrap; gap: 12px; } .town .pad .go span { display: grid; gap: 5px; justify-items: start; white-space: nowrap; } .town .pad .go small { font: 600 12px/1 "Noto Sans JP Variable", sans-serif; } .town .pad .ring { width: 60px; height: 60px; }
+
+/* 戦い */
+.battle .foe b { display: flex; align-items: center; gap: 9px; } .battle .foe b svg { width: 28px; height: 28px; color: var(--gold); flex: none; } .battle .foe > small { display: block; margin: 1px 0 3px; }
+.battle .hp { height: 18px; border: 9px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='18' viewBox='0 0 60 18'%3E%3Cpath d='M7 1H53L59 9L53 17H7L1 9Z' fill='none' stroke='%23efd49c' stroke-width='1.6'/%3E%3C/svg%3E") 9 8 / 9px 8px stretch; background: #0a1228; background-clip: border-box; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%); overflow: visible; } .battle .hp i { height: 10px; margin: -5px -3px; max-width: calc(100% + 6px); background: linear-gradient(#ff8d86, #e8504f 60%, #d43d45); border-radius: 2px; }
+.vital { height: 66px; } .vital span.face { width: 62px; height: 62px; margin: -10px 0 0; box-shadow: 0 0 0 2px var(--ink); } .battle .enemy { z-index: 2; }
+.vital b { font-size: 19px; gap: 12px; } .vital b small { margin: 0; color: var(--paper); font: 600 15px var(--serif); } .vital span > small { display: flex; justify-content: flex-start; gap: 9px; font: 600 13px/1 var(--serif); white-space: nowrap; } .vital em { font-style: normal; } .vital .mp { max-width: 150px; }
+.songline { text-align: center; font-size: clamp(30px, 9vw, 46px); line-height: 1.25; margin: 2px 0 0; white-space: nowrap; } .songline .sung { color: var(--mint); text-shadow: 0 0 14px #85f7dc66; }
+.nextline { text-align: center; margin: 4px 0 6px; font: 600 clamp(19px, 5.6vw, 28px)/1.3 var(--serif); color: #cfc3ee; letter-spacing: 0.05em; white-space: nowrap; }
+.battle .strike { top: 47%; left: 58%; right: 0; rotate: -8deg; font-size: clamp(14px, 3.6vw, 22px); -webkit-text-stroke: 5px #7a2412; paint-order: stroke; text-shadow: 0 0 18px #ff6a2a; } .battle .strike b { font: italic 800 2.7em/1 var(--serif); color: #fff0d0; -webkit-text-stroke: 5px #b8401c; }
+.phrases { opacity: 0.75; }
+
+/* 勝利 */
+.victory { font: 400 clamp(38px, 11vw, 76px)/1.05 "Yuji Boku", var(--serif) !important; letter-spacing: -0.02em; white-space: nowrap; } .brush { display: block; width: 74%; margin: 2px auto 0; overflow: visible; } .brush path { fill: #fff3cc; }
+.battle.in-result.won .slip { border: 0; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath d='M24 1H66C68 9 76 12 89 12V89H1V12C14 12 22 9 24 1Z' fill='%230c1632' stroke='%23d9b877' stroke-width='1.5'/%3E%3C/svg%3E") 26 32 6 fill / 26px 32px 6px stretch; background: none; border-radius: 0; width: min(560px, 100%); margin: 0; padding: 26px 24px max(18px, env(safe-area-inset-bottom)); max-height: 60svh; gap: 12px; }
+.grew { grid-template-columns: 1fr auto; align-items: center; column-gap: 14px; } .grew b { grid-column: 1 / -1; display: flex; justify-content: center; align-items: baseline; gap: 26px; } .grew b small { font: 600 20px var(--serif) !important; } .grew strong { font-size: 29px; font-weight: 800; margin-left: 6px; } .grew i { height: 13px; } .grew span { font: 600 17px var(--serif); }
+.orna { display: flex; align-items: center; gap: 10px; margin: 2px 0; font: 600 20px var(--serif); } .orna svg { color: var(--gold); } .orna::before, .orna::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line)); } .orna::after { background: linear-gradient(-90deg, transparent, var(--line)); }
+.metrics dt { display: flex; gap: 12px; align-items: center; font: 600 18px var(--serif); } .metrics dt svg { width: 21px; color: var(--gold); } .metrics dd { display: flex; align-items: center; font: 600 20px var(--serif); } .metrics i { margin: 0 16px; color: var(--gold); font-style: normal; } .metrics em { font-size: 25px; min-width: 2.4em; text-align: right; } .metrics div { align-items: center; padding: 6px 16px; }
+.more summary { cursor: pointer; text-align: center; font: 600 14px "Noto Sans JP Variable", sans-serif; color: #cfc3ee; padding: 6px; } .more ul { list-style: none; }
+.battle.won .slip > .acts:last-child { background: linear-gradient(#0c163200, #0c1632 22%); margin: 0 -8px; padding: 12px 8px 0; bottom: 0; gap: 4px; } .result .quietbtn { flex: 1 1 100%; justify-content: center; min-height: 40px; font-size: 16px; }
+
+@media (orientation: portrait) { .victory { right: 0; top: max(22px, 3.4svh); font-size: clamp(38px, 11.4vw, 88px) !important; } .battle.won > .close { display: none; } }
+@media (max-width: 379px) { .vital b small { display: none; } }
+@media (orientation: landscape) {
+  .town { display: grid; } .town > canvas { width: 44%; }
+  .town-ui { left: 44%; display: flex; flex-direction: column; gap: 22px; justify-content: center; padding: 20px clamp(16px, 3vw, 46px); background: linear-gradient(#16223c, #0a1228); border-left: 1px solid var(--gold); }
+  .town-top, .town .goal, .town .pad, .walk { position: static; } .town .goal { align-self: flex-start; max-width: 100%; } .walk { order: 3; gap: 14px; } .walk button { flex: 1; border-radius: 14px; } .walk button:disabled { opacity: 0.3; }
+  .town .talkbox { position: relative; left: auto; bottom: auto; translate: none; width: 100%; }
+  .battle .strike { top: 50%; left: 60%; font-size: clamp(14px, 1.7vw, 24px); }
+  .songline { font-size: clamp(26px, 3.3vw, 54px); } .nextline { font-size: clamp(17px, 2vw, 32px); }
+  .victory { right: 45%; font-size: clamp(34px, 5.6vw, 92px) !important; }
+  .battle.in-result.won:not(.arena) .slip:not(.rest) { background: var(--panel); border-image: none !important; border-left: 1px solid var(--line); width: auto; max-height: none; padding: 60px clamp(18px, 3vw, 44px) 24px; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .vital { height: 50px; } .vital span.face { width: 46px; height: 46px; margin: 0; } .battle:not(.arena) .board { height: 46svh; } .nextline { margin: 0; } .town-ui { gap: 10px; padding-block: 10px; } .town .me-card .face { width: 54px; height: 54px; } .town .pad .ring { width: 50px; height: 50px; } .rpg .go { min-height: 50px; border-width: 24px 28px; font-size: 18px; } .battle.in-result.won:not(.arena) .slip:not(.rest) { padding: 10px 62px 10px 18px; gap: 7px; } .metrics div { padding: 2px 12px; } .orna { font-size: 16px; } .grew strong { font-size: 23px; } }
+.town .me-card .face { border-radius: 50%; } .town .me-card b { display: flex; align-items: baseline; white-space: nowrap; } .town .me-card i { display: block; } .town .goal { top: calc(max(10px, env(safe-area-inset-top)) + 100px); }
+.grew b, .grew b small { white-space: nowrap; } .grew strong { font-family: var(--serif) !important; color: var(--paper) !important; }
+.victory { -webkit-text-stroke: 0.035em #fff3cc; text-shadow: 0 2px 10px #2a1636, 0 0 26px #2a1636aa; }
+.cutin { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #0c1632), #0c1632 85%) !important; border-block: 2px solid var(--line); }
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 600px) { .town-ui { zoom: 1.35; } .town-top { margin-bottom: 10px; } }
+.grew strong { display: inline; } .result .more { margin: 0; }
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 700px) { .battle.in-result.won:not(.arena) .grew, .battle.in-result.won:not(.arena) .metrics, .battle.in-result.won:not(.arena) .orna, .battle.in-result.won:not(.arena) .slip > .acts { zoom: 1.25; } }
+.battle .singing { container-type: inline-size; } .songline { font-size: min(clamp(26px, 9cqw, 54px), calc(96cqw / var(--n, 10))); } .nextline { font-size: min(clamp(17px, 5.6cqw, 32px), calc(96cqw / var(--n, 10))); }
+.gift { top: auto; bottom: max(118px, calc(env(safe-area-inset-bottom) + 118px)); border: 1px solid var(--line); }
+.battle.won .slip:has(.more[open]) > .acts:last-child { position: static; } .more { min-height: 0; }
+@media (orientation: landscape) { .gift { bottom: 12px; } .town .talkbox { margin-top: 14px; } }

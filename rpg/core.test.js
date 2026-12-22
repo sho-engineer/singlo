@@ -1,6 +1,6 @@
 // node rpg/core.test.js: 戦いと道場の判定が、測った音だけから決まること
 import assert from "node:assert/strict";
-import { SONGS, COUNT } from "./songs.js";
+import { SONGS, COUNT, kanaOf, lyric } from "./songs.js";
 import { STEPS, CLUES, WHO } from "./story.js";
 import { pagesOf } from "../phrase.js";
 import { triad } from "./band.js";
@@ -47,6 +47,7 @@ for (const l of LESSONS) {
 }
 // 謎と伏線
 const q = Object.fromEntries(STEPS.filter((x) => x.type === "puzzle").map((x) => [x.id, x]));
+for (const s of Object.values(SONGS)) s.lines.forEach((l, i) => { assert.equal(kanaOf(s.show[i]), l, "漢字の歌詞と、歌うかなが同じ"); assert(lyric(s, i).every((q) => Number.isFinite(q.t))); });
 const heads = SONGS.yoakeFull.lines.map((l) => l[0]).join("");
 assert.equal(heads, "となりでうたうよ", "歌詞の頭の文字");
 assert.deepEqual(q.q3.paper, SONGS.yoakeFull.lines, "紙の歌詞と、歌う歌詞が同じ");

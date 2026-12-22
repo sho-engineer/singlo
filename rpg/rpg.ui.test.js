@@ -148,10 +148,12 @@ try {
       await page.getByRole("heading", { name: "サビを取り戻した！" }).waitFor({ timeout: 45000 });
       await page.waitForTimeout(300);
       await shot(step.id + "-result");
+      await page.getByText("くわしく").click();
       const r = await page.locator(".result li b").allInnerTexts();
+      await shot(step.id + "-more");
       console.log(step.id, r.join(" "), await page.locator(".total").innerText());
       await fits(step.id);
-      await page.getByRole("button", { name: "次へ" }).click();
+      await page.getByRole("button", { name: "冒険を続ける" }).click();
     }
   }
   await page.getByRole("heading", { name: /おわり/ }).waitFor();
@@ -177,7 +179,7 @@ try {
   await shot("craft");
   await fits("craft");
   await leave();
-  await into("装備と成長");
+  await page.getByRole("button", { name: "持ち物" }).click(); await page.waitForTimeout(500);
   const saved = await page.evaluate(() => JSON.parse(localStorage.rpg));
   assert(saved.xp > 200 && saved.log.length === 4 && saved.equip.mic === "mic1", JSON.stringify([saved.xp, saved.log.length, saved.equip]));
   await shot("status");
@@ -189,7 +191,7 @@ try {
   await page.evaluate(() => { const s = JSON.parse(localStorage.rpg); s.xp = 9999; localStorage.rpg = JSON.stringify(s); });
   await page.reload();
   await page.getByRole("button", { name: "町を歩く" }).click();
-  await into("装備と成長");
+  await page.getByRole("button", { name: "持ち物" }).click(); await page.waitForTimeout(500);
   assert.equal(await radar(), voice, "レベルを上げても、ほんとうの歌声は変わらない");
   await leave();
   // フリークエスト: 定番曲から作った戦い
@@ -204,7 +206,7 @@ try {
   await shot("quest");
   await page.getByRole("heading", { name: "祓った" }).waitFor({ timeout: 40000 });
   await shot("quest-result");
-  await page.getByRole("button", { name: "次へ" }).click();
+  await page.getByRole("button", { name: "冒険を続ける" }).click();
   await leave();
   await into("コブシ道場");
   await shot("dojo");
@@ -219,7 +221,7 @@ try {
   await shot("tech");
   await page.getByRole("button", { name: "もどる" }).click();
   await page.getByRole("button", { name: "もどる" }).click();
-  await page.getByRole("button", { name: "町の案内" }).click();
+  await page.getByRole("button", { name: "メニュー" }).click();
   await page.getByRole("button", { name: "表紙へもどる" }).click();
   await page.getByRole("button", { name: "SINGLOへもどる" }).click();
   await page.locator(".rpg-door").waitFor();

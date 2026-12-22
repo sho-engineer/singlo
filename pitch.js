@@ -196,7 +196,7 @@ export function pageLayout(page, w, h) {
 }
 export const rectsOf = (geo, notes) =>
   notes.map((n) => ({ x: geo.x(n.t) + 1, w: Math.max(2, geo.x(n.t + n.len) - geo.x(n.t) - 2), y: geo.y(n.p), h: geo.size })).filter((r) => r.x + r.w > 0 && r.x < geo.w);
-export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false, skin = null } = {}) {
+export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false, skin = null, tag = "" } = {}) {
   const scale = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 2)),
     w = canvas.clientWidth,
     h = canvas.clientHeight,
@@ -249,6 +249,7 @@ export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false, ski
       else segs.push({ a, b, v, hit: m.hit });
     }
     for (const q of segs) {
+      if (!q.hit && skin) continue; // 外した高さは、歌声の線で見せる
       if (!q.hit) {
         g.globalAlpha = 0.75;
         g.fillStyle = "#ff9d6b";
@@ -277,8 +278,39 @@ export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false, ski
     g.shadowColor = skin?.line || "#fff04d";
     g.shadowBlur = plain ? 0 : 8 * scale;
     g.fillStyle = skin?.line || "#fff04d";
-    g.fillRect(head - 1.5, 4, 3, h - 8);
+    if (skin) g.fillRect(head - 1, 22, 2, h - 26);
+    else g.fillRect(head - 1.5, 4, 3, h - 8);
     g.shadowBlur = 0;
+  }
+  if (skin) {
+    // 実際に歌った高さを、1本の線でつなぐ
+    const line = page.notes.flatMap((n) => (hits.get(n) || []).map((m) => ({ t: m.t, y: Math.max(26, Math.min(h - 8, y(n.p + m.error / 100))) })));
+    g.strokeStyle = "#fff";
+    g.lineWidth = 2;
+    g.lineJoin = g.lineCap = "round";
+    g.beginPath();
+    line.forEach((q, i) => {
+      const a = line[i - 1];
+      if (!a || q.t - a.t > 0.7) g.moveTo(x(q.t), q.y);
+      else g.quadraticCurveTo(x(a.t), a.y, (x(a.t) + x(q.t)) / 2, (a.y + q.y) / 2);
+    });
+    g.stroke();
+    if (tag) {
+      const tx = Math.max(32, Math.min(w - 32, head));
+      g.beginPath();
+      [[-28, 11], [-21, 1], [21, 1], [28, 11], [21, 21], [-21, 21]].forEach(([a, b], i) => g[i ? "lineTo" : "moveTo"](tx + a, b));
+      g.closePath();
+      g.fillStyle = "#0b1430";
+      g.fill();
+      g.strokeStyle = "#e8d3a2";
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.fillStyle = "#ffedc6";
+      g.font = '800 13px "Shippori Mincho B1", serif';
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(tag, tx, 11.5);
+    }
   }
   if (tip && pos - tip.t < 0.35) {
     if (!plain) {

@@ -72,7 +72,28 @@ export class Scene {
     if (joy && !still) return puppet(g, name, 205, 860, 680, { t, dir: 1, action: "joy", age: t % 2.4 });
     puppet(g, name, 122, 800 + (down ? 20 : 0), 640, { t, dir: 1, action, age, still });
   }
-  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false }) {
+  wave(g, a, b, t, loud, pop) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = 72, amp = 8 + loud * 9;
+    g.save();
+    g.lineCap = "round";
+    g.globalCompositeOperation = "lighter";
+    const at = (u, ph, f, z) => { const e = Math.sin(Math.PI * Math.min(1, u * 1.06)) ** 0.7; return [a[0] + dx * u, a[1] + dy * u + Math.sin(u * f - t * 11 + ph) * amp * z * e]; };
+    // 音の粒（細い縦線）
+    g.strokeStyle = `rgba(150,255,225,${0.5 * loud})`;
+    g.lineWidth = 1.3;
+    g.beginPath();
+    for (let i = 2; i < n; i++) { const u = i / n, [x, y] = at(u, 0, 12, 1), l = 3 + Math.abs(Math.sin(i * 2.7 + t * 9)) * 13 * loud; g.moveTo(x, y - l); g.lineTo(x, y + l); }
+    g.stroke();
+    for (const [ph, f, z, lw, al] of [[0, 12, 1, 9 + pop * 8, 0.2], [0, 12, 1, 3.2 + pop * 2, 0.95], [2.1, 10, 0.8, 1.6, 0.6], [4, 14, 0.62, 1.2, 0.45]]) {
+      g.beginPath();
+      for (let i = 0; i <= n; i++) { const [x, y] = at(i / n, ph, f, z); g[i ? "lineTo" : "moveTo"](x, y); }
+      g.lineWidth = lw;
+      g.strokeStyle = `rgba(118,248,212,${al * Math.min(1, loud * 1.5)})`;
+      g.stroke();
+    }
+    g.restore();
+  }
+  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false, voice = 0 }) {
     const { s, w, h } = this.size(), g = this.c.getContext("2d"), t = ms / 1000, quiet = calm || still;
     if (!w || !h) return;
     if (stage !== this.stage) { this.before = this.stage; this.stage = stage; this.turned = this.before ? t : -9; }
@@ -106,15 +127,11 @@ export class Scene {
       if (!joy) puppet(g, "lolo", 288, 508, 118, { t, dir: 1, still, alpha: 0.999, action: action === "hit" ? "hit" : "idle", age });
       this.hero(g, hero, t, age, action, { down, still, joy });
       if (joy) puppet(g, "lolo", 430, 470, 190, { t, dir: 1, still, alpha: 0.999 });
-      // 声の弧: マイクからノイズへ
-      const d = t - this.hitAt;
-      if (d >= 0 && d < 0.5 && !joy) {
-        g.beginPath();
-        g.moveTo(...MIC[hero]);
-        g.quadraticCurveTo(345, 60, ex, ey - 20);
-        g.lineCap = "round";
-        for (const [lw, c] of [[16, `rgba(133,247,220,${0.28 * (1 - d / 0.5)})`], [6, `rgba(190,255,238,${1 - d / 0.5})`]]) { g.lineWidth = lw; g.strokeStyle = c; g.stroke(); }
-      }
+      // 声の波: 歌っているあいだ、マイクからノイズへ届く。大きさは実際の声の大きさ
+      const since = t - this.hitAt, pop = since >= 0 && since < 0.55 ? 1 - since / 0.55 : 0;
+      this.voice = (this.voice || 0) + (Math.max(0, Math.min(1, voice)) - (this.voice || 0)) * 0.25;
+      const loud = Math.max(this.voice, pop);
+      if (loud > 0.04 && !joy) this.wave(g, MIC[hero], [ex - size * 0.24, ey + 6], quiet ? 0 : t, loud, pop);
     }
     g.setTransform(s, 0, 0, s, 0, 0);
     // 名前とゲージを読めるように、上だけ暗くする

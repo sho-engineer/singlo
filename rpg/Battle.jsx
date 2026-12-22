@@ -1,13 +1,13 @@
 // サビバトル: 1フレーズ歌うごとに、実測した正確さで攻撃が決まる
 import React, { useEffect, useRef, useState } from "react";
-import { X, Headphones, Volume2, Mic, Minus, Plus, Pause } from "lucide-react";
+import { X, Headphones, Volume2, Mic, Minus, Plus, Pause, AudioLines, Star, MicVocal, Compass, RotateCcw } from "lucide-react";
 import { yin, hz } from "../sound";
 import { pageBoard, pageLayout, rectsOf } from "../pitch";
 import { pagesOf, phraseAccuracy, gradeOf, TechCounter } from "../phrase";
 import { Fx, TECH_COLOR } from "../fx";
 import { NAMES } from "../technique";
 import { microphone } from "../Player";
-import { SONGS } from "./songs";
+import { SONGS, lyric } from "./songs";
 import { songs } from "../music";
 import { arrange } from "../sound";
 import { boostOf } from "../engine/songbattle";
@@ -17,9 +17,9 @@ import { keepTake } from "./takes";
 import { band } from "./band";
 import { strike, noteHit, COMBO, battleAdvice, SPECIAL } from "./core";
 import { Scene } from "./scene";
-import { Face, art } from "./ui";
+import { Face, Brush, art } from "./ui";
 
-const SKIN = { bar: "#b6a8ff", hit: "#85f7dc", missed: "#625f86", line: "#ffd98a" };
+const SKIN = { bar: "#b6a8ff", hit: "#85f7dc", missed: "#625f86", line: "#fff6e0" };
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // 当たった音（短い合成音）
 function impact(ctx, power, out) {
@@ -34,7 +34,7 @@ function impact(ctx, power, out) {
 }
 function words(canvas, geo, page, pos) {
   if (!geo) return;
-  const g = canvas.getContext("2d"), px = Math.max(14, Math.min(24, geo.w * 0.036));
+  const g = canvas.getContext("2d"), px = Math.max(12, Math.min(17, geo.w * 0.03));
   g.font = `800 ${px}px "Noto Sans JP Variable", sans-serif`;
   g.textAlign = "center";
   g.textBaseline = "top";
@@ -135,7 +135,7 @@ export function Battle({ step, save, onEnd, onExit }) {
       hero = { level, rec: step.rec || 1, better: better(save.log, song.id, key, "quest"), equip: save.equip };
     an.fftSize = 2048;
     ctx.createMediaStreamSource(stream).connect(an);
-    let samples = [], techs = [], marks = [], next = 0, hp = startHp, charge = 0, raf, over = false, lastMic = -1, lastDraw = 0, lastTech = 0, dropped = false, note = null, meter = 0,
+    let samples = [], techs = [], marks = [], next = 0, voiced = -999, hp = startHp, charge = 0, raf, over = false, lastMic = -1, lastDraw = 0, lastTech = 0, dropped = false, note = null, meter = 0,
       me = st.hp, mp = st.mp, combo = 0, best = 0, burst = null, crit = false, shield = false, nextNote = 0, down = false;
     // 音符が1つ終わるごとに、続けて合っているかを数える。効果も表示も節目だけ
     function noteEnd(n) {
@@ -201,17 +201,19 @@ export function Battle({ step, save, onEnd, onExit }) {
       };
       if (r.special) cutin({ tech: r.special, color: TECH_COLOR[r.special] }, 850);
       if (quiet || !rects.length) return land();
-      fx.ribbon({ ...scene.mic(fxc.current, save.hero), spread: 12 }, scene.heart(fxc.current), "#85f7dc", land);
+      const to = scene.heart(fxc.current), from = scene.mic(fxc.current, save.hero);
+      fx.trail(from, to, "#85f7dc", { dur: 0.42, bend: -14, width: 5, done: land });
     }
     function finish() {
       close();
-      const heard = done.some((d) => d.acc != null), won = hp <= 0, entry = heard ? measure(song, frames, events, { key, mode: "quest" }) : null,
+      const heard = done.some((d) => d.acc != null), won = hp <= 0, entry = heard ? measure(song, frames, events, { key, mode: "quest" }) : null, // 最大コンボも一緒に残す
         gain = reward({ base: step.xp || free?.base || 30, won, phrases: done, first: !save.won?.[step.id] }), after = levelOf(save.xp + gain.xp),
         was = save.log.findLast((r) => r.sid === song.id && r.key === key && r.mode === "quest");
+      if (entry) entry.best = best;
       if (rec) rec.addEventListener("stop", () => { if (heard && chunks.length) keepTake(song.id, key, new Blob(chunks, { type: rec.mimeType }), entry); }, { once: true });
       setCut(null);
       setUi((u) => ({ ...u, hp }));
-      setResult({ won, heard, phrases: done, total: done.reduce((s, d) => s + d.damage, 0), left: hp, best, gain, after, from: level, up: after.level > level ? after.level : 0, acc: entry?.axes.acc, was: was?.axes.acc, advice: battleAdvice(done, errors) });
+      setResult({ won, heard, phrases: done, total: done.reduce((s, d) => s + d.damage, 0), left: hp, best, gain, after, from: level, up: after.level > level ? after.level : 0, acc: entry?.axes.acc, was: was?.axes.acc, wasBest: was?.best, advice: battleAdvice(done, errors) });
       setPhase("result");
       onEnd({ won, left: won ? step.hp : hp, stay: true, entry, gain });
     }
@@ -231,6 +233,7 @@ export function Battle({ step, save, onEnd, onExit }) {
         an.getFloatTimeDomainData(buf);
         const { pitch, rms } = yin(buf, ctx.sampleRate), n = song.notes.find((x) => heardAt >= x.t && heardAt < x.t + x.len);
         meter = rms || 0;
+        if (Number.isFinite(pitch) && meter > 0.008) voiced = now;
         if (n) {
           let e = (pitch - n.p - key) * 100, oct = 0;
           if (Math.abs(e) > 650) { oct = Math.round(e / 1200); e -= 1200 * oct; }
@@ -257,13 +260,13 @@ export function Battle({ step, save, onEnd, onExit }) {
       lastDraw = now;
       if (song.drop != null && !dropped && pos >= song.drop) { dropped = true; cutin({ hush: true }, (3.4 / bps) * 1000); }
       const hush = song.drop != null && pos >= song.drop && pos < chorusAt - 0.4;
-      const page = pages.find((p) => heardAt < p.b) || pages.at(-1), geo = pageBoard(board.current, song, heardAt, hits, { marks, plain: quiet, skin: SKIN });
+      const page = pages.find((p) => heardAt < p.b) || pages.at(-1), geo = pageBoard(board.current, song, heardAt, hits, { marks, plain: quiet, skin: SKIN, tag: Math.max(0, Math.min(100, Math.round((heardAt / song.end) * 100))) + "%" });
       if (song.notes[0].x) words(board.current, geo, page, heardAt);
       const plan = free?.plan[page.k];
       while (nextNote < song.notes.length && heardAt > song.notes[nextNote].t + song.notes[nextNote].len + 0.08) noteEnd(song.notes[nextNote++]);
       if (plan?.hide) { const g = board.current.getContext("2d"), w = board.current.clientWidth, h = board.current.clientHeight; g.clearRect(0, 0, w, h); g.fillStyle = "#d6d9ea"; g.textAlign = "center"; g.font = '400 24px "Dela Gothic One", sans-serif'; g.fillText("さっきと同じ形を、耳で", w / 2, h / 2); }
       while (next < pages.length && heardAt > pages[next].b + 0.12) phraseEnd(pages[next], shift(layoutFor(board.current, pages[next]))), next++;
-      scene.draw(now, { hp: hp / step.hp, boss: step.boss, dead: hp <= 0, calm: hush, still: quiet, rain: !(step.boss && pos >= chorusAt), hero: save.hero, down, stage: step.boss && pos >= chorusAt - 0.4 ? "dawn" : stage });
+      scene.draw(now, { hp: hp / step.hp, boss: step.boss, dead: hp <= 0, calm: hush, still: quiet, rain: !(step.boss && pos >= chorusAt), hero: save.hero, down, voice: now - voiced < 160 ? 0.35 + meter * 5 : 0, stage: step.boss && pos >= chorusAt - 0.4 ? "dawn" : stage });
       fx.frame(now);
       setUi({ pos, hp, charge, note, meter, hush, me, mp, shield, down, burst: burst && now - burst.at < 1100 ? burst : null, chorus: pos >= chorusAt - 0.4, count: pos < 4 ? 4 - Math.floor(pos) : 0, k: page.k });
       if (pos >= song.end + 0.5) finish();
@@ -277,7 +280,7 @@ export function Battle({ step, save, onEnd, onExit }) {
       <div className="enemy">
         <canvas ref={scenec} aria-hidden="true" />
         {!result?.won && <div className="foe">
-          <b>{step.enemy}</b>
+          <b><AudioLines aria-hidden="true" />{step.enemy}</b>
           <small>{step.from}</small>
           <div className="hp" role="meter" aria-label="敵の残り" aria-valuemin="0" aria-valuemax={step.hp} aria-valuenow={ui.hp}>
             <i style={{ width: (ui.hp / step.hp) * 100 + "%" }} />
@@ -285,8 +288,8 @@ export function Battle({ step, save, onEnd, onExit }) {
         </div>}
         <div className={"vital" + (ui.down ? " down" : "")}>
           <Face hero={save.hero} /><b>{you}<small>Lv.{level}</small></b>
-          <span>HP<i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
-          <span className="mp">MP<i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span>
+          <span><small>HP<em>{ui.me ?? st.hp}/{st.hp}</em></small><i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
+          <span className="mp"><small>MP<em>{ui.mp ?? st.mp}/{st.mp}</em></small><i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span>
         </div>
         {phase === "sing" && ui.burst && <p key={ui.burst.n} className="chain"><b>{ui.burst.n}</b>{ui.burst.text}</p>}
         {phase === "sing" && n && (
@@ -312,7 +315,8 @@ export function Battle({ step, save, onEnd, onExit }) {
           </div>
           <canvas ref={board} className="board" />
           {!!ui.count && <strong className="count">{ui.count}</strong>}
-          <p className="songline">{lineOf(pages[ui.k ?? 0])}</p>
+          <p className="songline" style={{ "--n": widthOf(lineOf(pages[ui.k ?? 0])) }} aria-label={lineOf(pages[ui.k ?? 0])}>{lyric(song, pages[ui.k ?? 0].notes[0].i).map((q, i) => <span key={i} className={ui.pos >= q.t ? "sung" : ""}>{q.x}</span>)}</p>
+          <p className="nextline" style={{ "--n": widthOf(lineOf(pages[(ui.k ?? 0) + 1] || pages[0])) }} aria-hidden="true">{pages[(ui.k ?? 0) + 1] ? lyric(song, pages[(ui.k ?? 0) + 1].notes[0].i).map((q) => q.x).join("") : "\u00a0"}</p>
         </div>
       )}
       <canvas ref={fxc} className="fx" aria-hidden="true" />
@@ -343,24 +347,27 @@ export function Battle({ step, save, onEnd, onExit }) {
           {!free && <button className="quietbtn" onClick={() => onEnd({ skipped: true })}>声を出さずに、物語だけ進める</button>}
         </section>
       )}
-      {result?.won && <h2 className="victory">{free ? "祓った！" : "サビを取り戻した！"}</h2>}
+      {result?.won && <h2 className="victory">{free ? "祓った！" : "サビを取り戻した！"}<Brush /></h2>}
       {result && (
         <section className="slip result">
           {!result.won && <h2>{result.heard ? "あと少し" : "声を測れませんでした"}</h2>}
-          {result.heard && <p className="total"><b>{result.total}</b>ダメージ{!result.won && <span>残り {result.left}</span>}</p>}
           {result.heard && (
             <>
               <div className="grew">
-                <b>{you}　Lv.{result.from}{!!result.up && <em> → {result.up}</em>}</b>
+                <b>{you}<small>Lv.{result.from}{!!result.up && <> → <strong>Lv.{result.up}</strong></>}</small></b>
                 <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={result.after.next ?? 1} aria-valuenow={result.after.next ? result.after.into : 1}><u style={{ width: (result.after.next ? result.after.into / result.after.next : 1) * 100 + "%" }} /></i>
-                <span>経験値 +{result.gain.xp}{!!result.gain.coin && `　夜光貨 +${result.gain.coin}`}</span>
+                <span>EXP +{result.gain.xp}</span>
               </div>
+              <h3 className="orna"><MicVocal size={20} aria-hidden="true" />歌の成長</h3>
               <dl className="metrics">
-                {result.acc != null && <div><dt>音程</dt><dd>{result.was != null && Math.round(result.was * 100) + "% → "}<em>{Math.round(result.acc * 100)}%</em></dd></div>}
-                <div><dt>最大コンボ</dt><dd><em>{result.best} 音</em></dd></div>
+                {result.acc != null && <div><dt><AudioLines aria-hidden="true" />音程</dt><dd>{result.was != null && <>{Math.round(result.was * 100)}%<i>→</i></>}<em>{Math.round(result.acc * 100)}%</em></dd></div>}
+                <div><dt><Star aria-hidden="true" />最大コンボ</dt><dd>{result.wasBest != null && <>{result.wasBest}<i>→</i></>}<em>{result.best}</em></dd></div>
               </dl>
             </>
           )}
+          <details className="more" open={!result.won}>
+          <summary>くわしく</summary>
+          {result.heard && <p className="total"><b>{result.total}</b>ダメージ{!result.won && <span>残り {result.left}</span>}{!!result.gain.coin && <span>夜光貨 +{result.gain.coin}</span>}</p>}
           <p className="advice">{result.advice}</p>
           <ul>
             {result.phrases.map((p, i) => (
@@ -371,9 +378,10 @@ export function Battle({ step, save, onEnd, onExit }) {
               </li>
             ))}
           </ul>
+          </details>
           <div className="acts">
-            {result.won ? <button className="go" onClick={() => onEnd({ won: true })}>次へ</button> : <button className="go" onClick={() => { setResult(null); onEnd({ retry: true }); setPhase("ready"); }}>もう一度歌う</button>}
-            {!result.won && <button onClick={() => onEnd({ dojo: true })}>道場で稽古する</button>}
+            {result.won ? <button className="go" onClick={() => onEnd({ won: true })}><Compass size={24} />冒険を続ける</button> : <button className="go" onClick={() => { setResult(null); onEnd({ retry: true }); setPhase("ready"); }}>もう一度歌う</button>}
+            {result.won ? <button className="quietbtn" onClick={() => { setResult(null); setUi({ hp: step.hp, pos: 0 }); setPhase("ready"); }}><RotateCcw size={17} />もう一度歌う</button> : <button onClick={() => onEnd({ dojo: true })}>道場で稽古する</button>}
           </div>
         </section>
       )}
@@ -381,4 +389,6 @@ export function Battle({ step, save, onEnd, onExit }) {
   );
 }
 
+// 歌詞の幅（全角の文字数）。長い行は、1行に収まる大きさにする
+const widthOf = (t) => [...t].reduce((n, c) => n + (c < "\u0100" ? 0.62 : 1.05), 0);
 const layoutFor = (canvas, page) => pageLayout(page, canvas.clientWidth, canvas.clientHeight);

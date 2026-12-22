@@ -17,6 +17,7 @@ import { Backdrop, art } from "./ui";
 import "@fontsource/dela-gothic-one";
 import "@fontsource/shippori-mincho-b1/600.css";
 import "@fontsource/shippori-mincho-b1/800.css";
+import "@fontsource/yuji-boku";
 import "./rpg.css";
 
 // 前の版の保存（場面の番号だけ）を、今の並びに合わせる
