@@ -1,59 +1,63 @@
 import "@fontsource/dela-gothic-one";
-import "@fontsource-variable/noto-sans-jp";
+import "@fontsource/shippori-mincho-b1/600.css";
+import "@fontsource/shippori-mincho-b1/800.css";
 import "./site.css";
 import { TEXT, lang } from "./text.js";
-import { draw, load, SONG, END } from "./trailer.js";
-import { band } from "../rpg/band.js";
-const L = lang(), T = TEXT[L], still = matchMedia("(prefers-reduced-motion: reduce)").matches, POSTER = 79;
+import { BEAT, DROP, TITLE } from "./film/film.js";
+const L = lang(), T = TEXT[L], $ = (q, e = document) => e.querySelector(q), still = matchMedia("(prefers-reduced-motion: reduce)").matches, TABS = ["film", "story", "cast", "play", "episodes"];
 document.documentElement.lang = L;
 document.title = T.title;
-const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
-const EP = [["lolo"], ["riku"], ["ai"], ["hibiki", "kanade"], ["noboru"], ["king"]], play = (c = "") => `<a class="play ${c}" href="/#rpg">${T.play}</a>`;
-document.querySelector("#app").append(el(`<div>
-  <section class="film" aria-label="${T.title}"><canvas role="img" aria-label="${T.video}"></canvas><div class="bars" aria-hidden="true"></div>
-    <div class="ctl"><button data-a="sound"></button><button data-a="pause"></button></div>
-    <div class="last" hidden><h1>${T.title}</h1><p>${T.tag}</p>${play()}<button data-a="replay">${T.replay}</button></div></section>
-  <section class="shot s1"><i style="background-image:url(/rpg/night.webp)"></i><b class="moon"></b><img class="foe" src="/rpg/noise.webp" alt=""><svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 90C40 20 70 110 110 60S180 10 220 66 290 104 330 50 380 30 400 40"/></svg><img class="me" src="/rpg/hero_f.webp" alt=""><div class="say"><h2>${T.s1[0]}</h2><p>${T.s1[1]}</p></div></section>
-  <section class="shot s2"><img class="me" src="/rpg/hibiki.webp" alt=""><img class="me two" src="/rpg/kanade.webp" alt=""><div class="say"><h2>${T.s2[0]}</h2><p>${T.s2[1]}</p></div></section>
-  <section class="shot s3"><i style="background-image:url(/rpg/port.webp)"></i><img class="me" src="/rpg/ai.webp" alt=""><div class="say"><h2>${T.s3[0]}</h2><p>${T.s3[1]}</p></div></section>
-  <section class="reel"><h2>${T.ep}</h2><ol>${EP.map((w, i) => `<li class="e${i}">${w.map((x) => `<img src="/rpg/${x}.webp" alt="" loading="lazy">`).join("")}<div><small>${T.epn(i + 1)}</small><b>${T.eps[i]}</b><span>${i ? T.soon : T.now}</span></div></li>`).join("")}</ol></section>
-  <section class="shot s4"><i style="background-image:url(/rpg/port.webp)"></i><img class="me" src="/rpg/hero_m.webp" alt=""><img class="mic" src="/rpg/lolo.webp" alt=""><div class="say"><h2>${T.end}</h2>${play()}<p>${T.free}</p></div></section>
-</div>`));
-const $ = (q) => document.querySelector(q), film = $(".film"), cv = $("canvas"), g = cv.getContext("2d"), last = $(".last"), bSound = $("[data-a=sound]"), bPause = $("[data-a=pause]");
-let pic, at = still ? POSTER : 0, run = !still, prev = 0, ctx, tune, seen = true;
-const label = () => { bSound.textContent = tune ? T.mute : T.sound; bPause.textContent = run ? T.pause : T.resume; bPause.hidden = at >= POSTER; last.hidden = at < 76; };
-function paint() {
-  const s = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * s), h = Math.round(cv.clientHeight * s);
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  draw(g, w, h, at, pic, T);
-}
-function silence() { tune?.stop(); tune = null; ctx?.close(); ctx = null; }
-function frame(now) {
-  requestAnimationFrame(frame);
-  const d = Math.min(100, now - prev);
-  prev = now;
-  if (!run || !seen || document.hidden) return;
-  at = tune ? Math.max(0, tune.beat()) : at + (d / 1000) * (SONG.bpm / 60);
-  if (at >= POSTER) { at = POSTER; run = false; silence(); }
-  paint(); label();
-}
-// 音は、押されたときだけ出す。曲は最初から流し、絵もそこに合わせる
-async function sound() {
-  if (tune) { silence(); return label(); }
-  ctx = new AudioContext(); await ctx.resume();
-  at = 0; run = true; tune = band(ctx, SONG, { back: 0.55, guide: 0.55 });
-  label();
-}
-film.addEventListener("click", (e) => {
+const bg = (n) => `<picture class="bg"><source media="(orientation: portrait)" srcset="/sabi/${n}-tall.webp"><img src="/sabi/${n}-wide.webp" alt=""></picture>`;
+const CAST = [["lolo"], ["hero_m", "hero_f"], ["mute"], ["mio2"], ["shihan"], ["riku"], ["ai"], ["kanade", "hibiki"], ["noboru"]], LIGHT = ["#b5521f", "#1f6a5c", "#3a3f8f", "#3c6d86", "#8e2430", "#b4471a", "#3f7fae", "#a97c12", "#66702f"], EP = [["lolo"], ["riku"], ["ai"], ["kanade", "hibiki"], ["noboru"], ["king"]];
+const art = (l) => l.map((x) => `<img class="a-${x}" src="/rpg/${x}.webp" alt="">`).join("");
+$("#app").innerHTML = `
+  <header><a class="logo" href="#home">${T.title}</a><a class="go small" href="/#rpg">${T.go2}</a></header>
+  <section id="home">${bg("home")}<div class="title"><h1>${T.title}</h1><p>${T.tag}</p><a class="go" href="/#rpg">${T.go}</a><small>${T.free}</small></div></section>
+  <section id="film" aria-label="${T.nav.film}"><video playsinline preload="auto" muted aria-label="${T.video}"></video><i class="grain"></i><div class="words" aria-hidden="true"></div><div class="ctl"><button data-a="sound"></button><button data-a="pause"></button><button data-a="skip">${T.skip}</button></div></section>
+  <section id="story" class="reel"><div class="track">${T.story.map(([h, p], i) => `<article>${bg("story" + i)}<div class="copy"><h2>${h}</h2><p>${p}</p></div></article>`).join("")}</div></section>
+  <section id="cast">${bg("cast")}<div class="stage"></div><div class="faces">${CAST.map((w, i) => `<button data-c="${i}" aria-label="${T.cast[i][0]}">${art(w.slice(-1))}</button>`).join("")}</div></section>
+  <section id="play" class="reel"><div class="track">${T.play.map(([h, p], i) => `<article>${bg("play")}<img class="phone" src="/sabi/how${i}.webp" alt=""><div class="copy"><h2>${h}</h2><p>${p}</p></div></article>`).join("")}</div></section>
+  <section id="episodes">${bg("episodes")}<ol>${EP.map((w, i) => `<li style="--c:${LIGHT[[0, 5, 6, 7, 8, 2][i]]}">${i ? "<div>" : `<a href="/#rpg">`}${art(w)}<span><small>${T.epn(i + 1)}</small><b>${T.eps[i]}</b><em>${i ? T.soon : T.now}</em></span>${i ? "</div>" : "</a>"}</li>`).join("")}</ol></section>
+  <nav aria-label="${T.menu}">${TABS.map((k) => `<a href="#${k}">${T.nav[k]}</a>`).join("")}</nav>`;
+
+// 予告編: 映像に文字を重ねる（映像に焼きこまないので、言語を変えられる）
+const v = $("video"), words = $(".words"), B = (b) => DROP + b * BEAT, sub = [[1.6, 4.1], [5, 7.7], [8.8, 12.2], [14, 17.6], [19.8, 21.7], [22.6, 25.2]];
+const CUES = [...sub.map(([a, b], i) => [a, b, "sub", T.subs[i]]), [B(4), B(6), "card", T.cards[0]], [B(14), B(16), "card", T.cards[1]], ...T.names.map((n, i) => [B(6 + i), B(7 + i), "name", n]), [TITLE + 0.25, TITLE + 5.1, "logo", T.title], [TITLE + 1.7, TITLE + 5.1, "tag", T.tag], [TITLE + 6.6, TITLE + 7.6, "sub", T.last]];
+const nodes = CUES.map(([, , c, s]) => { const e = document.createElement("p"); e.className = c; e.textContent = s; words.append(e); return e; });
+const show = () => CUES.forEach(([a, b], i) => nodes[i].classList.toggle("on", v.currentTime >= a && v.currentTime < b));
+const label = () => { $("[data-a=sound]").textContent = v.muted ? T.sound : T.mute; $("[data-a=pause]").textContent = v.paused ? T.resume : T.pause; };
+const roll = () => { if (!$("#film").classList.contains("on")) return; show(); requestAnimationFrame(roll); };
+v.addEventListener("ended", () => (location.hash = "home"));
+for (const e of ["play", "pause", "volumechange"]) v.addEventListener(e, label);
+const reel = () => { const k = matchMedia("(orientation: portrait)").matches ? "tall" : "wide"; if (v.dataset.k !== k) { const t = v.currentTime; v.dataset.k = k; v.poster = `/sabi/${k}.jpg`; v.src = `/sabi/${k}.mp4`; if (t) v.currentTime = t; } };
+$(".ctl").addEventListener("click", (e) => {
   const a = e.target.dataset.a;
-  if (a === "sound") sound();
-  if (a === "replay") { silence(); at = 0; run = true; prev = performance.now(); if (still) sound(); label(); }
-  if (a === "pause") { run = !run; tune && (run ? ctx.resume() : ctx.suspend()); label(); }
+  if (a === "sound") { if (v.muted) { v.muted = false; v.currentTime = 0; v.play().catch(label); } else v.muted = true; }
+  if (a === "pause") v.paused ? v.play().catch(label) : v.pause();
+  if (a === "skip") location.hash = "home";
 });
-const hold = () => { const ok = seen && !document.hidden; if (tune && run) ok ? ctx.resume() : ctx.suspend(); };
-document.addEventListener("visibilitychange", hold);
-new IntersectionObserver(([e]) => { seen = e.isIntersecting; hold(); }, { threshold: 0.15 }).observe(film);
-const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("on")), { threshold: 0.35 });
-document.querySelectorAll(".shot, .reel").forEach((x) => io.observe(x));
-addEventListener("resize", () => pic && paint());
-load(T).then((p) => { pic = p; prev = performance.now(); label(); paint(); requestAnimationFrame(frame); film.classList.add("ready"); window.film = { seek: (b) => { run = false; at = b; paint(); label(); }, at: () => at }; });
+document.addEventListener("visibilitychange", () => document.hidden && v.pause());
+
+// 登場人物
+const cast = (i) => { const [n, r, s] = T.cast[i]; $("#cast").style.setProperty("--c", LIGHT[i]); $(".stage").innerHTML = `<div class="who w${CAST[i].length}">${art(CAST[i])}</div><div class="copy"><small>${r}</small><h2>${n}</h2><p>${s}</p></div>`; document.querySelectorAll(".faces button").forEach((b, k) => b.setAttribute("aria-pressed", k === i)); };
+$(".faces").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) cast(+b.dataset.c); });
+cast(0);
+// 横に送る場面: 点と矢印
+document.querySelectorAll(".reel").forEach((s) => {
+  const t = $(".track", s), n = t.children.length, at = () => Math.round(t.scrollLeft / t.clientWidth), to = (i) => t.scrollTo({ left: i * t.clientWidth, behavior: still ? "auto" : "smooth" }), d = document.createElement("div");
+  d.className = "steps"; d.innerHTML = `<button aria-label="${T.prev}">‹</button><span></span><button aria-label="${T.next}">›</button>`; s.append(d);
+  const mark = () => { const i = at(); $("span", d).textContent = `${i + 1} / ${n}`; d.firstChild.disabled = !i; d.lastChild.disabled = i === n - 1; [...t.children].forEach((c, k) => c.classList.toggle("on", k === i)); };
+  d.firstChild.onclick = () => to(at() - 1); d.lastChild.onclick = () => to(at() + 1); t.addEventListener("scroll", mark, { passive: true }); mark();
+  s.addEventListener("open", () => { t.scrollTo({ left: 0, behavior: "instant" }); mark(); });
+});
+function go() {
+  const h = location.hash.slice(1), k = [...TABS, "home"].includes(h) ? h : still ? "home" : "film";
+  document.body.dataset.at = k;
+  document.querySelectorAll("#app > section").forEach((s) => { const on = s.id === k; if (on && !s.classList.contains("on")) s.dispatchEvent(new Event("open")); s.classList.toggle("on", on); s.inert = !on; });
+  document.querySelectorAll("nav a").forEach((a) => (a.hash === "#" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  if (k === "film") { reel(); v.currentTime = 0; v.play().catch(label); label(); requestAnimationFrame(roll); } else v.pause();
+}
+addEventListener("hashchange", go);
+addEventListener("resize", () => { if (document.body.dataset.at === "film") { const p = v.paused; reel(); if (!p) v.play().catch(() => {}); } });
+addEventListener("keydown", (e) => { const t = $("section.on .track"), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (t && d) t.scrollBy({ left: d * t.clientWidth, behavior: "smooth" }); });
+go();

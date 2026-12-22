@@ -1,31 +1,44 @@
-// node sabi/site.ui.test.js（サーバー起動後）: 紹介サイト。予告編が進み、音は押したときだけ鳴り、遊ぶボタンでゲームへ行ける
+// node sabi/site.ui.test.js（サーバー起動後）: 紹介サイト。予告編・字幕・場面えらび・遊ぶボタン
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-const W = +(process.env.W || 1280), H = +(process.env.H || 720), BASE = process.env.BASE || "http://localhost:3000";
+const W = +(process.env.W || 1280), H = +(process.env.H || 720), BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", locale: process.env.LOC || "ja-JP" }), bad = [];
   page.on("pageerror", (e) => bad.push(String(e)));
   page.on("response", (r) => r.status() >= 400 && bad.push(r.url()));
-  await page.addInitScript(() => { window.made = 0; const A = AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); window.made++; } }; });
+  const v = (f) => page.evaluate((s) => new Function("v", "return " + s)(document.querySelector("video")), f);
   await page.goto(BASE + "/sabi/");
-  await page.waitForFunction(() => window.film?.at() > 1);
-  assert.equal(await page.evaluate(() => window.made), 0, "勝手に音を出さない");
+  await page.waitForFunction(() => document.querySelector("video").currentTime > 1);
+  assert(await v("v.muted && !v.paused"), "音なしで自動で始まる");
+  assert.equal(await v("v.videoWidth > v.videoHeight"), W > H, "画面の向きに合う映像");
   await page.locator("[data-a=sound]").click();
-  await page.waitForFunction(() => window.film.at() > 0.5 && window.film.at() < 4);
-  const a = await page.evaluate(() => window.film.at());
-  await page.waitForTimeout(2000);
-  const d = (await page.evaluate(() => window.film.at())) - a;
-  assert(d > 3.4 && d < 5.6, "曲の拍と同じ速さで進む " + d);
-  await page.locator("[data-a=pause]").click();
-  const s = await page.evaluate(() => window.film.at());
-  await page.waitForTimeout(500);
-  assert.equal(await page.evaluate(() => window.film.at()), s, "止まる");
-  await page.evaluate(() => window.film.seek(79));
-  await page.locator(".last .play").waitFor();
-  for (const q of [".s1", ".s2", ".s3", ".reel", ".s4"]) { await page.evaluate((x) => document.querySelector(x).scrollIntoView(), q); await page.waitForTimeout(1500); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${q.slice(1)}.png` }); }
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-  await page.locator(".s4 .play").click();
+  assert(await v("!v.muted && v.currentTime < 1.5"), "音を出すと最初から");
+  // 字幕と題: 決まった時刻に、画面の中へ
+  for (const [t, c] of [[2.5, "sub"], [6.5, "sub"], [16, "sub"], [24, "sub"], [29.8, "card"], [31, "name"], [34.5, "card"], [45, "logo"], [49.5, "sub"]]) {
+    await page.evaluate((x) => { const e = document.querySelector("video"); e.pause(); e.currentTime = x; }, t);
+    const p = page.locator(`.words .${c}.on`);
+    await p.waitFor();
+    await page.waitForTimeout(700);
+    assert(await p.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top > 0 && b.bottom < innerHeight - 40; }), "文字が画面に収まる " + t);
+    if (SHOT) await page.screenshot({ path: `${SHOT}-t${t}.png` });
+  }
+  await page.evaluate(() => { const e = document.querySelector("video"); e.currentTime = e.duration - 0.6; e.play().catch(() => {}); });
+  await page.locator("#home.on .go").waitFor(); // 終わると表題へ
+  for (const [i, k] of ["story", "cast", "play", "episodes"].entries()) {
+    await page.locator("nav a").nth(i + 1).click();
+    await page.locator(`#${k}.on`).waitFor();
+    assert.equal(await page.locator("nav a[aria-current]").count(), 1);
+    if (k === "story" || k === "play") for (let n = 2; n <= 4; n++) { await page.locator(`#${k} .steps button`).last().click(); await page.locator(`#${k} .steps`, { hasText: `${n} / 4` }).waitFor(); }
+    if (k === "cast") for (let n = 0; n < 9; n++) { await page.locator(".faces button").nth(n).click(); await page.waitForTimeout(SHOT ? 900 : 50); if (SHOT) await page.screenshot({ path: `${SHOT}-c${n}.png` }); }
+    await page.waitForTimeout(900);
+    if (SHOT) await page.screenshot({ path: `${SHOT}-${k}.png` });
+    assert(await page.locator(`#${k}.on`).evaluate((s) => [...s.querySelectorAll("h2, p, b, small")].every((e) => !e.offsetWidth || e.scrollWidth <= e.clientWidth + 2)), "文字がはみ出さない " + k);
+  }
+  assert.equal(await page.locator("#episodes a").count(), 1, "遊べるのは第1話だけ");
+  await page.goBack();
+  await page.locator("#play.on").waitFor();
+  await page.locator("header .go").click();
   await page.locator(".rpg.title").waitFor();
   assert.deepEqual(bad, []);
   console.log("site ui: ok", W + "x" + H);

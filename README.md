@@ -156,7 +156,16 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 - 歌への報酬と埋め込み動画の組み合わせ、楽曲のゲーム利用は、商用公開の前に規約と権利の確認が必要です。
 
 ### 紹介サイト（/sabi/）
-予告編のように動くページです（`sabi/`）。絵は曲「夜明けのうた」の拍に合わせてその場で描き、音は押したときだけ鳴ります。確認は `node sabi/site.ui.test.js`。
+映画の予告編（53秒）が流れ、下のメニューで 予告編・物語・人物・遊び方・全6話 を選べます。
+- 映像は `sabi/film/film.js`、音は `sabi/film/sound.js`（どちらも素材を買わず自作）。書き出しは `npx vite --config sabi/film/vite.config.js .` を起動して `node sabi/film/make.mjs` と `node sabi/film/stills.mjs`（ffmpeg が必要）→ `public/sabi/`
+- 字幕と文言は `sabi/text.js`。映像には焼きこんでいません
+- 確認は `node sabi/site.ui.test.js`
+
+### Android版（android/）
+Webのゲームをそのまま開くアプリです（Trusted Web Activity）。ストア公開はまだです。
+- 組み立て: Android SDK を入れて `cd android && gradle assembleDebug`（確認用URLを開くときは `-PsiteHost=ホスト名`）
+- 公開用: 署名の鍵は環境変数 `UPLOAD_KEYSTORE` `UPLOAD_PASSWORD` `UPLOAD_ALIAS` で渡す（リポジトリに入れない）。`gradle bundleRelease`
+- 公開前に必要: 本番サイトへの反映、`/.well-known/assetlinks.json`（鍵の指紋。これがないとURL欄が出る）、プライバシーポリシー
 
 ### ご意見箱
 - 表紙とマイページから匿名で送れます（`feedback.js`、`/api/feedback`）。保存先はランキングと同じ Upstash Redis で、つながっていない環境では受け付けません。最新1000件だけを残し、名前・メール・IPアドレスは保存しません。同じ接続元からは1時間5通までです。
