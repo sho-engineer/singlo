@@ -1,7 +1,9 @@
 // プラン（Free / Plus / Pro / Family）。決済はアダプター経由で、未設定のあいだはテスト決済だけ（実際の請求なし）。
 import React from "react";
 import { api } from "./api";
+import { FEATURES as ACCESS } from "./accessdefs.js";
 import { Action, Badge, Err, useLoad } from "./ui";
+import { Lock } from "./Access";
 const FEATURES = {
   uploadsPerDay: "録音のアップロード（1日）",
   storageMB: "保存容量（MB）",
@@ -19,9 +21,9 @@ export function Plans({ t, me, config }) {
         決済: {data.provider.label} {data.provider.id === "test" ? <Badge kind="warn">{t("テスト決済（実際の請求は発生しません）")}</Badge> : <Badge>本番</Badge>} ・ Stripe{" "}
         {data.stripe.connected ? <Badge>{t("接続済み")}</Badge> : <Badge kind="off">{t("未接続")}（キー未設定）</Badge>}
       </p>
-      <p className="muted">歌う・採点・練習・ランキング・対戦は全プラン無料です。有料プランで増えるのは、サーバーに保存する録音と処理の量だけです。</p>
+      <p className="muted">登録なしでは、カテゴリとゲームモードごとに指定の3曲まで歌えます。無料ログイン（Free）にすると、無料対象の全曲と履歴・ランキング・基本の練習が使えます。</p>
       <div className="plans">
-        {data.plans.map((p) => (
+        {data.plans.map((p, i) => (
           <div key={p.id} className={"card plan" + (data.current?.id === p.id ? " current" : "")}>
             <h4>
               {p.name} {data.current?.id === p.id && <Badge>{t("現在のプラン")}</Badge>}
@@ -32,6 +34,14 @@ export function Plans({ t, me, config }) {
                 <li key={k}>
                   {FEATURES[k] || k}: {v}
                 </li>
+              ))}
+            </ul>
+            <p>
+              <b>{i ? data.plans[i - 1].name + " の機能に加えて" : "ログインすると使える機能"}</b>
+            </p>
+            <ul className="plan-features">
+              {ACCESS.filter((f) => f.from !== "guest" && p.features.includes(f.key) && !(i && data.plans[i - 1].features.includes(f.key))).map((f) => (
+                <li key={f.key}>{f.label}</li>
               ))}
             </ul>
             {me && !me.guest && p.price > 0 && data.current?.id !== p.id && (
@@ -48,8 +58,7 @@ export function Plans({ t, me, config }) {
           </div>
         ))}
       </div>
-      {!me && <p>プランの変更にはログインが必要です。</p>}
-      {me?.guest && <p>ゲストはプランを変更できません。通常のアカウントにしてください。</p>}
+      {(!me || me.guest) && <Lock need="login">プランの申し込みは</Lock>}
       {data.usage && (
         <p>
           今日の利用: アップロード {data.usage.uploads} ・ AI相談 {data.usage.trainer} ・ 処理 {data.usage.jobs} ・ 保存 {data.usage.storageMB}MB

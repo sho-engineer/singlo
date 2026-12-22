@@ -1,8 +1,9 @@
 // /api/v1 の呼び出し。通信エラーは数回まで待って再送し、二重送信は採点 ID などでサーバー側がまとめる。
 import { useEffect, useState } from "react";
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, need) {
     super(message);
+    this.need = need; // "login" か必要なプラン名（権限が足りないとき）
     this.status = status;
   }
 }
@@ -32,7 +33,7 @@ export async function api(path, { method = "GET", body, headers = {}, retries = 
     try {
       j = await r.json();
     } catch {}
-    if (!r.ok) throw new ApiError(r.status, j?.error || "エラー " + r.status);
+    if (!r.ok) throw new ApiError(r.status, j?.error || "エラー " + r.status, j?.need);
     return j;
   }
 }
@@ -67,9 +68,9 @@ export function useMe(online) {
 
 // 採点の送信: 歌い始めに走行トークン、歌い終わりに結果。送れなかったものは端末に残して次回再送する
 const PENDING = "pendingScores";
-export async function beginRun(songKey, algo) {
+export async function beginRun(songKey, algo, mode) {
   try {
-    return (await api("/runs", { method: "POST", body: { song_key: songKey, algo }, retries: 0 })).run;
+    return (await api("/runs", { method: "POST", body: { song_key: songKey, algo, mode }, retries: 0 })).run;
   } catch {
     return null;
   }

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Search, Crown, Mic2, Video as YT, ChevronRight } from "lucide-react";
 import { songs } from "./music";
 import { hits } from "./hits";
+import { useGate, needText } from "./Access";
 
 const norm = (t) =>
   String(t)
@@ -74,6 +75,8 @@ const artists = (() => {
 const INDEX = [...ROWS.map(([k]) => k), ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"];
 
 function Row({ item, rank, note, choose, open }) {
+  const gate = useGate();
+  const need = item.song ? gate.songNeed(item.song) : gate.termNeed(item.hit.term);
   const play = () => {
     if (item.song) choose(item.song);
     else {
@@ -100,6 +103,7 @@ function Row({ item, rank, note, choose, open }) {
           {item.artist}
           {note && " ・ " + note}
         </small>
+        {need && <em className="lock-tag">{needText(need)}</em>}
       </span>
       <span className={"k-badge" + (item.song ? " on" : "")}>
         {item.song ? "採点バー・歌詞" : "YouTube"}

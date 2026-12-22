@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { LogIn, LogOut, UserPlus, Cloud, CloudOff, Trash2 } from "lucide-react";
 
+import { api as v1, getConfig } from "./api";
+import { clearCharts } from "./Access";
 const SYNC = "singloSync"; // 最後にサーバーと一致した内容
 const synced = (k) =>
   /^(fav|queue|history|lang|dark|liveLayout|nickname|hide|range|singloVideos|ytBest|songsV|key\d+)$/.test(
@@ -59,13 +61,15 @@ async function push() {
 // ログイン状態を確認し、ログイン中は数秒ごとに変更を保存する
 export function useAccount() {
   const [user, setUser] = useState(undefined),
-    [online, setOnline] = useState(true);
+    [online, setOnline] = useState(true),
+    [loading, setLoading] = useState(true);
   useEffect(() => {
     let timer, stop;
     (async () => {
       try {
         const me = await (await fetch("/api/auth/me")).json();
         setUser(me.user);
+        setLoading(false);
         if (!me.user) return;
         const { data } = await (await fetch("/api/auth/data")).json();
         const local = text(snapshot());
@@ -92,6 +96,7 @@ export function useAccount() {
         // ログイン用サーバーがない配信先（静的ホスティング）では欄ごと隠す
         setUser(undefined);
         setOnline(false);
+        setLoading(false);
       }
     })();
     return () => {
@@ -99,11 +104,32 @@ export function useAccount() {
       stop?.();
     };
   }, []);
-  return { user, online };
+  return { user, online, loading };
 }
 
-export function Account({ user, online }) {
-  const [mode, setMode] = useState("login"),
+// ゲスト中の採点結果（この画面を閉じると消える一時的な記録）
+export const guestResults = () => {
+  try {
+    return JSON.parse(sessionStorage.guestHistory || "[]");
+  } catch {
+    return [];
+  }
+};
+// ログインの直前に、引き継ぎの合言葉と本人の選択を控える（ログイン後に main.jsx が処理する）
+async function prepareClaim(consent) {
+  let ticket = null;
+  if ((await getConfig()).online)
+    ticket = await v1("/guest/ticket", { method: "POST", body: {} })
+      .then((r) => r.ticket)
+      .catch(() => null);
+  sessionStorage.guestClaim = JSON.stringify({ ticket, consent });
+}
+export function Account({ user, online, first = "login" }) {
+  const results = useRef(guestResults()).current;
+  const [carry, setCarry] = useState(false);
+  const latest = useRef();
+  latest.current = (p, b) => enter(p, b);
+  const [mode, setMode] = useState(first),
     [name, setName] = useState(""),
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
@@ -123,7 +149,7 @@ export function Account({ user, online }) {
       .then((g) => {
         g.accounts.id.initialize({
           client_id: googleId,
-          callback: (r) => enter("google", { credential: r.credential }),
+          callback: (r) => latest.current("google", { credential: r.credential }),
           ux_mode: "popup",
           auto_select: false,
           itp_support: true,
@@ -148,6 +174,7 @@ export function Account({ user, online }) {
     setBusy(true);
     setError("");
     try {
+      await prepareClaim(carry);
       const r = await api(path, body);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "通信に失敗しました");
@@ -174,6 +201,8 @@ export function Account({ user, online }) {
     await push().catch(() => {});
     await api("logout").catch(() => {});
     // 共有端末でも他の人に見えないよう、この端末の同期データを消す
+    await clearCharts().catch(() => {});
+    localStorage.removeItem("profile");
     apply({});
     localStorage.removeItem(SYNC);
     location.reload();
@@ -243,6 +272,15 @@ export function Account({ user, online }) {
       <p className="account-note">
         ログインすると履歴・お気に入り・予約・設定を保存し、他の端末でも使えます（録音は端末内のみ）。
       </p>
+      {results.length > 0 && (
+        <label className="carry">
+          <input type="checkbox" checked={carry} onChange={(e) => setCarry(e.target.checked)} />
+          <span>
+            お試し中の採点結果 {results.length} 件をアカウントに引き継ぐ
+            <small>選ばない場合は、ログイン時に消します。</small>
+          </span>
+        </label>
+      )}
       {googleId && (
         <>
           <div className="google-box" ref={googleBox} />
@@ -282,6 +320,7 @@ export function Account({ user, online }) {
         {mode === "login" ? <LogIn size={18} /> : <UserPlus size={18} />}
         {mode === "login" ? "ログイン" : "登録してログイン"}
       </button>
+      <p className="account-note">初めての方は、続けると利用規約とプライバシーポリシー（設定から読めます）に同意したことになります。</p>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { Edit } from "./Edit";
 import { Reveal } from "./Reveal";
 import { Finder, report, hitKey } from "./Karaoke";
 import { Account, useAccount } from "./Account";
+import { AccessProvider, useAccess, loadChart, Lock, Gate, LockPanel, Welcome, NORMAL, needText } from "./Access";
 import { Remote, useHost } from "./Remote";
 import { Range, Radar, Radar5, fiveAxes } from "./Coach";
 import { Online } from "./Online";
@@ -16,7 +17,7 @@ import { Plans } from "./Plans";
 import { Legal } from "./Legal";
 import { Admin } from "./Admin";
 import { useLive, LiveJoin } from "./Rooms";
-import { useConfig, useMe, beginRun, submitScore, flushScores } from "./api";
+import { api as v1, useConfig, useMe, beginRun, submitScore, flushScores } from "./api";
 import { loadMySongs, withAudio } from "./mysongs";
 import { tr } from "./i18n";
 import { ITEMS } from "./audio/quality.js";
@@ -118,7 +119,7 @@ function Recording({ id, remove }) {
             <Trash2 />
           </button>
         </div>
-        <Edit src={src} />
+        <Gate feature="edit"><Edit src={src} /></Gate>
       </>
     )
   );
@@ -134,6 +135,10 @@ function App() {
       .catch(() => {});
   }, []);
   function findVideo(term) {
+    if (access.termNeed(term)) {
+      setLocked({ term, need: "login" });
+      return M("locked");
+    }
     const key = hitKey(term);
     if (key) report(key);
     if (!api && !Object.hasOwn(savedVideos(), term))
@@ -152,7 +157,8 @@ function App() {
     [q, Q] = useState(""),
     [fav, F] = saved("fav", []),
     [queue, U] = saved("queue", []),
-    [history, H] = saved("history", []),
+    [localHistory, setLocalHistory] = saved("history", []),
+    [tempHistory, setTempHistory] = useState(() => JSON.parse(sessionStorage.guestHistory || "[]")),
     [lang, L] = saved("lang", 0),
     [dark, D] = saved("dark", true),
     [live, Live] = saved("liveLayout", true),
@@ -170,6 +176,20 @@ function App() {
   const t = tr(lang);
   const config = useConfig();
   const [me, refreshMe] = useMe(config?.online);
+  const access = useAccess(config, me, account);
+  // ゲストの歌唱結果はこの画面を開いている間だけ（sessionStorage）。以前から端末にある履歴はそのまま残す
+  const history = access.guestMode ? [...tempHistory, ...localHistory] : localHistory;
+  function H(list) {
+    if (!access.guestMode) return setLocalHistory(list);
+    const old = new Set(localHistory.map((h) => h.id));
+    const temp = list.filter((h) => !old.has(h.id));
+    sessionStorage.guestHistory = JSON.stringify(temp);
+    setTempHistory(temp);
+    if (list.length - temp.length !== localHistory.length || list.some((h) => old.has(h.id) && !localHistory.includes(h))) setLocalHistory(list.filter((h) => old.has(h.id)));
+  }
+  const [trial, setTrial] = saved("trial", false);
+  const [accountTab, setAccountTab] = useState("login");
+  const [locked, setLocked] = useState(null); // 権限が足りずに始められなかった曲 { song, mode, need }
   const [phoneMic, setPhoneMic] = useState(null); // ルームでつないだスマホのマイク
   const [onlineTab, setOnlineTab] = useState(null);
   const [notice, setNotice] = useState(() => {
@@ -183,6 +203,55 @@ function App() {
     if (notice) M("info");
     if (location.search.includes("billing=")) window.history.replaceState(null, "", location.pathname + location.hash);
   }, []);
+  // ログイン直後: 同意があればゲストの結果を引き継ぎ、選んでいた曲へ戻る
+  const returned = React.useRef(false);
+  useEffect(() => {
+    if (!access.member || !access.ready || returned.current) return;
+    returned.current = true;
+    const claim = JSON.parse(sessionStorage.guestClaim || "null");
+    if (claim) {
+      sessionStorage.removeItem("guestClaim");
+      if (claim.consent && tempHistory.length) setLocalHistory([...tempHistory, ...localHistory]);
+      sessionStorage.removeItem("guestHistory");
+      setTempHistory([]);
+      if (claim.ticket) v1("/guest/claim", { method: "POST", body: { ticket: claim.ticket, consent: claim.consent } }).catch(() => {});
+    }
+    // 登録画面で規約への同意を示したうえで作ったばかりのアカウントは、同意を記録する（版が変わったときは改めて確認画面を出す）
+    if (claim && me && !me.consent?.version)
+      v1("/legal")
+        .then((legal) => v1("/me/consent", { method: "POST", body: legal }))
+        .then(refreshMe)
+        .catch(() => {});
+    const p = JSON.parse(sessionStorage.pendingSong || "null");
+    if (p) {
+      sessionStorage.removeItem("pendingSong");
+      if (p.term) return findVideo(p.term);
+      const s = songOf(p.id);
+      if (!s) return;
+      go(2);
+      B(p.mode || NORMAL);
+      choose(s);
+      if (p.tempo) setTempo(p.tempo);
+    }
+  }, [access.member, access.ready]);
+  function openLogin(pending, tab = "login") {
+    if (pending) sessionStorage.pendingSong = JSON.stringify(pending);
+    setTrial(true);
+    setAccountTab(tab);
+    go(4);
+  }
+  const gate = { ...access, online: config?.online, openLogin, openPlans: () => go(16) };
+  async function tryAsGuest() {
+    W(true);
+    if (config?.online && !me)
+      try {
+        await v1("/guest", { method: "POST", body: {} });
+        await v1("/me/consent", { method: "POST", body: await v1("/legal") });
+        await refreshMe();
+      } catch {} // 登録できなくても、指定曲は歌える
+    setTrial(true);
+    W(false);
+  }
   useEffect(() => {
     if (me) flushScores().catch(() => {});
   }, [me?.name]);
@@ -223,22 +292,34 @@ function App() {
   // 他の画面（対戦・大会・ルーム・成長）から曲を始める。opts: key, tempo, mode, onDone(result, submitted), onProgress
   async function playWith(s, opts = {}) {
     S(s);
-    await start(s, true, false, null, opts);
+    return start(s, true, false, null, opts);
   }
   async function start(s, mic = true, record = false, part = null, opts = {}) {
     if (busy) return;
+    // 権限の確認: 区間練習と通常は「精密採点」、ゲームモードはそのモードの指定曲で判定する
+    const gateMode = part != null ? NORMAL : opts.gate || (opts.mode ? (["battle", "tournament", "family"].includes(opts.mode) ? NORMAL : opts.mode) : mode);
+    const songLock = mic ? access.songNeed(s, gateMode) : null;
+    const lock = songLock || (record ? access.need("record") : null);
+    if (lock) {
+      setLocked({ song: s, mode: gateMode, need: lock, record: !songLock });
+      M("locked");
+      return false;
+    }
+    // 対象外の曲の「伴奏のみ」は、冒頭だけの試聴にする
+    const preview = !mic && !!access.songNeed(s, gateMode);
     W(true);
-    let ctx, stream, recorder;
+    let ctx, stream, recorder,
+      started = true;
     try {
       ctx = new AudioContext();
       await ctx.resume();
-      s = await withAudio(s);
+      s = await withAudio(await loadChart(s, { mode: gateMode, preview, online: config?.online, member: access.member }));
       const remoteMic = mic && phoneMic?.active ? phoneMic : null;
       stream = mic ? remoteMic || (await microphone()) : null;
       if (opts.key != null) localStorage["key" + s.id] = opts.key;
       // ランキングに使える歌唱なら、歌い始めにサーバーの走行トークンをもらう（失敗しても歌える）
-      const rankable = mic && part == null && typeof s.id === "number" && me && !me.needsConsent && config?.online;
-      const token = rankable ? beginRun("s:" + s.id, config.algo?.current || "1.1") : null;
+      const rankable = mic && part == null && typeof s.id === "number" && me && (me.guest || !me.needsConsent) && config?.online;
+      const token = rankable ? beginRun("s:" + s.id, config.algo?.current || "1.1", gateMode) : null;
       after.current = { onDone: opts.onDone, token, mode: opts.mode, started: Date.now() };
       if (record) {
         recorder = new MediaRecorder(stream);
@@ -258,14 +339,20 @@ function App() {
         tempo: opts.tempo ?? (modal === "song" ? tempo : 1),
       });
       M(null);
-    } catch {
+    } catch (e) {
+      started = false;
       if (stream !== phoneMic) stream?.getTracks().forEach((t) => t.stop());
       ctx?.close();
-      T(
+      if (e.need) {
+        setLocked({ song: s, mode: gateMode, need: e.need });
+        M("locked");
+      } else if (e.status != null) T("曲を読み込めません: " + e.message);
+      else T(
         "マイクに接続できません。HTTPSとブラウザの許可を確認するか、伴奏のみで再生してください。",
       );
     }
     W(false);
+    return started;
   }
   function finish(r) {
     const a = after.current;
@@ -283,16 +370,16 @@ function App() {
   // サーバーに記録しない理由（そのまま画面に出す）
   function serverStatus(r, a) {
     if (!config?.online) return "サーバー未接続のため、この端末だけに保存しました";
-    if (!me) return "ログインしていないため、この端末だけに保存しました";
+    if (!me) return "お試し中の結果です。ログインすると履歴に残せます";
     if (typeof r.sid !== "number") return "取り込んだ曲・ハモリ練習はランキングの対象外です";
     if (r.practice) return "練習（途中から・速さ変更・区間練習）のためランキングの対象外です";
     if (r.reference) return "測定できない項目がある、または伴奏の回り込みが疑われるため参考記録です（ランキング対象外）";
     if (!a?.token) return "記録の準備ができなかったため、この端末だけに保存しました";
-    return "ランキングに送信中…";
+    return me.guest ? "一時保存に送信中…" : "ランキングに送信中…";
   }
   async function send(r, a) {
     let submitted = null;
-    if (r.server === "ランキングに送信中…") {
+    if (/送信中…$/.test(r.server || "")) {
       const run = await a.token;
       const body = {
         id: "sc-" + r.id + "-" + Math.random().toString(36).slice(2, 8),
@@ -305,7 +392,8 @@ function App() {
         voiced: r.voicedSec,
         key_shift: r.key,
         speed: r.speed,
-        mode: a.mode === "battle" || a.mode === "tournament" ? a.mode : "normal",
+        mode: ["battle", "tournament", "family"].includes(a.mode) ? a.mode : "normal",
+        profile: (!access.need("profiles") && localStorage.profile) || undefined,
         visibility: me.visibility || "public",
         quality: r.quality,
       };
@@ -313,7 +401,7 @@ function App() {
       let status;
       try {
         submitted = await submitScore(body);
-        status = submitted.score.flagged ? "記録しました（確認待ち: " + submitted.score.flag_reason + "）" : "ランキングに記録しました" + (submitted.progress?.xp ? " ・ +" + submitted.progress.xp + " XP" : "");
+        status = submitted.score.flagged ? "記録しました（確認待ち: " + submitted.score.flag_reason + "）" : submitted.temporary ? "お試し中の結果として一時保存しました。ログイン時に引き継げます" : "ランキングに記録しました" + (submitted.progress?.xp ? " ・ +" + submitted.progress.xp + " XP" : "");
       } catch (e) {
         status = e.status === 0 || e.status >= 500 ? "通信できないため、次回自動で送信します" : "記録できませんでした: " + e.message;
       }
@@ -327,8 +415,11 @@ function App() {
     return (
       <main className="phone-page">
         <LiveJoin live={room} code={location.hash.slice(6)} name={name} t={t} />
+        {modal === "locked" && <p className="error">この曲は{needText(locked.need)}です。ログインしてからもう一度参加してください。</p>}
       </main>
     );
+  if (access.guestMode && access.ready && !trial && !run)
+    return <Welcome busy={busy} onLogin={() => openLogin(null, "login")} onSignup={() => openLogin(null, "signup")} onTry={tryAsGuest} />;
   if (run) return <Player {...{ run, finish }} />;
   let icons = [
     House,
@@ -392,6 +483,7 @@ function App() {
               </span>
               <b>{s.title}</b>
               <small>{s.artist}</small>
+              {access.songNeed(s, page === 2 ? mode : NORMAL) && <em className="lock-tag">{needText(access.songNeed(s, page === 2 ? mode : NORMAL))}</em>}
             </button>
             <button
               aria-label="お気に入り"
@@ -445,7 +537,13 @@ function App() {
     if (!s) return null;
     return (
       <>
-        {r.bonus && (
+        {r.values.some((v) => v == null) && (
+          <p className="unmeasurable">
+            測定不能: {r.values.map((v, i) => (v == null ? ["音程", "リズム", "安定性", "抑揚", "ロングトーン", "語尾"][i] + "（" + (r.reasons?.[i] || "理由不明") + "）" : null)).filter(Boolean).join(" ・ ")}
+          </p>
+        )}
+        <Lock need={access.need("detail")}>詳細採点（項目別の点数・テクニック・測定条件）</Lock>
+        {r.bonus && !access.need("detail") && (
           <div className="precise">
             <Radar5 items={fiveAxes(r)} />
             <dl>
@@ -486,6 +584,7 @@ function App() {
           ここを練習
         </button>{" "}
         <button onClick={() => start(s, false, false, w)}>お手本</button>
+        {!access.need("detail") && (
         <details>
           <summary>詳しい分析</summary>
           <Radar values={r.values} />
@@ -524,7 +623,9 @@ function App() {
           採点 v{r.version} ｜
           小数3桁は表示形式です。測定精度は端末と環境に依存します。
         </details>
-        <button
+        )}
+        <Lock need={access.need("trainerPro")}>AI相談</Lock>
+        {!access.need("trainerPro") && <button
           onClick={async () => {
             if (
               !confirm(
@@ -547,7 +648,7 @@ function App() {
           }}
         >
           Codex に相談
-        </button>
+        </button>}
         <p>{ai}</p>
         {msg}
       </>
@@ -573,7 +674,7 @@ function App() {
       history.filter((h) => h.sid === b.id).length,
   );
   return (
-    <>
+    <AccessProvider value={gate}>
       <aside>
         <strong>
           <AudioLines size={38} strokeWidth={3.3} />
@@ -680,7 +781,7 @@ function App() {
               {page === 11 ? (
                 <>
                   <h2>YouTubeで歌う</h2>
-                  <Youtube initial={q} term={external} internal={api} />
+                  <Youtube initial={q} term={external} internal={api} need={access.guestMode ? (external ? access.termNeed(external) : "login") : null} />
                 </>
               ) : page === 12 ? (
                 <Discover key={q} query={q} open={findVideo} />
@@ -774,7 +875,7 @@ function App() {
                       />{" "}
                       Lv. {lv}
                     </div>
-                    <Account {...account} />
+                    <Account key={accountTab} {...account} first={accountTab} />
                     <h2>自己ベスト　{best.toFixed(3)}</h2>
                     <p>歌唱履歴 {history.length} 件</p>
                     {[5, 6, 7, 13, 14, 16, 17, 8].map(nav)}
@@ -782,6 +883,9 @@ function App() {
                 </>
               )}
               {page === 5 && grid(fav.map((i) => songs[i]))}
+              {page === 6 && access.guestMode && (
+                <Lock need="login">お試し中の結果は、この画面を閉じると消えます。履歴の保存は</Lock>
+              )}
               {[6, 10].includes(page) &&
                 (list(history.filter((r) => page === 6 || r.record)).length ? (
                   list(history.filter((r) => page === 6 || r.record))
@@ -877,7 +981,10 @@ function App() {
                   </p>
                 </section>
               )}
-              {page === 13 && (
+              {page === 13 && !access.member && config?.online && (
+                <LockPanel feature="friends" title={t("オンライン")} text="ランキング登録・対戦・デュエット・フレンド・プロフィールは、アカウントを作ると使えます。" />
+              )}
+              {page === 13 && (access.member || !config?.online) && (
                 <Online
                   tab={onlineTab}
                   onTab={setOnlineTab}
@@ -888,7 +995,7 @@ function App() {
                 />
               )}
               {page === 14 && (
-                <Grow t={t} history={history} play={playWith} choose={choose} practice={(s, line) => start(s, true, false, line)} />
+                <Grow t={t} online={config?.online} history={history} play={playWith} choose={choose} practice={(s, line) => start(s, true, false, line)} />
               )}
               {page === 15 && (
                 <Adventure
@@ -993,14 +1100,16 @@ function App() {
                   </label>
                 </div>
                 <button
-                  disabled={busy}
+                  disabled={busy || !!access.songNeed(song, mode)}
                   className="primary full"
                   onClick={() => start(song)}
                 >
                   <Mic />
                   マイクで歌う
                 </button>
-                {window.MediaRecorder && (
+                {access.songNeed(song, mode) && <Lock need={access.songNeed(song, mode)} pending={{ id: song.id, mode, tempo }}>この曲を通して歌う</Lock>}
+                {!access.songNeed(song, mode) && <Lock need={access.need("record")} pending={{ id: song.id, mode, tempo }}>録音して歌う</Lock>}
+                {window.MediaRecorder && !access.need("record") && (
                   <button
                     disabled={busy}
                     className="soft full"
@@ -1015,7 +1124,7 @@ function App() {
                   onClick={() => start(song, false)}
                 >
                   <Play />
-                  伴奏のみ再生
+                  {access.songNeed(song, mode) ? "試聴する（冒頭）" : "伴奏のみ再生"}
                 </button>
                 <button
                   disabled={busy || queue.includes(song.id)}
@@ -1032,6 +1141,29 @@ function App() {
                   お気に入り
                 </button>
                 <p>{msg}</p>
+              </>
+            )}
+            {modal === "locked" && (
+              <>
+                <h2>{locked.song?.title || locked.term}</h2>
+                <p>
+                  {locked.record ? "録音は" : "この曲は"}
+                  <b>{needText(locked.need)}</b>です。
+                </p>
+                {locked.need === "login" ? (
+                  <>
+                    <p>ログインすると、選んだ曲にそのまま戻ります。</p>
+                    {[["login", "ログイン"], ["signup", "新規登録"]].map(([k, label]) => (
+                      <button key={k} className={k === "login" ? "primary full" : "soft full"} onClick={() => openLogin(locked.term ? { term: locked.term } : { id: locked.song.id, mode: locked.mode, tempo }, k)}>
+                        {label}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <button className="primary full" onClick={() => go(16)}>
+                    プランを見る
+                  </button>
+                )}
               </>
             )}
             {modal === "result" && (
@@ -1078,7 +1210,7 @@ function App() {
           </section>
         </div>
       )}
-    </>
+    </AccessProvider>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

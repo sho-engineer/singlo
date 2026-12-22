@@ -8,7 +8,9 @@ import {
   Music2,
   ChevronLeft,
 } from "lucide-react";
+import { useGate, needText } from "./Access";
 export function Discover({ query = "", home = false, open, all }) {
+  const gate = useGate();
   const [saved] = useState(savedVideos);
   const [genre, G] = useState(home ? genres[0] : ""),
     [page, P] = useState(0);
@@ -59,6 +61,7 @@ export function Discover({ query = "", home = false, open, all }) {
             <div>
               <b>{h.title}</b>
               <small>{h.artist}</small>
+              {gate.termNeed(h.term) && <em className="lock-tag">{needText("login")}</em>}
             </div>
             {saved[h.term] ? <Play size={16} /> : <ExternalLink size={16} />}
           </button>

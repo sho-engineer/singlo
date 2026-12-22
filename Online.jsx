@@ -8,6 +8,8 @@ import { Tabs, Badge, Err, Action, useLoad, COUNTRIES, flag } from "./ui";
 import { Avatar3D, AvatarEditor } from "./Avatar";
 import { RoomHost } from "./Rooms";
 import { Consent } from "./Legal";
+import { Gate, Lock, useGate } from "./Access";
+import { Family } from "./Family";
 
 export function Online({ t, config, me, refreshMe, play, live, name, history, openAccount, tab: current, onTab }) {
   const tab = current || "profile",
@@ -24,12 +26,8 @@ export function Online({ t, config, me, refreshMe, play, live, name, history, op
   if (!me)
     return (
       <section>
-        <p>オンライン機能（ランキング・対戦・フレンド）を使うにはアカウントが必要です。通常のカラオケはログインなしで使えます。</p>
-        <Action className="primary" run={async () => (await api("/guest", { method: "POST" }), refreshMe())}>
-          {t("ゲストで始める")}
-        </Action>{" "}
-        <button onClick={openAccount}>{t("ログインして始める")}</button>
-        <p className="muted">ゲストは録音のアップロードができません。あとから名前とパスワードを付けて通常のアカウントにできます。</p>
+        <p>オンライン機能（ランキング・対戦・フレンド）を使うにはログインが必要です。</p>
+        <button className="primary" onClick={openAccount}>{t("ログインして始める")}</button>
       </section>
     );
   if (me.needsConsent) return <Consent t={t} done={refreshMe} />;
@@ -41,6 +39,7 @@ export function Online({ t, config, me, refreshMe, play, live, name, history, op
     ["duet", t("デュエット")],
     ["cup", t("大会")],
     ["room", t("ルーム")],
+    ["family", "ファミリー"],
   ];
   return (
     <>
@@ -49,7 +48,16 @@ export function Online({ t, config, me, refreshMe, play, live, name, history, op
       {tab === "friends" && <Friends t={t} />}
       {tab === "rank" && <Rankings t={t} me={me} config={config} />}
       {tab === "battle" && <Battles t={t} me={me} play={play} />}
-      {tab === "duet" && <Duets t={t} me={me} history={history} />}
+      {tab === "duet" && (
+        <Gate feature="duet">
+          <Duets t={t} me={me} history={history} />
+        </Gate>
+      )}
+      {tab === "family" && (
+        <Gate feature="profiles" text="1つのアカウントに最大6人のプロフィールを作り、家族対戦と、一人ひとりの成長記録を使えます。">
+          <Family play={play} />
+        </Gate>
+      )}
       {tab === "cup" && <Cups t={t} play={play} />}
       {tab === "room" && <RoomHost live={live} name={name} t={t} />}
     </>
@@ -61,7 +69,6 @@ function RoomNote({ t }) {
 
 function Profile({ t, me, refreshMe }) {
   const [p, setP] = useState({ display: me.display, country: me.country || "JP", bio: me.bio || "", avatar: me.avatar, locale: me.locale, visibility: me.visibility || "public" });
-  const [up, setUp] = useState({ name: "", password: "" });
   const [msg, setMsg] = useState("");
   return (
     <section className="profile-online">
@@ -119,14 +126,6 @@ function Profile({ t, me, refreshMe }) {
         {t("保存")}
       </Action>{" "}
       {msg}
-      {me.guest && (
-        <div className="card">
-          <h4>通常のアカウントにする</h4>
-          <input placeholder="ユーザー名（3〜20文字）" value={up.name} onChange={(e) => setUp({ ...up, name: e.target.value })} />
-          <input type="password" placeholder="パスワード（8文字以上）" value={up.password} onChange={(e) => setUp({ ...up, password: e.target.value })} />
-          <Action run={async () => (await api("/guest/upgrade", { method: "POST", body: up }), refreshMe())}>登録</Action>
-        </div>
-      )}
     </section>
   );
 }
@@ -242,12 +241,15 @@ function Battles({ t, me, play }) {
   const [pick, setPick] = useState("");
   const [opp, setOpp] = useState("");
   const [msg, setMsg] = useState("");
+  const need = useGate().need("battle");
   const usable = (mine?.scores || []).filter((s) => !s.flagged && s.mode !== "practice");
   return (
     <section>
       <p className="muted">非同期対戦: 自分の記録で挑戦状を出し、相手はあとから同じ曲・同じキー・同じ速さ・同じ採点の版で歌って応えます。リアルタイム対戦は「ルーム」タブです。</p>
       <h4>挑戦状を出す</h4>
-      {usable.length ? (
+      {need ? (
+        <Lock need={need}>挑戦状を出す（届いた挑戦への応答は無料）</Lock>
+      ) : usable.length ? (
         <>
           <select aria-label="自分の記録" value={pick} onChange={(e) => setPick(e.target.value)}>
             <option value="">記録を選ぶ</option>
@@ -340,7 +342,6 @@ function Duets({ t, me, history }) {
   return (
     <section>
       <p className="muted">非同期デュエット: 片方のパートを録音して公開し、相手があとから同じ曲で自分のパートを録音して重ねます。</p>
-      {me.guest && <p className="error">ゲストは録音をアップロードできません（プロフィールから通常のアカウントにできます）。</p>}
       <h4>デュエットを始める</h4>
       {takes.length ? (
         <div className="row wrap">

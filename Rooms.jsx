@@ -7,6 +7,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { songs } from "./music";
 import { Badge, Err } from "./ui";
 const RTC = { iceServers: [] }; // 同じ Wi-Fi 内の直接接続のみ（外部の中継サーバーは使わない）
+import { needText } from "./accessdefs.js";
+import { Lock, useGate } from "./Access";
 const ERR = { notfound: "部屋が見つかりません", full: "満員です", expired: "部屋の有効期限が切れました", rate: "操作が速すぎます" };
 
 export function useLive({ play, onAdd, onMic }) {
@@ -138,7 +140,7 @@ export function useLive({ play, onAdd, onMic }) {
           break;
         case "error":
           if (m.error === "expired") sessionStorage.removeItem("liveResume");
-          set({ error: ERR[m.error] || m.error, status: live.current.code ? live.current.status : "idle" });
+          set({ error: m.error === "need" ? "対戦は" + needText(m.need) + "です" : ERR[m.error] || m.error, status: live.current.code ? live.current.status : "idle" });
           if (m.error === "expired" || m.error === "notfound") {
             left.current = true;
             sock.close();
@@ -170,10 +172,13 @@ export function useLive({ play, onAdd, onMic }) {
       const role = live.current.me?.role;
       if (role === "player" || role === "host") {
         const sid = live.current.song?.startsWith("s:") ? +live.current.song.slice(2) : 0;
-        opts.current.play?.(songs[sid] || songs[0], {
-          onProgress: (score) => send({ t: "progress", score }),
-          onDone: (r) => send({ t: "final", total: r.mic ? r.total : 0 }),
-        });
+        // 歌い始められなかったとき（権限・マイク）は0点で確定し、相手を待たせない
+        Promise.resolve(
+          opts.current.play?.(songs[sid] || songs[0], {
+            onProgress: (score) => send({ t: "progress", score }),
+            onDone: (r) => send({ t: "final", total: r.mic ? r.total : 0 }),
+          }),
+        ).then((ok) => ok === false && send({ t: "final", total: 0 }));
       }
     }, 50);
     return () => clearInterval(id);
@@ -254,6 +259,7 @@ function Countdown({ ms }) {
 // PC（画面）側
 export function RoomHost({ live, name, t }) {
   const [song, setSong] = useState(0);
+  const need = useGate().need("battle");
   if (!live.code)
     return (
       <section className="room">
@@ -261,7 +267,7 @@ export function RoomHost({ live, name, t }) {
         <button className="primary" onClick={() => live.create("karaoke", name)}>
           {t("部屋を作る")}（カラオケ）
         </button>{" "}
-        <button onClick={() => live.create("battle", name, "s:" + song)}>{t("部屋を作る")}（リアルタイム対戦）</button>
+        {need ? <Lock need={need}>リアルタイム対戦の部屋</Lock> : <button onClick={() => live.create("battle", name, "s:" + song)}>{t("部屋を作る")}（リアルタイム対戦）</button>}
         {live.status === "connecting" && <p>接続中…</p>}
         <Err e={live.error} />
       </section>

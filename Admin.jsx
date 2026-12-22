@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { api } from "./api";
 import { songs } from "./music";
 import { Tabs, Action, Badge, Err, useLoad } from "./ui";
+import { TIER_NAME, validGuestSong } from "./accessdefs.js";
+import { hits } from "./hits";
 const date = (t) => (t ? new Date(t).toLocaleString() : "—");
 function Table({ rows, cols }) {
   if (!rows?.length) return <p className="muted">データはありません</p>;
@@ -46,6 +48,7 @@ export function Admin({ me }) {
           ["reports", "通報"],
           ["scores", "採点の確認"],
           ["catalog", "楽曲と権利"],
+          ["plans", "プランとゲスト曲"],
           ["cup", "大会"],
           ["ops", "監視・監査・バックアップ"],
         ]}
@@ -55,6 +58,7 @@ export function Admin({ me }) {
       {tab === "reports" && <Reports />}
       {tab === "scores" && <Scores />}
       {tab === "catalog" && <Catalog />}
+      {tab === "plans" && <PlanSettings />}
       {tab === "cup" && <Cup />}
       {tab === "ops" && <Ops />}
     </>
@@ -223,6 +227,7 @@ function Catalog() {
           ["license", "許諾"],
           ["regions", "地域", (r) => r.regions.join(",")],
           ["valid", "期間", (r) => (toDate(r.valid_from) || "—") + "〜" + (toDate(r.valid_to) || "—")],
+          ["plan", "対象", (r) => TIER_NAME[r.plan]],
           ["status", "状態", (r) => <Badge kind={r.status === "active" ? "ok" : "off"}>{r.status}</Badge>],
           ["e", "", (r) => <button onClick={() => setEdit({ ...r, regionsText: r.regions.join(",") })}>編集</button>],
         ]}
@@ -252,6 +257,17 @@ function Catalog() {
               <option value="suspended">suspended（停止）</option>
             </select>
           </label>
+          <label>
+            歌えるプラン{" "}
+            <select value={edit.plan} onChange={(e) => setEdit({ ...edit, plan: e.target.value })}>
+              {["free", "plus", "pro", "family"].map((p) => (
+                <option key={p} value={p}>
+                  {TIER_NAME[p]}
+                  {p !== "free" && p !== "family" ? " 以上" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
           <fieldset>
             <legend>許諾する利用</legend>
             {d.uses.map((u) => (
@@ -265,7 +281,7 @@ function Catalog() {
             run={() =>
               api("/admin/catalog/" + edit.song_key, {
                 method: "PUT",
-                body: { rights_holder: edit.rights_holder, license: edit.license, regions: edit.regionsText.split(",").map((x) => x.trim().toUpperCase()).map((x) => (x === "*" ? "*" : x)), permissions: edit.permissions, status: edit.status, valid_from: edit.valid_from, valid_to: edit.valid_to },
+                body: { rights_holder: edit.rights_holder, license: edit.license, regions: edit.regionsText.split(",").map((x) => x.trim().toUpperCase()).map((x) => (x === "*" ? "*" : x)), permissions: edit.permissions, status: edit.status, plan: edit.plan, valid_from: edit.valid_from, valid_to: edit.valid_to },
               }).then(() => (setEdit(null), reload()))
             }
           >
@@ -335,5 +351,111 @@ function Ops() {
       <h4>監査ログ</h4>
       <Table rows={audit?.audit} cols={[["created", "日時"], ["actor_name", "実行者"], ["action", "操作"], ["target", "対象"], ["detail", "詳細"]]} />
     </section>
+  );
+}
+
+const LIMIT_NAME = { uploadsPerDay: "録音の保存/日", storageMB: "保存容量 MB", trainerPerDay: "AI相談/日", jobsPerDay: "サーバー処理/日", family: "人数" };
+function PlanSettings() {
+  const [d, err, reload] = useLoad(() => api("/admin/access"));
+  const [edit, setEdit] = useState({}); // プラン別の変更中の値
+  const [msg, setMsg] = useState("");
+  if (!d) return <Err e={err} />;
+  const ids = Object.keys(d.plans);
+  const val = (p) => edit[p] || d.plans[p];
+  const change = (p, x) => setEdit({ ...edit, [p]: { ...val(p), ...x } });
+  const all = [
+    ...songs.map((s) => ["s:" + s.id, s.title]),
+    ...hits.map((h) => ["h:" + h.term, h.title + " / " + h.artist]),
+  ];
+  return (
+    <section>
+      <h4>プランの価格・回数・機能</h4>
+      <p className="muted">保存するとすぐに反映されます。Stripe の請求額は Stripe 側の価格設定で決まるため、接続後に価格を変える場合は両方を合わせてください。</p>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th />
+              {ids.map((p) => (
+                <th key={p}>{d.plans[p].name}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>月額（円）</td>
+              {ids.map((p) => (
+                <td key={p}>
+                  <input type="number" min="0" aria-label={p + " 月額"} disabled={p === "free"} value={val(p).price} onChange={(e) => change(p, { price: +e.target.value })} />
+                </td>
+              ))}
+            </tr>
+            {Object.keys(LIMIT_NAME).map((k) => (
+              <tr key={k}>
+                <td>{LIMIT_NAME[k]}</td>
+                {ids.map((p) => (
+                  <td key={p}>
+                    <input type="number" min="0" aria-label={p + " " + LIMIT_NAME[k]} value={val(p).limits[k]} onChange={(e) => change(p, { limits: { ...val(p).limits, [k]: +e.target.value } })} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {d.features
+              .filter((f) => f.from !== "guest")
+              .map((f) => (
+                <tr key={f.key}>
+                  <td>{f.label}</td>
+                  {ids.map((p) => {
+                    const on = val(p).features.includes(f.key);
+                    return (
+                      <td key={p}>
+                        <input type="checkbox" aria-label={p + " " + f.label} checked={on} onChange={() => change(p, { features: on ? val(p).features.filter((x) => x !== f.key) : [...val(p).features, f.key] })} />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <Action
+        className="primary"
+        disabled={!Object.keys(edit).length}
+        run={async () => {
+          for (const [p, v] of Object.entries(edit)) await api("/admin/plans/" + p, { method: "PUT", body: { price: v.price, limits: v.limits, features: v.features } });
+          setEdit({});
+          setMsg("プランを保存しました");
+          reload();
+        }}
+      >
+        プランを保存
+      </Action>{" "}
+      {msg}
+      <h4>ゲストが歌える指定曲（枠ごとに最大{d.max}曲）</h4>
+      {["categories", "modes"].map((section) =>
+        Object.entries(d.guest[section]).map(([name, list]) => (
+          <GuestSlot key={section + name} {...{ section, name, list, max: d.max, reload }} options={all.filter(([k]) => validGuestSong(section, name, k))} />
+        )),
+      )}
+    </section>
+  );
+}
+function GuestSlot({ section, name, list, max, options, reload }) {
+  const [pick, setPick] = useState(Array.from({ length: max }, (_, i) => list[i] || ""));
+  return (
+    <div className="row wrap guest-slot">
+      <b>{section === "modes" ? "モード: " + name : name}</b>
+      {pick.map((v, i) => (
+        <select key={i} aria-label={name + " " + (i + 1)} value={v} onChange={(e) => setPick(pick.map((x, j) => (j === i ? e.target.value : x)))}>
+          <option value="">（なし）</option>
+          {options.map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+      ))}
+      <Action run={() => api("/admin/guest-songs", { method: "PUT", body: { section, name, songs: pick.filter(Boolean) } }).then(reload)}>保存</Action>
+    </div>
   );
 }

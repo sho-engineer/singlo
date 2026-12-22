@@ -2478,3 +2478,37 @@ progress { accent-color: var(--mint); height: 10px; }
   .countdown { font-size: 48px; }
 }
 .stack button:not(.primary) { background: var(--soft); }
+
+/* ログイン・プランの案内 */
+.lock { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; margin: 6px 0; padding: 9px 14px; border-radius: 14px; background: color-mix(in srgb, var(--lav) 16%, transparent); color: var(--ink); font-size: 0.92em; font-weight: 500; }
+.lock svg { color: var(--lav); flex: none; }
+.lock-tag { display: block; width: fit-content; margin-top: 4px; font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--lav) 24%, transparent); color: var(--ink); }
+.lock-panel { display: grid; justify-items: start; gap: 8px; }
+.lock-panel > svg { color: var(--lav); }
+.lock-panel h3, .lock-panel p { margin: 0; }
+.welcome { position: fixed; inset: 0; z-index: 60; overflow: auto; display: grid; place-items: center; padding: 20px; background: #0e1020; color: #f2f3ff; }
+.welcome-card { width: min(440px, 100%); display: grid; gap: 12px; }
+.welcome-card > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 24px; }
+.welcome-card strong { color: #45f0c2; letter-spacing: 0.18em; }
+.welcome-card h1 { margin: 0; font-size: clamp(22px, 6vw, 30px); line-height: 1.35; }
+.welcome-card .stack { margin: 4px 0; }
+.welcome-card .stack button { justify-content: center; min-height: 50px; border-radius: 999px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.welcome-card .stack button:not(.primary) { background: #232747; color: #f2f3ff; }
+.welcome-card small { color: #b9bddb; line-height: 1.7; }
+.welcome-card .link { color: inherit; padding: 0 2px; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .welcome-card { width: min(760px, 100%); grid-template-columns: 1fr 1.2fr; column-gap: 24px; }
+  .welcome-card > * { grid-column: 2; }
+  .welcome-card > img { grid-column: 1; grid-row: 1 / span 6; height: 100%; aspect-ratio: auto; }
+}
+.carry { display: flex; gap: 10px; align-items: flex-start; text-align: left; }
+.carry small { display: block; color: var(--muted); }
+.plan-features { padding-left: 18px; font-size: 0.92em; }
+.guest-slot { padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.guest-slot > b { min-width: 11em; }
+.guest-slot select { max-width: 200px; }
+.table-wrap input[type="number"] { width: 6.5em; }
+.welcome[role="dialog"] { max-width: none; width: 100%; max-height: none; border-radius: 0; margin: 0; box-shadow: none; animation: none; }
+.account .carry input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: var(--mint); }
+.lock b { white-space: nowrap; }
+[role="dialog"] .lock { justify-content: center; }

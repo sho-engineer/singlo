@@ -5,6 +5,7 @@ import { api } from "./api";
 import { songs } from "./music";
 import { Badge, Err, Action, useLoad } from "./ui";
 import { Avatar3D } from "./Avatar";
+import { useGate, Lock, needText } from "./Access";
 import { PitchGame, RhythmGame } from "./Games";
 const MAX = [40, 15, 15, 15, 10, 5];
 // ステージ: 指定曲を通しで歌い、指定項目の得点率が目標以上ならクリア（端末の採点記録で判定）
@@ -20,10 +21,12 @@ export function stageCleared(stage, history) {
   return history.some((h) => h.mic && !h.practice && !h.reference && h.sid === stage.song && h.values?.[stage.item] != null && h.values[stage.item] / MAX[stage.item] >= stage.goal);
 }
 export function Adventure({ t, config, me, play, history, goOnline, goGrow }) {
+  const gate = useGate();
+  const member = gate.member;
   const [on, setOn] = useState(localStorage.adventure === "1");
-  const [game, gErr, reloadGame] = useLoad(() => (config?.online && me ? api("/game") : null), [config?.online, me?.name]);
-  const [guild, , reloadGuild] = useLoad(() => (config?.online && me ? api("/guilds/mine") : null), [config?.online, me?.name]);
-  const [guilds, , reloadGuilds] = useLoad(() => (config?.online && me ? api("/guilds") : null), [config?.online, me?.name]);
+  const [game, gErr, reloadGame] = useLoad(() => (config?.online && member ? api("/game") : null), [config?.online, me?.name]);
+  const [guild, , reloadGuild] = useLoad(() => (config?.online && member ? api("/guilds/mine") : null), [config?.online, me?.name]);
+  const [guilds, , reloadGuilds] = useLoad(() => (config?.online && member ? api("/guilds") : null), [config?.online, me?.name]);
   const [gname, setGname] = useState("");
   const [pitchDone, setPitchDone] = useState(localStorage.advPitch === "1");
   if (!on)
@@ -56,7 +59,7 @@ export function Adventure({ t, config, me, play, history, goOnline, goGrow }) {
                 {done ? "✓ " : ""}
                 {label}
                 {i === firstOpen && i === 1 && <button onClick={goGrow}>音域診断へ</button>}
-                {i === firstOpen && i === 2 && <button onClick={() => play(songs[0], { mode: "精密採点" })}>きらきら星を歌う</button>}
+                {i === firstOpen && i === 2 && <button onClick={() => play(songs[0], { mode: "精密採点", gate: "アドベンチャー" })}>きらきら星を歌う</button>}
               </li>
             ))}
           </ol>
@@ -97,10 +100,8 @@ export function Adventure({ t, config, me, play, history, goOnline, goGrow }) {
               <p>
                 <Badge kind="off">{t("サーバー未接続")}</Badge> レベル・ミッション・ギルドはサーバーで動かしたときに記録されます。ステージとミニゲームはこの端末で遊べます。
               </p>
-            ) : !me ? (
-              <p>
-                レベル・ミッションを記録するには <button onClick={goOnline}>オンラインでアカウントを作る</button>
-              </p>
+            ) : !member ? (
+              <Lock need="login">レベル・ミッション・ギルドの保存</Lock>
             ) : (
               <Err e={gErr} />
             )}
@@ -118,7 +119,7 @@ export function Adventure({ t, config, me, play, history, goOnline, goGrow }) {
                 <small>
                   {songs[s.song]?.title} ・ 目標 {s.label}
                 </small>
-                {cleared[i] ? <Badge>クリア</Badge> : open ? <button onClick={() => play(songs[s.song], { mode: "精密採点" })}>挑戦</button> : <Badge kind="off">前のステージをクリア</Badge>}
+                {cleared[i] ? <Badge>クリア</Badge> : gate.songNeed(songs[s.song], "アドベンチャー") ? <Badge kind="off">{needText(gate.songNeed(songs[s.song], "アドベンチャー"))}</Badge> : open ? <button onClick={() => play(songs[s.song], { mode: "精密採点", gate: "アドベンチャー" })}>挑戦</button> : <Badge kind="off">前のステージをクリア</Badge>}
               </div>
             );
           })}

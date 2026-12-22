@@ -19,7 +19,9 @@ import { encodeWav } from "./audio/dsp.js";
 import { loadMySongs, saveMySong, removeMySong, queue, useJobs, decodeFile, inWorker } from "./mysongs";
 import { PitchGame, RhythmGame, noteName } from "./Games";
 
-export function Grow({ t, history, play, practice, choose }) {
+import { Gate, Lock, useGate, startFeature } from "./Access";
+
+export function Grow({ t, online, history, play, practice, choose }) {
   const [tab, setTab] = useState("menu");
   const [mine, setMine] = useState([]);
   const reloadMine = () => loadMySongs().then(setMine);
@@ -50,20 +52,48 @@ export function Grow({ t, history, play, practice, choose }) {
           ["jobs", t("ジョブ") + (running ? ` (${running})` : "")],
         ]}
       />
-      {tab === "menu" && <Menu history={history} play={play} practice={practice} choose={choose} go={setTab} />}
+      {tab === "menu" && (
+        <Gate feature="trainer" text="あなたの採点記録から、今日の練習メニューを作ります。">
+          <Menu history={history} play={play} practice={practice} choose={choose} go={setTab} />
+        </Gate>
+      )}
       {tab === "range" && <RangeCheck choose={choose} />}
-      {tab === "growth" && <Report history={history} />}
+      {tab === "growth" && (
+        <Gate feature="growth">
+          <Report history={history} />
+        </Gate>
+      )}
       {tab === "games" && (
         <>
           <PitchGame />
           <RhythmGame />
         </>
       )}
-      {tab === "studio" && <Studio history={history} />}
-      {tab === "harmony" && <Harmony play={play} mine={mine} />}
-      {tab === "pron" && <Pronounce />}
-      {tab === "import" && <Import mine={mine} reload={reloadMine} play={play} />}
-      {tab === "analyze" && <Analyze reload={reloadMine} />}
+      {tab === "studio" && (
+        <Gate feature="edit" text="録音の区間編集・音量・エコー・リバーブ・音程補正。">
+          <Studio history={history} online={online} />
+        </Gate>
+      )}
+      {tab === "harmony" && (
+        <Gate feature="harmony" text="主旋律を聴きながら、上や下のパートを練習できます。">
+          <Harmony play={play} mine={mine} online={online} />
+        </Gate>
+      )}
+      {tab === "pron" && (
+        <Gate feature="pronounce" text="歌詞を読み上げて、聞き取りやすさを確かめます。">
+          <Pronounce online={online} />
+        </Gate>
+      )}
+      {tab === "import" && (
+        <Gate feature="import">
+          <Import mine={mine} reload={reloadMine} play={play} />
+        </Gate>
+      )}
+      {tab === "analyze" && (
+        <Gate feature="import">
+          <Analyze reload={reloadMine} online={online} />
+        </Gate>
+      )}
       {tab === "latency" && <Latency />}
       {tab === "jobs" && <Jobs jobs={jobs} />}
     </>
@@ -71,6 +101,7 @@ export function Grow({ t, history, play, practice, choose }) {
 }
 
 function Menu({ history, play, practice, choose, go }) {
+  const proNeed = useGate().need("trainerPro");
   const range = JSON.parse(localStorage.vocalRange || "null");
   const menu = practiceMenu({ history, range, songs });
   const last = history.find((h) => h.mic && typeof h.sid === "number");
@@ -98,7 +129,8 @@ function Menu({ history, play, practice, choose, go }) {
           </li>
         ))}
       </ol>
-      {weak.length > 0 && (
+      <Lock need={proNeed}>記録全体からの苦手フレーズ分析</Lock>
+      {!proNeed && weak.length > 0 && (
         <>
           <h3>苦手フレーズ（{songs[last.sid].title}）</h3>
           {weak.map((w) => (
@@ -419,7 +451,21 @@ function Import({ mine, reload, play }) {
 }
 
 // ファイル分析: テンポ・キー・旋律・音域（ステレオなら簡易分離した歌声から）。結果からマイソングを作れる
-function Analyze({ reload }) {
+function Analyze({ reload, online }) {
+  const sepNeed = useGate().need("separate");
+  const [parts, setParts] = useState(null);
+  // 音声分離: 歌声と伴奏を別々の WAV にする（ステレオ音源だけ）
+  async function split() {
+    setErr("");
+    setParts(null);
+    await startFeature("separate", online);
+    const d = await decodeFile(file);
+    if (d.channels.length < 2) throw Error("モノラルの音源は分離できません（測定不能）");
+    const url = (ch) => URL.createObjectURL(new Blob([encodeWav(ch, d.sampleRate)], { type: "audio/wav" }));
+    const job = queue.add("分離: " + file.name, inWorker("separate", { channels: d.channels, sampleRate: d.sampleRate }), (r) => setParts({ vocal: url(r.vocal), accompaniment: url(r.accompaniment) }));
+    const done = await queue.wait(job.id);
+    if (done.status !== "done") setErr((done.error || "キャンセルしました") + "（ジョブタブから再試行できます）");
+  }
   const [file, setFile] = useState(null);
   const [res, setRes] = useState(null);
   const [err, setErr] = useState("");
@@ -428,7 +474,7 @@ function Analyze({ reload }) {
     setRes(null);
     const d = await decodeFile(file);
     const name = file.name;
-    const job = queue.add("分析: " + name, inWorker("analyze", { channels: d.channels, sampleRate: d.sampleRate }), (result) => (setErr(""), setRes({ ...result, name })));
+    const job = queue.add("分析: " + name, inWorker("analyze", { channels: sepNeed ? d.channels.slice(0, 1) : d.channels, sampleRate: d.sampleRate }), (result) => (setErr(""), setRes({ ...result, name })));
     const done = await queue.wait(job.id);
     if (done.status !== "done") setErr((done.error || "キャンセルしました") + "（ジョブタブから再試行できます）");
   }
@@ -438,7 +484,23 @@ function Analyze({ reload }) {
       <input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files[0])} />
       <Action disabled={!file} run={start}>
         分析する
-      </Action>
+      </Action>{" "}
+      {sepNeed ? (
+        <Lock need={sepNeed}>歌声と伴奏に分ける</Lock>
+      ) : (
+        <Action disabled={!file} run={split}>
+          歌声と伴奏に分ける
+        </Action>
+      )}
+      {parts &&
+        [["vocal", "歌声"], ["accompaniment", "伴奏"]].map(([k, label]) => (
+          <div className="row wrap" key={k}>
+            {label} <audio controls src={parts[k]} />
+            <a href={parts[k]} download={k + ".wav"}>
+              保存
+            </a>
+          </div>
+        ))}
       <Err e={err} />
       {res && (
         <div className="card">
@@ -466,7 +528,8 @@ function Analyze({ reload }) {
 }
 
 // スタジオ: 録音を選び、区間・音程補正・音量・エコー・リバーブを加えて「加工後」として別に保存（原音は残す）
-function Studio({ history }) {
+function Studio({ history, online }) {
+  const fixNeed = useGate().need("correct");
   const takes = history.filter((h) => h.record);
   const [take, setTake] = useState("");
   const [src, setSrc] = useState(null);
@@ -491,6 +554,8 @@ function Studio({ history }) {
   const h = takes.find((x) => x.id === +take);
   const song = h && songOf(h.sid);
   async function render() {
+    await startFeature("edit", online);
+    if (opt.correct > 0) await startFeature("correct", online);
     const scale = song?.key ? scaleOf(song.key) : scaleOf({ tonic: (((song?.base ?? 60) % 12) + (h?.key || 0) + 12) % 12, mode: "major" });
     const sr = src.sampleRate;
     const job = queue.add(
@@ -546,7 +611,7 @@ function Studio({ history }) {
           {slider("echoFb", "エコーの繰り返し", 0, 0.8, 0.05, (v) => Math.round(v * 100) + "%")}
           {slider("revMix", "リバーブ", 0, 1, 0.05, (v) => Math.round(v * 100) + "%")}
           {slider("revSec", "響きの長さ", 0.3, 4, 0.1, (v) => v.toFixed(1) + "秒")}
-          {slider("correct", "音程補正（キーの音階へ）", 0, 1, 0.1, (v) => Math.round(v * 100) + "%")}
+          {fixNeed ? <Lock need={fixNeed}>音程補正</Lock> : slider("correct", "音程補正（キーの音階へ）", 0, 1, 0.1, (v) => Math.round(v * 100) + "%")}
           <Action className="primary" disabled={opt.end <= opt.start} run={render}>
             書き出す（ジョブ）
           </Action>
@@ -590,7 +655,8 @@ function ProcessedTake({ p }) {
   );
 }
 
-function Harmony({ play, mine }) {
+function Harmony({ play, mine, online }) {
+  const [err, setErr] = useState("");
   const [sid, setSid] = useState("0");
   const [iv, setIv] = useState("3up");
   const base = songOf(isNaN(+sid) ? sid : +sid);
@@ -614,7 +680,13 @@ function Harmony({ play, mine }) {
       </select>
       <button
         className="primary"
-        onClick={() => {
+        onClick={async () => {
+          setErr("");
+          try {
+            await startFeature("harmony", online);
+          } catch (e) {
+            return setErr(e.message);
+          }
           const h = harmonySong(base, iv);
           extra.set(h.id, h);
           play(h, { mode: "精密採点" });
@@ -622,12 +694,13 @@ function Harmony({ play, mine }) {
       >
         ハモリを歌う
       </button>
+      <Err e={err} />
     </section>
   );
 }
 
 // 発音練習: 歌詞の1行を声に出し、ブラウザの音声認識の結果と突き合わせる
-function Pronounce() {
+function Pronounce({ online }) {
   const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
   const [consent, setConsent] = useState(localStorage.speechConsent === "1");
   const [sid, setSid] = useState(0);
@@ -636,7 +709,12 @@ function Pronounce() {
   const song = songs[sid];
   const lang = /[ぁ-んァ-ン一-龥]/.test(song.lines[0]) ? "ja-JP" : "en-US";
   if (!SR) return <p>このブラウザは音声認識に対応していないため、発音練習を使えません（Chrome・Edge・Safari で利用できます）。</p>;
-  function listen() {
+  async function listen() {
+    try {
+      await startFeature("pronounce", online);
+    } catch (e) {
+      return setState({ busy: false, result: null, error: e.message });
+    }
     const rec = new SR();
     rec.lang = lang;
     rec.interimResults = false;

@@ -16,6 +16,7 @@ import { voiceLane } from "./pitch";
 import { detect, NAMES } from "./technique";
 import { Reveal } from "./Reveal";
 import { yin, hz } from "./sound";
+import { Lock } from "./Access";
 import { videoId, summarize, deviation } from "./youtube";
 import {
   freeScore,
@@ -403,7 +404,8 @@ function Voice({ id, title, frame, onSing }) {
     </section>
   );
 }
-export function Youtube({ initial, term = "", internal = false }) {
+// need: ゲストが指定曲以外を開こうとしているときの理由（"login"）
+export function Youtube({ initial, term = "", internal = false, need = null }) {
   const [input, I] = useState(internal && term ? term : initial),
     [id, V] = useState(() => {
       const links = savedVideos();
@@ -441,6 +443,7 @@ export function Youtube({ initial, term = "", internal = false }) {
   }, []);
   async function submit(e) {
     e.preventDefault();
+    if (need) return;
     if (code) {
       V(code);
       M("");
@@ -475,6 +478,8 @@ export function Youtube({ initial, term = "", internal = false }) {
   }
   return (
     <div className="yt">
+      {need && <Lock need={need}>リンクや検索から好きな動画で歌う</Lock>}
+      {need && <p className="muted">登録なしで歌える指定曲は「有名曲を探す」の、印のない曲です。</p>}
       {term && (
         <div className="selection">
           <b>{term}</b>
@@ -501,7 +506,7 @@ export function Youtube({ initial, term = "", internal = false }) {
             id="yt-query"
             type="search"
             maxLength={1024}
-            disabled={busy}
+            disabled={busy || !!need}
             value={input}
             placeholder={
               term ? "共有リンクをここに貼り付け" : "曲名または動画URL"
@@ -512,7 +517,7 @@ export function Youtube({ initial, term = "", internal = false }) {
               R([]);
             }}
           />
-          <button className="primary" disabled={!query || invalid || busy}>
+          <button className="primary" disabled={!query || invalid || busy || !!need}>
             {code ? <Video /> : <Search />}
             {code
               ? "動画を開く"
@@ -543,7 +548,7 @@ export function Youtube({ initial, term = "", internal = false }) {
           </p>
         )}
       </form>
-      {!id && Object.keys(links).length > 0 && (
+      {!need && !id && Object.keys(links).length > 0 && (
         <section>
           <h3>保存した動画リンク</h3>
           {Object.entries(links).map(([key, value]) => (
@@ -578,7 +583,7 @@ export function Youtube({ initial, term = "", internal = false }) {
           </div>
         </button>
       ))}
-      {id && (
+      {id && !need && (
         <div key={id} className={"yt-stage" + (singing ? " singing" : "")}>
           <div>
             <iframe
