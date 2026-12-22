@@ -8,8 +8,6 @@ import {
   ChevronRight,
   Video,
   ChevronDown,
-  Eye,
-  EyeOff,
 } from "lucide-react";
 import { microphone, ComboBurst } from "./Player";
 import { voiceLane, voiceRange, pitchBoard } from "./pitch";
@@ -621,7 +619,9 @@ export function Youtube({ initial, term = "", internal = false, need = null }) {
           </small>
         )}
         <small>
-          動画の読み込み時にYouTubeへ接続します。利用が認められた動画を選んでください。
+          動画の読み込み時にYouTubeへ接続します。利用が認められた動画を選んでください。YouTubeの利用には
+          <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube利用規約</a>と
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleプライバシーポリシー</a>が適用されます。
         </small>
         {msg && (
           <p>
@@ -728,11 +728,10 @@ export function Youtube({ initial, term = "", internal = false, need = null }) {
   );
 }
 
-// YouTube の歌唱画面: 動画を背景に流し、歌った音をバーにして横に流す（お手本のメロディはない）
+// YouTube の歌唱画面: 動画は隠さずそのまま見せ（.yt-slot の位置に重なる）、下か横に音程のバーを流す
 function SingStage({ run, title, withTab, onEnd, onOffset }) {
   const canvas = useRef(),
-    [ui, setUi] = useState({}),
-    [video, setVideo] = useState(false);
+    [ui, setUi] = useState({});
   useEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf,
@@ -795,7 +794,7 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
     return () => cancelAnimationFrame(raf);
   }, [run]);
   return (
-    <div className={"stage karaoke yt-sing" + (video ? " show-video" : "")}>
+    <div className="stage karaoke yt-sing">
       <header className="k-head">
         <button
           className="k-icon"
@@ -812,6 +811,7 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
           <Mic />
         </div>
       </header>
+      <div className="yt-slot" />
       <div className="lane">
         <div className="k-status">
           <span className="judge">{ui.judge}</span>
@@ -840,10 +840,6 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
         </div>
       )}
       <div className="k-bottom yt-sing-bottom">
-        <button className="soft" onClick={() => setVideo(!video)}>
-          {video ? <EyeOff size={18} /> : <Eye size={18} />}
-          {video ? "バーを前に出す" : "動画をはっきり見る"}
-        </button>
         <button className="primary" onClick={onEnd}>
           <Square size={18} />
           歌い終わった

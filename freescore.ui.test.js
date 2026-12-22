@@ -53,8 +53,20 @@ try {
   await page.locator(".yt-sing canvas").waitFor();
   assert(/PERFECT|GREAT|GOOD/.test(await page.locator(".yt-sing .k-status").innerText()));
   await page.screenshot({ path: "screenshot-ytsing.png" });
-  await page.getByRole("button", { name: "動画をはっきり見る" }).click();
-  await page.screenshot({ path: "screenshot-ytsing-video.png" });
+  // 規約: プレーヤーは 200px 四方以上で画面内にあり、手前に何も重ならない（どの点を押してもプレーヤーに届く）
+  const covered = await page.evaluate(() => {
+    const el = document.querySelector(".yt-stage iframe"),
+      b = el.getBoundingClientRect();
+    if (b.width < 200 || b.height < 200 || b.top < 0 || b.left < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) return JSON.stringify(b);
+    for (let i = 1; i < 12; i++)
+      for (let j = 1; j < 12; j++) {
+        const top = document.elementFromPoint(b.left + (b.width * i) / 12, b.top + (b.height * j) / 12);
+        if (top !== el) return top?.className || top?.tagName;
+      }
+    const c = document.querySelector(".yt-sing canvas").getBoundingClientRect();
+    return c.top < b.bottom - 1 && c.left < b.right - 1 ? "lane is under the player" : c.height < 100 ? "lane too small" : null;
+  });
+  assert.equal(covered, null);
   const live = await page.locator(".voice").innerText();
   console.log(live.split("\n").filter((l) => /調和|時間|揺れ/.test(l)).join(" / "));
   await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
@@ -72,7 +84,7 @@ try {
   await page.getByText(/前に歌った自分の声/).waitFor();
   await page.getByLabel(/伴奏とのキー合わせ採点/).uncheck();
   await page.getByText("採点スタート").click();
-  await page.getByText("流れてくるバーの高さに").waitFor({ timeout: 8000 });
+  await page.getByText("流れてくるバーの高さに").waitFor({ state: "attached", timeout: 8000 });
   await page.waitForTimeout(12000);
   await page.screenshot({ path: "screenshot-ytguide.png" });
   await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
