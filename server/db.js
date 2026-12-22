@@ -76,6 +76,16 @@ export const migrations = [
      CREATE TABLE guild_members(guild TEXT NOT NULL, user INTEGER NOT NULL PRIMARY KEY, role TEXT NOT NULL, joined INTEGER NOT NULL);
      CREATE TABLE raid_hits(guild TEXT NOT NULL, week TEXT NOT NULL, user INTEGER NOT NULL, score_id TEXT NOT NULL PRIMARY KEY, dmg INTEGER NOT NULL, created INTEGER NOT NULL);`,
   ],
+  [
+    9,
+    "access: song plans, guest claims, family profiles and battles",
+    `ALTER TABLE catalog ADD COLUMN plan TEXT NOT NULL DEFAULT 'free';
+     ALTER TABLE scores ADD COLUMN profile TEXT;
+     CREATE TABLE guest_claims(token TEXT PRIMARY KEY, guest INTEGER NOT NULL, expires INTEGER NOT NULL);
+     CREATE TABLE profiles(id TEXT PRIMARY KEY, owner INTEGER NOT NULL, name TEXT NOT NULL, avatar TEXT, created INTEGER NOT NULL);
+     CREATE INDEX profiles_owner ON profiles(owner);
+     CREATE TABLE family_battles(id TEXT PRIMARY KEY, owner INTEGER NOT NULL, song_key TEXT NOT NULL, algo TEXT NOT NULL, created INTEGER NOT NULL, ends INTEGER NOT NULL);`,
+  ],
 ];
 
 export function migrate(db) {

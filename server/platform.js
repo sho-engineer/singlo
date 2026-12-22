@@ -3,6 +3,8 @@ import express from "express";
 import { migrate } from "./db.js";
 import { core, HttpError } from "./core.js";
 import { commerce as makeCommerce } from "./commerce.js";
+import { access as makeAccess } from "./access.js";
+import { family as makeFamily } from "./family.js";
 import { game as makeGame } from "./game.js";
 import { scores as makeScores } from "./scores.js";
 import { social as makeSocial } from "./social.js";
@@ -23,12 +25,15 @@ export function platform(app, db) {
   for (const name of (process.env.ADMIN_USERS || "").split(",").map((s) => s.trim()).filter(Boolean))
     db.prepare("UPDATE users SET role = 'admin' WHERE name = ?").run(name);
   const commerce = makeCommerce(c);
+  const access = (c.access = makeAccess(c, commerce));
   const game = makeGame(c);
   const scores = makeScores(c, commerce, game);
   let social;
   const jobs = makeJobs(c, { social: () => social, commerce: () => commerce });
-  social = makeSocial(c, { commerce });
+  social = makeSocial(c, { commerce, award: game.award });
+  social.sweepGuests();
   const media = makeMedia(c, { commerce, game });
+  const family = makeFamily(c, { commerce, scores });
   const admin = makeAdmin(c, { commerce, scores, jobs });
 
   const r = express.Router();
@@ -72,6 +77,8 @@ export function platform(app, db) {
   media.routes(r, wrap, raw);
   jobs.routes(r, wrap);
   commerce.routes(r, wrap);
+  access.routes(r, wrap);
+  family.routes(r, wrap);
   admin.routes(r, wrap);
   r.use((req, res) => res.status(404).json({ error: "not found" }));
   const logError = db.prepare("INSERT INTO errors(route, message, created) VALUES(?, ?, ?)");
@@ -82,7 +89,7 @@ export function platform(app, db) {
       logError.run(req.method + " " + req.path, String(e.stack || e.message).slice(0, 2000), Date.now());
       console.error("api", req.method, req.path, e.message);
     }
-    res.status(status).json({ error: !known && status >= 500 ? "サーバーで問題が起きました" : e.message });
+    res.status(status).json({ error: !known && status >= 500 ? "サーバーで問題が起きました" : e.message, ...(e.need && { need: e.need }) });
   });
   app.use("/api/v1", r);
 
@@ -95,5 +102,5 @@ export function platform(app, db) {
       res.status(503).json({ ok: false });
     }
   });
-  return { c, commerce, game, scores, social, media, jobs, admin };
+  return { c, commerce, access, family, game, scores, social, media, jobs, admin };
 }

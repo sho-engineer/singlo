@@ -14,13 +14,23 @@ export function scores(c, commerce, game) {
     const prev = db.prepare("SELECT * FROM scores WHERE id = ?").get(b.id);
     if (prev) {
       if (prev.user !== u.id) fail(409);
-      return { score: shape(prev), duplicate: true }; // 通信の再送は同じ結果を返す
+      return { score: shape(prev, u), duplicate: true }; // 通信の再送は同じ結果を返す
     }
     const info = songInfo(b.song_key);
     if (!info) fail(400, "カタログにない曲は記録できません");
     if (!commerce.playable(b.song_key, u.country || "JP", "score")) fail(403, "この地域では採点できない曲です");
+    const locked = !u.guest && c.access.songMissing(u, b.song_key);
+    if (locked) fail(402, "この曲は今のプランの対象外です");
     if (!ALGOS[b.algo]) fail(400, "採点の版が不明です");
-    const mode = ["normal", "practice", "battle", "tournament", "duet"].includes(b.mode) ? b.mode : "normal";
+    const guest = !!u.guest;
+    const mode = guest ? "trial" : ["normal", "practice", "battle", "tournament", "duet", "family"].includes(b.mode) ? b.mode : "normal";
+    // 家族プロフィール: 自分のアカウントのプロフィールだけ
+    let profile = null;
+    if (b.profile) {
+      if (c.access.missing(u, "profiles")) fail(402, "複数プロフィールは Family プランで使えます");
+      profile = db.prepare("SELECT id FROM profiles WHERE id = ? AND owner = ?").get(String(b.profile), u.id)?.id;
+      if (!profile) fail(404, "プロフィールが見つかりません");
+    }
     const s = {
       items: b.items,
       bonus: b.bonus || 0,
@@ -41,6 +51,8 @@ export function scores(c, commerce, game) {
     // 走行トークン: 同じ人・同じ曲・未使用で、実際に歌えるだけの時間が経っていること
     const run = db.prepare("SELECT * FROM runs WHERE token = ?").get(String(b.run || ""));
     if (!run || run.user !== u.id || run.song_key !== b.song_key || run.algo !== b.algo) {
+      // ゲストは指定曲の走行トークンが必須（対象外の曲の記録を作らせない）
+      if (guest) fail(403, "歌い始めの確認ができないため記録できません");
       flagged = 1;
       reason ||= "no valid run token";
     } else {
@@ -55,10 +67,10 @@ export function scores(c, commerce, game) {
     }
     // 同じ人の短時間の連続記録は抑える
     c.limit("score:" + u.id, 6, 60);
-    const vis = VIS.includes(b.visibility) ? b.visibility : "public";
+    const vis = guest ? "private" : VIS.includes(b.visibility) ? b.visibility : "public";
     const t = now();
     db.prepare(
-      "INSERT INTO scores VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)",
+      "INSERT INTO scores(id, user, song_key, algo, total, items, duration, voiced, key_shift, speed, mode, visibility, flagged, flag_reason, hidden, country, created, week, month, profile) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)",
     ).run(
       b.id,
       u.id,
@@ -78,15 +90,19 @@ export function scores(c, commerce, game) {
       t,
       week(t),
       month(t),
+      profile,
     );
     if (flagged) c.audit(u.id, "score.flagged", b.id, { reason });
     const row = db.prepare("SELECT * FROM scores WHERE id = ?").get(b.id);
-    const progress = game.award(u, { ...row, items: s.items });
-    return { score: shape(row), progress };
+    // ゲストの成長は保存しない（登録後に本人が引き継いだときに計算する）
+    const progress = guest ? null : game.award(u, { ...row, items: s.items });
+    return { score: shape(row, u), progress, temporary: guest };
   }
 
-  function shape(r) {
+  // viewer を渡すと、そのプランで見られる範囲だけにする（6項目の内訳は詳細採点）
+  function shape(r, viewer) {
     const extra = JSON.parse(r.items);
+    if (viewer && c.access.missing(viewer, "detail")) extra.items = null;
     return {
       id: r.id,
       song_key: r.song_key,
@@ -100,6 +116,7 @@ export function scores(c, commerce, game) {
       speed: r.speed,
       mode: r.mode,
       visibility: r.visibility,
+      profile: r.profile,
       flagged: !!r.flagged,
       flag_reason: r.flag_reason,
       created: r.created,
@@ -108,7 +125,7 @@ export function scores(c, commerce, game) {
 
   // ランキング: 公開・検算済み・非表示でない・停止されていない利用者の「自己ベスト」を並べる
   function ranking({ song, algo = CURRENT, period = "all", country, scope = "world" }, viewer) {
-    const where = ["s.visibility = 'public'", "s.flagged = 0", "s.hidden = 0", "u.banned = 0", "s.algo = ?"];
+    const where = ["s.visibility = 'public'", "s.flagged = 0", "s.hidden = 0", "u.banned = 0", "u.guest = 0", "s.algo = ?"];
     const args = [algo];
     if (song) {
       where.push("s.song_key = ?");
@@ -158,6 +175,7 @@ export function scores(c, commerce, game) {
         const u = c.need(req);
         const key = req.body?.song_key;
         if (!songInfo(key)) fail(400);
+        c.access.song(req, key, req.body?.mode == null ? undefined : String(req.body.mode));
         if (!commerce.playable(key, u.country || "JP", "score")) fail(403, "この地域では採点できない曲です");
         const algo = ALGOS[req.body?.algo] ? req.body.algo : CURRENT;
         c.limit("run:" + u.id, 20, 60);
@@ -171,19 +189,19 @@ export function scores(c, commerce, game) {
     r.get(
       "/scores/mine",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "history");
         return {
           scores: db
             .prepare("SELECT * FROM scores WHERE user = ? ORDER BY created DESC LIMIT 500")
             .all(u.id)
-            .map(shape),
+            .map((x) => shape(x, u)),
         };
       }),
     );
     r.put(
       "/scores/:id",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "ranking");
         if (!VIS.includes(req.body?.visibility)) fail(400);
         const ch = db
           .prepare("UPDATE scores SET visibility = ? WHERE id = ? AND user = ?")
@@ -225,7 +243,7 @@ export function scores(c, commerce, game) {
     r.post(
       "/battles",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "battle");
         const s = db.prepare("SELECT * FROM scores WHERE id = ? AND user = ?").get(String(req.body?.score_id), u.id);
         if (!s) fail(404, "自分の採点を選んでください");
         if (s.flagged) fail(400, "確認中の採点では挑戦状を出せません");
@@ -255,7 +273,7 @@ export function scores(c, commerce, game) {
     r.get(
       "/battles",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "battleJoin");
         const rows = db
           .prepare(
             "SELECT id FROM battles WHERE creator = ? OR opponent = ? OR (opponent IS NULL AND status = 'open' AND expires > ?) ORDER BY created DESC LIMIT 50",
@@ -268,7 +286,7 @@ export function scores(c, commerce, game) {
     r.post(
       "/battles/:id/answer",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "battleJoin");
         const b = db.prepare("SELECT * FROM battles WHERE id = ?").get(req.params.id);
         if (!b || b.status !== "open" || b.expires < now()) fail(404, "受け付けが終わった対戦です");
         if (b.creator === u.id) fail(400, "自分の挑戦状には答えられません");

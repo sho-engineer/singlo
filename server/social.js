@@ -1,11 +1,11 @@
 // アカウント拡張・交流: ゲスト利用、プロフィール、フレンド、ブロック、プレイリスト、通報、同意、データの書き出しと削除
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
-import { id, fail, now, VIS, COUNTRIES, passwordHash, publicUser } from "./core.js";
+import { id, fail, now, VIS, COUNTRIES, publicUser } from "./core.js";
+import { digest } from "../authcore.js";
 import { levelOf } from "./game.js";
 
 export const LEGAL = { terms: "2026-12-21", privacy: "2026-12-21" };
-const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
 const AVATAR = {
   body: ["round", "tall", "chibi"],
   skin: ["#f6d7c3", "#e8b896", "#c68a62", "#8d5a3b"],
@@ -67,6 +67,9 @@ export function social(c, deps) {
       "DELETE FROM xp_log WHERE user = ?",
       "DELETE FROM guild_members WHERE user = ?",
       "DELETE FROM raid_hits WHERE user = ?",
+      "DELETE FROM guest_claims WHERE guest = ?",
+      "DELETE FROM profiles WHERE owner = ?",
+      "DELETE FROM family_battles WHERE owner = ?",
       "UPDATE users SET family_owner = NULL WHERE family_owner = ?",
       "DELETE FROM users WHERE id = ?",
     ];
@@ -81,6 +84,13 @@ export function social(c, deps) {
       db.exec("ROLLBACK");
       throw e;
     }
+  }
+
+  // 引き継がれなかったゲストは7日で消す
+  function sweepGuests(t = now()) {
+    const old = db.prepare("SELECT id FROM users WHERE guest = 1 AND created < ?").all(t - 7 * 864e5);
+    old.forEach((x) => deleteUser(x.id));
+    return old.length;
   }
 
   // 書き出し: この人について保存しているものをすべて JSON で返す
@@ -105,6 +115,8 @@ export function social(c, deps) {
       missions: all("SELECT * FROM missions WHERE user = ?", uid),
       achievements: all("SELECT * FROM achievements WHERE user = ?", uid),
       guild: all("SELECT * FROM guild_members WHERE user = ?", uid),
+      profiles: all("SELECT * FROM profiles WHERE owner = ?", uid),
+      familyBattles: all("SELECT * FROM family_battles WHERE owner = ?", uid),
     };
   }
 
@@ -128,43 +140,68 @@ export function social(c, deps) {
   }
 
   function routes(r, wrap) {
-    // ゲスト: 名前もパスワードもなしで始め、あとで登録に切り替えられる（データは引き継ぐ）
+    // ゲスト（登録せずに試す）: 名前もパスワードもなしで指定曲を歌える。採点は一時的に預かり、7日で消す
     r.post(
       "/guest",
       wrap((req, res) => {
-        c.limit("guest:" + req.ip, 10, 3600);
+        c.limit("guest:" + req.ip, 30, 3600);
+        if (c.access.member(c.user(req))) fail(400, "すでにログインしています");
+        sweepGuests();
         let name;
         do name = "guest-" + randomBytes(4).toString("hex");
         while (c.byName(name));
         const salt = randomBytes(16);
         const { lastInsertRowid } = db
-          .prepare("INSERT INTO users(name, salt, hash, created, guest) VALUES(?, ?, ?, ?, 1)")
+          .prepare("INSERT INTO users(name, salt, hash, created, guest, visibility) VALUES(?, ?, ?, ?, 1, 'private')")
           .run(name, salt, randomBytes(64), now());
         c.session(req, res, Number(lastInsertRowid));
         c.audit(Number(lastInsertRowid), "user.guest");
         return { user: { name, guest: true } };
       }),
     );
+    // 登録・ログインの直前に受け取る引き継ぎ用の合言葉（1回だけ・1日有効）。採点結果の数も返す
     r.post(
-      "/guest/upgrade",
+      "/guest/ticket",
       wrap((req) => {
         const u = c.need(req);
-        if (!u.guest) fail(400, "すでに登録済みです");
-        const { name, password } = req.body || {};
-        if (typeof name !== "string" || !NAME.test(name)) fail(400, "ユーザー名は3〜20文字（文字・数字・_ . -）");
-        if (typeof password !== "string" || password.length < 8 || password.length > 128) fail(400, "パスワードは8〜128文字");
-        if (c.byName(name)) fail(409, "このユーザー名は使われています");
-        const salt = randomBytes(16);
-        db.prepare("UPDATE users SET name = ?, salt = ?, hash = ?, guest = 0 WHERE id = ?").run(name, salt, passwordHash(password, salt), u.id);
-        c.audit(u.id, "user.upgrade");
-        return { user: { name, guest: false } };
+        if (!u.guest) fail(400, "ゲストではありません");
+        const token = id(24);
+        db.prepare("DELETE FROM guest_claims WHERE guest = ? OR expires < ?").run(u.id, now());
+        db.prepare("INSERT INTO guest_claims VALUES(?, ?, ?)").run(digest(token), u.id, now() + 864e5);
+        return { ticket: token, scores: db.prepare("SELECT count(*) n FROM scores WHERE user = ?").get(u.id).n };
+      }),
+    );
+    // ログイン後: 本人が同意したときだけ採点結果を移す。同意しなければ消す。どちらでもゲストの記録は残さない
+    r.post(
+      "/guest/claim",
+      wrap((req) => {
+        const u = c.access.login(req);
+        if (typeof req.body?.consent !== "boolean") fail(400, "引き継ぐかどうかを選んでください");
+        const key = digest(String(req.body.ticket || ""));
+        const row = db.prepare("SELECT * FROM guest_claims WHERE token = ? AND expires > ?").get(key, now());
+        if (!row) fail(404, "引き継ぎの期限が切れたか、すでに使われています");
+        db.prepare("DELETE FROM guest_claims WHERE token = ?").run(key);
+        const g = db.prepare("SELECT * FROM users WHERE id = ? AND guest = 1").get(row.guest);
+        let moved = 0;
+        if (g && req.body.consent) {
+          const list = db.prepare("SELECT * FROM scores WHERE user = ? ORDER BY created").all(g.id);
+          for (const s of list) {
+            // ランキングには出さない（非公開で移す。公開は本人が選ぶ）
+            db.prepare("UPDATE scores SET user = ?, visibility = 'private', country = ? WHERE id = ?").run(u.id, u.country || null, s.id);
+            deps.award?.(u, { ...s, items: JSON.parse(s.items).items });
+            moved++;
+          }
+        }
+        if (g) deleteUser(g.id);
+        c.audit(u.id, "guest.claim", null, { consent: req.body.consent, moved });
+        return { moved };
       }),
     );
     r.get("/me", wrap((req) => ({ me: c.user(req) ? me(c.user(req)) : null })));
     r.put(
       "/me/profile",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "friends");
         const b = req.body || {};
         const display = b.display == null ? u.display : String(b.display).trim().slice(0, 24) || null;
         const country = b.country == null ? u.country : COUNTRIES.includes(b.country) ? b.country : null;
@@ -216,11 +253,11 @@ export function social(c, deps) {
       }),
     );
     // フレンド
-    r.get("/friends", wrap((req) => ({ ...friendsOf(c.need(req)), code: ensureCode(c.need(req)) })));
+    r.get("/friends", wrap((req) => ({ ...friendsOf(c.access.need(req, "friends")), code: ensureCode(c.access.need(req, "friends")) })));
     r.post(
       "/friends/request",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "friends");
         c.limit("friend:" + u.id, 20, 3600);
         const code = String(req.body?.code || "").trim().toUpperCase();
         const t = code
@@ -240,7 +277,7 @@ export function social(c, deps) {
     r.post(
       "/friends/accept",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "friends");
         const t = c.byName(req.body?.name);
         if (!t) fail(404);
         const ch = db.prepare("UPDATE friends SET status = 'accepted' WHERE requester = ? AND addressee = ? AND status = 'pending'").run(t.id, u.id).changes;
@@ -251,7 +288,7 @@ export function social(c, deps) {
     r.post(
       "/friends/remove",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "friends");
         const t = c.byName(req.body?.name);
         if (t) db.prepare("DELETE FROM friends WHERE (requester = ? AND addressee = ?) OR (requester = ? AND addressee = ?)").run(u.id, t.id, t.id, u.id);
         return friendsOf(u);
@@ -261,13 +298,13 @@ export function social(c, deps) {
     r.get(
       "/blocks",
       wrap((req) => ({
-        blocks: db.prepare("SELECT users.name FROM blocks JOIN users ON users.id = blocks.target WHERE blocks.user = ?").all(c.need(req).id).map((x) => x.name),
+        blocks: db.prepare("SELECT users.name FROM blocks JOIN users ON users.id = blocks.target WHERE blocks.user = ?").all(c.access.need(req, "friends").id).map((x) => x.name),
       })),
     );
     r.post(
       "/blocks",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "friends");
         const t = c.byName(req.body?.name);
         if (!t || t.id === u.id) fail(404);
         db.prepare("INSERT OR IGNORE INTO blocks VALUES(?, ?, ?)").run(u.id, t.id, now());
@@ -278,7 +315,7 @@ export function social(c, deps) {
     r.delete(
       "/blocks/:name",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "friends");
         const t = c.byName(req.params.name);
         if (t) db.prepare("DELETE FROM blocks WHERE user = ? AND target = ?").run(u.id, t.id);
         return { ok: true };
@@ -290,14 +327,14 @@ export function social(c, deps) {
       wrap((req) => ({
         playlists: db
           .prepare("SELECT * FROM playlists WHERE owner = ? ORDER BY updated DESC")
-          .all(c.need(req).id)
+          .all(c.access.need(req, "library").id)
           .map((p) => ({ ...p, songs: JSON.parse(p.songs) })),
       })),
     );
     r.put(
       "/playlists/:id",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "library");
         const b = req.body || {};
         const name = String(b.name || "").trim().slice(0, 40);
         if (!name) fail(400, "名前を入れてください");
@@ -316,7 +353,7 @@ export function social(c, deps) {
     r.delete(
       "/playlists/:id",
       wrap((req) => {
-        db.prepare("DELETE FROM playlists WHERE id = ? AND owner = ?").run(req.params.id, c.need(req).id);
+        db.prepare("DELETE FROM playlists WHERE id = ? AND owner = ?").run(req.params.id, c.access.need(req, "library").id);
         return { ok: true };
       }),
     );
@@ -332,7 +369,7 @@ export function social(c, deps) {
     r.post(
       "/reports",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.login(req);
         c.limit("report:" + u.id, 10, 3600);
         const type = req.body?.target_type;
         if (!["user", "score", "media", "duet", "guild"].includes(type)) fail(400);
@@ -375,16 +412,17 @@ export function social(c, deps) {
     r.post(
       "/family/add",
       wrap((req) => {
-        const u = c.need(req);
-        if (u.plan !== "family") fail(402, "Family プランで使えます");
+        const u = c.access.need(req, "profiles");
         const t = c.byName(req.body?.name);
         if (!t || t.id === u.id || !c.friends(u.id, t.id)) fail(404, "フレンドの中から選んでください");
         const n = db.prepare("SELECT count(*) n FROM users WHERE family_owner = ?").get(u.id).n;
-        if (n >= 5) fail(409, "ファミリーは6人までです");
+        const max = deps.commerce.plan(u).limits.family;
+        if (deps.commerce.ownPlan(u.id) !== "family") fail(402, "Family プランの契約者だけが招待できます");
+        if (n + 1 >= max) fail(409, `ファミリーは${max}人までです`);
         db.prepare("UPDATE users SET family_owner = ? WHERE id = ?").run(u.id, t.id);
         return { members: db.prepare("SELECT name FROM users WHERE family_owner = ?").all(u.id).map((x) => x.name) };
       }),
     );
   }
-  return { routes, deleteUser, exportData, me };
+  return { routes, deleteUser, sweepGuests, exportData, me };
 }

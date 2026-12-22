@@ -144,7 +144,7 @@ export function jobs(c, deps) {
     r.post(
       "/jobs",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.login(req);
         const type = req.body?.type;
         if (!["export", "audio-stats", "selftest"].includes(type)) fail(400);
         deps.commerce().quota(u, "job", "jobsPerDay");

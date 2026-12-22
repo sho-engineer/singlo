@@ -1,4 +1,5 @@
-export function youtubeSearch(app) {
+// locked(req, 検索語): 使えないときは理由（"login" など）を返す
+export function youtubeSearch(app, locked = async () => null) {
   let next = 0;
   app.get("/api/youtube", async (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -10,6 +11,8 @@ export function youtubeSearch(app) {
     if (!key) return res.sendStatus(503);
     if (req.headers["sec-fetch-site"] !== "same-origin")
       return res.sendStatus(403);
+    const need = await locked(req, q.trim());
+    if (need) return res.status(401).json({ need });
     if (Date.now() < next) return res.sendStatus(429);
     next = Date.now() + 2000;
     try {

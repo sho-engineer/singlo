@@ -1,5 +1,5 @@
-import { ALGOS, CURRENT } from "../algos.js";
 // 管理画面の API: 利用者・通報・採点（不正確認）・楽曲カタログと権利・大会・原価・KPI・監査ログ・ジョブ・エラー・バックアップ
+import { ALGOS, CURRENT } from "../algos.js";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { id, fail, now, publicUser } from "./core.js";
@@ -128,7 +128,8 @@ export function admin(c, deps) {
         const status = ["active", "suspended"].includes(b.status) ? b.status : old.status;
         const vf = b.valid_from === null ? null : Number(b.valid_from) || old.valid_from;
         const vt = b.valid_to === null ? null : Number(b.valid_to) || old.valid_to;
-        db.prepare("UPDATE catalog SET rights_holder = ?, license = ?, regions = ?, permissions = ?, status = ?, valid_from = ?, valid_to = ?, updated = ? WHERE song_key = ?").run(
+        const tier = ["free", "plus", "pro", "family"].includes(b.plan) ? b.plan : old.plan;
+        db.prepare("UPDATE catalog SET rights_holder = ?, license = ?, regions = ?, permissions = ?, status = ?, valid_from = ?, valid_to = ?, plan = ?, updated = ? WHERE song_key = ?").run(
           String(b.rights_holder ?? old.rights_holder).slice(0, 200),
           String(b.license ?? old.license).slice(0, 80),
           JSON.stringify(regions),
@@ -136,10 +137,11 @@ export function admin(c, deps) {
           status,
           vf,
           vt,
+          tier,
           now(),
           old.song_key,
         );
-        c.audit(a.id, "admin.catalog", old.song_key, { regions, status, vf, vt });
+        c.audit(a.id, "admin.catalog", old.song_key, { regions, status, vf, vt, plan: tier });
         return { ok: true };
       }),
     );

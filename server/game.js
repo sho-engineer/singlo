@@ -136,11 +136,11 @@ export function game(c) {
   }
 
   function routes(r, wrap) {
-    r.get("/game", wrap((req) => state(c.need(req))));
+    r.get("/game", wrap((req) => state(c.access.need(req, "rpg"))));
     r.post(
       "/game/outfit",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "rpg");
         const item = OUTFITS.find((o) => o.id === req.body?.item);
         if (!item) fail(400, "その衣装はありません");
         const g = row(u.id),
@@ -161,7 +161,7 @@ export function game(c) {
     r.put(
       "/game/difficulty",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "rpg");
         if (!DIFF[req.body?.difficulty]) fail(400);
         row(u.id);
         db.prepare("UPDATE game SET difficulty = ? WHERE user = ?").run(req.body.difficulty, u.id);
@@ -172,7 +172,7 @@ export function game(c) {
     r.post(
       "/guilds",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "rpg");
         const name = String(req.body?.name || "").trim();
         if (!/^[\p{L}\p{N} _.-]{2,24}$/u.test(name)) fail(400, "ギルド名は2〜24文字");
         if (db.prepare("SELECT 1 FROM guild_members WHERE user = ?").get(u.id))
@@ -191,7 +191,7 @@ export function game(c) {
     r.post(
       "/guilds/:id/join",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "rpg");
         const g = db.prepare("SELECT * FROM guilds WHERE id = ?").get(req.params.id);
         if (!g) fail(404);
         if (c.blocked(u.id, g.owner)) fail(403);
@@ -209,7 +209,7 @@ export function game(c) {
     r.post(
       "/guilds/leave",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "rpg");
         const m = db.prepare("SELECT * FROM guild_members WHERE user = ?").get(u.id);
         if (!m) return { guild: null };
         db.prepare("DELETE FROM guild_members WHERE user = ?").run(u.id);
@@ -220,7 +220,7 @@ export function game(c) {
         return { guild: null };
       }),
     );
-    r.get("/guilds/mine", wrap((req) => guild(c.need(req))));
+    r.get("/guilds/mine", wrap((req) => guild(c.access.need(req, "rpg"))));
     r.get(
       "/guilds",
       wrap(() => ({

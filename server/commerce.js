@@ -3,14 +3,9 @@
 import { testPaymentsAllowed } from "./env.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { songs } from "../music.js";
+import { PLAN_DEFAULTS, TIERS } from "../accessdefs.js";
 import { day, month, id, fail, now } from "./core.js";
 
-export const PLANS = {
-  free: { name: "Free", price: 0, limits: { uploadsPerDay: 3, storageMB: 50, trainerPerDay: 3, jobsPerDay: 5, family: 1 } },
-  plus: { name: "Plus", price: 480, limits: { uploadsPerDay: 20, storageMB: 1000, trainerPerDay: 20, jobsPerDay: 30, family: 1 } },
-  pro: { name: "Pro", price: 980, limits: { uploadsPerDay: 100, storageMB: 10000, trainerPerDay: 100, jobsPerDay: 200, family: 1 } },
-  family: { name: "Family", price: 1480, limits: { uploadsPerDay: 50, storageMB: 5000, trainerPerDay: 50, jobsPerDay: 100, family: 6 } },
-};
 // 原価の単価（円）。管理画面から変更できる。初期値は目安で、実契約の価格ではない。
 export const DEFAULT_COSTS = {
   storagePerGBMonth: 3.5,
@@ -32,7 +27,7 @@ export function commerce(c) {
   const { db } = c;
   // 内蔵曲（パブリックドメイン）を権利情報つきでカタログに登録
   const seed = db.prepare(
-    "INSERT OR IGNORE INTO catalog VALUES(?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'active', ?)",
+    "INSERT OR IGNORE INTO catalog(song_key, title, artist, rights_holder, license, regions, permissions, source, status, updated) VALUES(?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)",
   );
   for (const s of songs)
     seed.run(
@@ -60,14 +55,22 @@ export function commerce(c) {
     if (l.valid_to && t > l.valid_to) return false;
     return l.permissions[use] === true;
   }
+  // プランの定義: 初期値（accessdefs.js）に管理画面の設定を重ねる
+  function plans() {
+    const saved = c.setting("plans", {});
+    return Object.fromEntries(Object.entries(PLAN_DEFAULTS).map(([k, v]) => [k, { ...v, ...saved[k], limits: { ...v.limits, ...saved[k]?.limits } }]));
+  }
+  // 契約が有効な間だけ有料プラン（期限切れ・解約後は Free に戻る）
+  function ownPlan(uid) {
+    const s = db.prepare("SELECT plan, status, period_end FROM subscriptions WHERE user = ?").get(uid);
+    return s && s.status === "active" && (!s.period_end || s.period_end > now()) && TIERS.includes(s.plan) ? s.plan : "free";
+  }
   function plan(u) {
-    if (!u) return PLANS.free;
-    let p = u.plan;
-    if (u.family_owner) {
-      const owner = db.prepare("SELECT plan FROM users WHERE id = ?").get(u.family_owner);
-      if (owner?.plan === "family") p = "family";
-    }
-    return { id: p, ...(PLANS[p] || PLANS.free) };
+    const all = plans();
+    if (!u || u.guest) return { id: "free", ...all.free };
+    let p = ownPlan(u.id);
+    if (u.family_owner && ownPlan(u.family_owner) === "family") p = "family";
+    return { id: p, ...all[p] };
   }
   // 利用上限: 超えたら 402。数えるのは実際に使った分だけ
   function quota(u, metric, limitKey) {
@@ -111,6 +114,10 @@ export function commerce(c) {
           "line_items[0][price]": price,
           "line_items[0][quantity]": "1",
           client_reference_id: String(u.id),
+          "metadata[user]": String(u.id),
+          "metadata[plan]": planId,
+          "subscription_data[metadata][user]": String(u.id),
+          "subscription_data[metadata][plan]": planId,
           success_url: (process.env.PUBLIC_URL || "") + "/?billing=done",
           cancel_url: (process.env.PUBLIC_URL || "") + "/?billing=cancel",
         });
@@ -175,7 +182,7 @@ export function commerce(c) {
     ).length;
     const subs = db.prepare("SELECT plan, test, count(*) n FROM subscriptions WHERE status = 'active' GROUP BY plan, test").all();
     const mrr = (test) =>
-      subs.filter((s) => !!s.test === test).reduce((t, s) => t + (PLANS[s.plan]?.price || 0) * s.n, 0);
+      subs.filter((s) => !!s.test === test).reduce((t, s) => t + (plans()[s.plan]?.price || 0) * s.n, 0);
     return {
       users: users.n,
       guests: users.g || 0,
@@ -220,7 +227,7 @@ export function commerce(c) {
         const u = c.user(req);
         const p = providers[providerName()];
         return {
-          plans: Object.entries(PLANS).map(([k, v]) => ({ id: k, ...v })),
+          plans: Object.entries(plans()).map(([k, v]) => ({ id: k, ...v })),
           current: u ? plan(u) : null,
           subscription: u ? db.prepare("SELECT plan, provider, status, period_end, test FROM subscriptions WHERE user = ?").get(u.id) || null : null,
           provider: { id: providerName(), label: p.label, connected: p.connected },
@@ -242,7 +249,7 @@ export function commerce(c) {
         const u = c.need(req);
         if (u.guest) fail(403, "ゲストはプランを変更できません。アカウント登録をしてください");
         const planId = req.body?.plan;
-        if (!PLANS[planId] || planId === "free") fail(400);
+        if (!Object.hasOwn(PLAN_DEFAULTS, String(planId)) || planId === "free") fail(400);
         c.limit("checkout:" + u.id, 5, 60);
         const p = providers[providerName()];
         if (!p.connected) fail(503, "決済が設定されていません（" + p.label + "）");
@@ -288,13 +295,13 @@ export function commerce(c) {
           const obj = e.data?.object || {};
           const userId = Number(obj.client_reference_id || obj.metadata?.user);
           const type =
-            e.type === "checkout.session.completed" || e.type === "customer.subscription.updated"
+            e.type === "checkout.session.completed" || (e.type === "customer.subscription.updated" && ["active", "trialing"].includes(obj.status))
               ? "subscription.activated"
-              : e.type === "customer.subscription.deleted"
+              : e.type === "customer.subscription.deleted" || e.type === "customer.subscription.updated"
                 ? "subscription.canceled"
                 : null;
-          if (!type || !userId) return { ignored: true };
-          return handleEvent({ id: e.id, type, user: userId, plan: obj.metadata?.plan || "plus", external: obj.subscription }, name);
+          if (!type || !userId || !obj.metadata?.plan) return { ignored: true };
+          return handleEvent({ id: e.id, type, user: userId, plan: obj.metadata?.plan, external: obj.subscription || obj.id }, name);
         }
         return handleEvent(e, name);
       }),
@@ -307,12 +314,12 @@ export function commerce(c) {
       .run(String(e.id), provider, String(e.type), e.user ?? null, JSON.stringify(e), now()).changes;
     if (!fresh) return { duplicate: true };
     const test = provider === "test";
-    if (e.type === "subscription.activated" && PLANS[e.plan])
+    if (e.type === "subscription.activated" && Object.hasOwn(PLAN_DEFAULTS, String(e.plan)))
       setPlan(e.user, e.plan, provider, "active", now() + 30 * 864e5, e.external || null, test);
     if (e.type === "subscription.canceled") setPlan(e.user, e.plan || "free", provider, "canceled", now(), null, test);
     c.audit(null, "billing." + e.type, e.user, { provider, plan: e.plan, test });
     return { ok: true };
   }
 
-  return { routes, playable, license, plan, quota, costs, kpi, providers, handleEvent, setPlan };
+  return { routes, playable, license, plan, plans, ownPlan, quota, costs, kpi, providers, handleEvent, setPlan };
 }

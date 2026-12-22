@@ -10,7 +10,8 @@ const token = () => randomBytes(16).toString("base64url");
 const ROLES = ["host", "remote", "mic", "player"];
 const CMDS = ["add", "pause", "up", "down", "next"];
 
-export function live(server, { graceMs = 60000, maxRooms = 200 } = {}) {
+// may(req, "battle" | "battleJoin"): 使えないときは理由（"login" / プラン名）を返す。サーバー側で対戦の権限を確かめる
+export function live(server, { graceMs = 60000, maxRooms = 200, may = () => null } = {}) {
   const rooms = new Map(); // code -> room
   const resumes = new Map(); // resume token -> { room, id }
   // server を渡せば /api/live を直接受け付け、null なら呼び出し側が handleUpgrade で振り分ける
@@ -73,6 +74,8 @@ export function live(server, { graceMs = 60000, maxRooms = 200 } = {}) {
           return;
         }
         if (m.t === "create") {
+          const no = m.kind === "battle" && may(req, "battle");
+          if (no) return send(ws, { t: "error", error: "need", need: no });
           if (rooms.size >= maxRooms) return send(ws, { t: "error", error: "full" });
           let c;
           do c = code();
@@ -83,8 +86,16 @@ export function live(server, { graceMs = 60000, maxRooms = 200 } = {}) {
         } else if (m.t === "join") {
           room = rooms.get(String(m.code || "").toUpperCase());
           if (!room) return send(ws, { t: "error", error: "notfound" });
-          if (room.members.size >= 8) return send(ws, { t: "error", error: "full" });
+          if (room.members.size >= 8) {
+            room = null;
+            return send(ws, { t: "error", error: "full" });
+          }
           const role = ROLES.includes(m.role) && m.role !== "host" ? m.role : "remote";
+          const no = role === "player" && may(req, "battleJoin");
+          if (no) {
+            room = null;
+            return send(ws, { t: "error", error: "need", need: no });
+          }
           me = { id: "m" + ++room.seq, role, name: String(m.name || role).slice(0, 20), ws, resume: token() };
         } else return;
         room.members.set(me.id, me);
@@ -113,7 +124,8 @@ export function live(server, { graceMs = 60000, maxRooms = 200 } = {}) {
           break;
         // 対戦: 全員が同じサーバー時刻に歌い始める（各端末は ping/pong で時計のずれを測って合わせる）
         case "start":
-          if (me.role === "host") {
+          // カラオケ用の部屋からは対戦を始められない（対戦の権限は部屋を作るときに確かめている）
+          if (me.role === "host" && room.kind === "battle") {
             room.startAt = Date.now() + Math.max(3000, Math.min(10000, Number(m.in) || 5000));
             room.members.forEach((x) => {
               x.score = 0;

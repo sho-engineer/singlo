@@ -52,8 +52,7 @@ export function media(c, deps) {
       "/media",
       raw,
       wrap((req) => {
-        const u = c.need(req);
-        if (u.guest) fail(403, "録音の保存はアカウント登録後に使えます");
+        const u = c.access.need(req, "record");
         deps.commerce.quota(u, "upload", "uploadsPerDay");
         const mime = String(req.headers["content-type"] || "").split(";")[0];
         if (!MIME.includes(mime)) fail(415, "対応していない音声形式です");
@@ -141,7 +140,7 @@ export function media(c, deps) {
     r.post(
       "/duets",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "duet");
         const m = db.prepare("SELECT * FROM media WHERE id = ? AND owner = ?").get(String(req.body?.part_a), u.id);
         if (!m) fail(404, "自分の録音を選んでください");
         if (!songInfo(m.song_key) || !deps.commerce.playable(m.song_key, u.country || "JP", "duet")) fail(403, "この曲はデュエットに使えません");
@@ -175,7 +174,7 @@ export function media(c, deps) {
     r.post(
       "/duets/:token/join",
       wrap((req) => {
-        const u = c.need(req);
+        const u = c.access.need(req, "duet");
         const d = db.prepare("SELECT * FROM duets WHERE share_token = ?").get(req.params.token);
         if (!d || c.blocked(u.id, d.owner_a)) fail(404);
         if (d.owner_a === u.id) fail(400, "自分の募集には参加できません");

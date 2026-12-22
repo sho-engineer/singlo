@@ -7,8 +7,8 @@ const scored = (history) => history.filter((h) => h.mic && Array.isArray(h.value
 
 // 最適キー: 曲の音域が「楽に出せる範囲」に一番よく収まるキー（±8）。1オクターブ下で歌う案も比べる
 export function bestKey(song, range) {
-  if (!range || !song?.notes?.length) return null;
-  const ps = song.notes.map((n) => n.p),
+  if (!range || !(song?.notes?.length || Number.isFinite(song?.lo))) return null;
+  const ps = song.notes?.map((n) => n.p) || [song.lo, song.hi],
     lo = Math.min(...ps),
     hi = Math.max(...ps);
   let best = null;

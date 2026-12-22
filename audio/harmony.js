@@ -28,7 +28,8 @@ export function harmonySong(song, interval = "3up") {
     id: "h" + interval + ":" + song.id,
     parent: song.id,
     title: song.title + "（ハモリ " + ({ "3up": "3度上", "3down": "3度下", "5up": "5度上", "6down": "6度下", "octave-down": "1オクターブ下" }[interval] || interval) + "）",
-    notes: harmonize(song.notes, interval, song.key),
+    // 旋律をまだ受け取っていない曲は、曲名だけを作る（歌うときにサーバーから受け取る）
+    notes: song.notes && harmonize(song.notes, interval, song.key),
     lead: song.notes,
     practiceOnly: true,
   };

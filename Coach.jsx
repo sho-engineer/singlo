@@ -68,8 +68,7 @@ export function Range({ choose }) {
     }
   }
   const center = (s) => {
-    const pitches = s.notes.map((n) => n.p);
-    return (Math.min(...pitches) + Math.max(...pitches)) / 2;
+    return (s.lo + s.hi) / 2;
   };
   let target =
     range &&

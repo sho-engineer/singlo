@@ -31,8 +31,9 @@ app.use((req, res, next) => {
   next();
 });
 app.set("trust proxy", "loopback");
-auth(app, db);
-platform(app, db);
+let P;
+auth(app, db, { onRemove: (id) => P.social.deleteUser(id) });
+P = platform(app, db);
 const rank = rankHandler(sqliteRank(db));
 app.all("/api/rank", express.json({ limit: "2kb" }), async (req, res, next) => {
   try {
@@ -61,8 +62,19 @@ app.post("/api/coach", (req, res) => {
     )
   )
     return res.sendStatus(400);
+  // AI相談は高度AIボイトレの機能。プランと1日の回数をサーバーで確かめる（外部AIの費用がかかるため）
+  const user = P.c.user(req);
+  const need = P.access.missing(user, "trainerPro");
+  if (need) return res.status(need === "login" ? 401 : 402).json({ need });
+  try {
+    P.commerce.quota(user, "trainer", "trainerPerDay");
+  } catch (e) {
+    return res.status(e.status || 500).json({ error: e.message });
+  }
   if (busy) return res.sendStatus(429);
   busy = true;
+  P.c.count(user.id, "trainer");
+  P.c.count(user.id, "trainer_ai");
   db.exec(
     "INSERT INTO usage VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET coach_calls=coach_calls+1",
   );
@@ -123,12 +135,13 @@ app.post("/api/coach", (req, res) => {
     if (m.method === "turn/completed") finish(out ? 200 : 502);
   });
 });
-youtubeSearch(app);
+// ゲストが検索できるのは指定曲だけ（それ以外の動画検索はログインが必要）
+youtubeSearch(app, async (req, q) => P.access.songMissing(P.c.user(req), "h:" + q));
 app.use(express.static("dist"));
 const server = app.listen(process.env.PORT || 3000, "0.0.0.0");
 import { WebSocketServer } from "ws";
 // WebSocket は2種類（旧リモコン /api/remote と部屋 /api/live）。パスで振り分ける（同じ server に直接付けると互いに 400 を返すため）
-const liveRooms = live(null);
+const liveRooms = live(null, { may: (req, feature) => P.access.missing(P.c.user(req), feature) });
 import { randomUUID } from "node:crypto";
 const rooms = new Map();
 const ws = new WebSocketServer({ noServer: true, maxPayload: 256 });

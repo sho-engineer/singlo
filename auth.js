@@ -3,7 +3,8 @@ import express from "express";
 import { authHandler, googleSubject } from "./authcore.js";
 export { googleSubject };
 
-export function sqliteStore(db) {
+// onRemove: 退会時に、ほかの表（採点・録音・交流など）もまとめて消す処理（server/social.js の deleteUser）
+export function sqliteStore(db, onRemove) {
   db.exec(`CREATE TABLE IF NOT EXISTS users(
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -25,6 +26,17 @@ export function sqliteStore(db) {
   )
     db.exec("ALTER TABLE users ADD COLUMN google TEXT");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google)");
+  // ゲスト（登録せずに試す）はログイン扱いにしない。guest 列は server/db.js が後から足すので、あるかどうかを都度確かめる
+  let guestColumn = false;
+  const isGuest = (id) => {
+    guestColumn ||= db
+      .prepare("PRAGMA table_info(users)")
+      .all()
+      .some((c) => c.name === "guest");
+    return (
+      guestColumn && !!db.prepare("SELECT guest FROM users WHERE id = ?").get(id)?.guest
+    );
+  };
 
   const q = {
     byName: db.prepare("SELECT * FROM users WHERE name = ?"),
@@ -63,6 +75,7 @@ export function sqliteStore(db) {
       }
     },
     async remove(id) {
+      if (onRemove) return onRemove(id);
       q.removeSessions.run(id);
       q.remove.run(id);
     },
@@ -70,7 +83,8 @@ export function sqliteStore(db) {
       q.open.run(token, id, expires);
     },
     async find(token) {
-      return q.find.get(token, Date.now()) || null;
+      const u = q.find.get(token, Date.now());
+      return u && !isGuest(u.id) ? u : null;
     },
     async close(token) {
       q.close.run(token);
@@ -94,8 +108,8 @@ export function sqliteStore(db) {
   };
 }
 
-export function auth(app, db) {
-  const handle = authHandler(sqliteStore(db));
+export function auth(app, db, { onRemove } = {}) {
+  const handle = authHandler(sqliteStore(db, onRemove));
   const router = express.Router();
   router.use(express.json({ limit: "512kb" }));
   router.use(async (req, res, next) => {

@@ -16,8 +16,9 @@ const { ALGOS, CURRENT } = await import("../algos.js");
 const db = new DatabaseSync(":memory:");
 const app = express();
 app.set("trust proxy", "loopback");
-auth(app, db);
-const P = platform(app, db);
+let P;
+auth(app, db, { onRemove: (id) => P.social.deleteUser(id) });
+P = platform(app, db);
 const server = app.listen(0);
 const base = "http://localhost:" + server.address().port;
 const jar = {};
@@ -89,9 +90,14 @@ try {
   assert.equal((await ok(v1("bob", "GET", "/me"))).me.needsConsent, false);
   const g = await ok(v1("guest", "POST", "/guest"));
   assert.match(g.user.name, /^guest-/);
-  assert.equal((await v1("guest", "POST", "/media", Buffer.alloc(200), { "Content-Type": "audio/wav", "X-Song": "s:0" })).status, 403);
-  await ok(v1("guest", "POST", "/guest/upgrade", { name: "dave", password: "password123" }));
+  assert.equal((await v1("guest", "POST", "/media", Buffer.alloc(200), { "Content-Type": "audio/wav", "X-Song": "s:0" })).status, 401);
+  await ok(call("guest", "POST", "/api/auth/signup", { name: "dave", password: "password123" }));
   assert.equal((await ok(v1("guest", "GET", "/me"))).me.guest, false);
+  // 対戦・録音・デュエットは Plus（テスト決済で契約）。プランごとの細かい確認は access.test.js
+  for (const n of ["alice", "bob", "carol"]) {
+    const { session } = await ok(v1(n, "POST", "/billing/checkout", { plan: "plus" }));
+    await ok(v1(n, "POST", "/billing/test/complete", { session }));
+  }
   assert.equal((await v1("bob", "PUT", "/me/profile", { display: "x" }, { "Sec-Fetch-Site": "cross-site" })).status, 403);
 
   // --- プロフィール ---
@@ -207,7 +213,8 @@ try {
   assert.equal(joined.complete, true);
   assert.equal((await v1("carol", "POST", "/duets/" + duet.token + "/join", { part_b: mb.id })).status, 400);
   await ok(up("alice"));
-  assert.equal((await up("alice")).status, 402); // Free は1日3件まで
+  await ok(v1("alice", "PUT", "/admin/plans/plus", { limits: { uploadsPerDay: 3 } }));
+  assert.equal((await up("alice")).status, 402); // 管理画面で決めた1日の上限
   await ok(v1("alice", "PUT", "/media/" + mp.id, { visibility: "unlisted" }));
   const shared = (await ok(v1("alice", "GET", "/media"))).media.find((m) => m.id === mp.id);
   assert.equal((await call("carol", "GET", shared.url)).status, 200);
@@ -294,7 +301,7 @@ try {
 
   // --- 管理: KPI・原価・監査・バックアップ ---
   const ov = await ok(v1("alice", "GET", "/admin/overview"));
-  assert.equal(ov.kpi.users, 4);
+  assert.equal(ov.kpi.users, 5); // 引き継ぎのないゲストは7日で消える
   assert(ov.kpi.flagged7 >= 1);
   assert.equal(ov.kpi.mrrReal, 0);
   assert(ov.costs.lines.find((l) => l.item.startsWith("保存容量")).qty > 0);
@@ -328,7 +335,7 @@ try {
   // --- 監視 ---
   const h = await ok(call("x", "GET", "/api/health"));
   assert.equal(h.ok, true);
-  assert.equal(h.schema, 8);
+  assert.equal(h.schema, 9);
   console.log("platform API: accounts, guest, consent, profile, friends, blocks, scores + anti-cheat, rankings, game, battles, tournaments, media, duets, jobs, moderation, catalog rights, billing (test), admin, guild raid, export, delete OK");
 } finally {
   server.close();
