@@ -2,16 +2,24 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT;
-const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
+const browser = await chromium.launch({ args: ["--autoplay-policy=" + (process.env.FREE ? "no-user-gesture-required" : "document-user-activation-required")], executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", locale: process.env.LOC || "ja-JP" }), bad = [];
   page.on("pageerror", (e) => bad.push(String(e)));
   page.on("response", (r) => r.status() >= 400 && bad.push(r.url()));
   const v = (f) => page.evaluate((s) => new Function("v", "return " + s)(document.querySelector("video")), f);
   await page.goto(BASE + "/sabi/");
+  if (!process.env.FREE) { // 触る前の音が止められたら、ボタンひとつで音つきで始まる
+    await page.locator(".start").waitFor();
+    if (SHOT) await page.screenshot({ path: `${SHOT}-start.png` });
+    await page.locator(".start").click();
+  }
   await page.waitForFunction(() => document.querySelector("video").currentTime > 1);
-  assert(await v("v.muted && !v.paused"), "音なしで自動で始まる");
+  assert(await v("!v.muted && v.volume === 1 && !v.paused"), "はじめから音つきで流れる");
+  assert(await page.locator(".start").isHidden());
   assert.equal(await v("v.videoWidth > v.videoHeight"), W > H, "画面の向きに合う映像");
+  await page.locator("[data-a=sound]").click();
+  assert(await v("v.muted && !v.paused"), "音だけ消せる");
   await page.locator("[data-a=sound]").click();
   assert(await v("!v.muted && v.currentTime < 1.5"), "音を出すと最初から");
   // 字幕と題: 決まった時刻に、画面の中へ
