@@ -12,7 +12,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { microphone, ComboBurst } from "./Player";
-import { voiceLane } from "./pitch";
+import { voiceLane, voiceRange } from "./pitch";
 import { detect, NAMES } from "./technique";
 import { Reveal } from "./Reveal";
 import { yin, hz } from "./sound";
@@ -160,7 +160,7 @@ function Voice({ id, title, frame, onSing }) {
         cur: null,
         combo: 0,
         judge: "",
-        center: 62,
+        range: { lo: 57, hi: 67 },
         techSeen: 0,
         techCheck: 0,
       });
@@ -213,7 +213,8 @@ function Voice({ id, title, frame, onSing }) {
           r.trace.push({ t, p: pitch });
           const k = Math.round(pitch);
           let cur = r.cur;
-          if (cur && cur.p === k && t - cur.t1 < 0.15) {
+          // 半音の境目で揺れても、バーが細切れにならないよう少し幅を持たせる
+          if (cur && Math.abs(pitch - cur.p) < 0.7 && t - cur.t1 < 0.15) {
             cur.t1 = t;
             cur.ps.push(pitch);
           } else {
@@ -658,20 +659,15 @@ function SingStage({ run, title, withTab, onEnd }) {
     const draw = (now) => {
       const r = run,
         t = (now - r.t0) / 1000;
-      // 声の高さの中心にゆっくり追従
-      const recent = r.trace.filter((s) => s.t > t - 4).map((s) => s.p);
-      if (recent.length > 5) {
-        const sorted = recent.sort((a, b) => a - b),
-          mid = sorted[sorted.length >> 1];
-        r.center += (mid - r.center) * 0.04;
-      }
+      // 見える音の範囲を、直近に歌った高さに合わせる
+      r.range = voiceRange(r.range, r.trace.filter((s) => s.t > t - 6).map((s) => s.p));
       if (canvas.current)
         voiceLane(canvas.current, {
           now: t,
           notes: r.notes.filter((n) => n.t1 - n.t0 >= 0.12),
           trace: r.trace,
-          lo: Math.round(r.center) - 7,
-          hi: Math.round(r.center) + 7,
+          lo: r.range.lo,
+          hi: r.range.hi,
           scale: r.scale,
           plain: reduce,
         });
@@ -736,14 +732,13 @@ function SingStage({ run, title, withTab, onEnd }) {
               {ui.tech}
             </span>
           )}
-          <span>{(ui.combo || 0) + " COMBO"}</span>
           <meter value={ui.meter || 0} aria-label="入力レベル" />
         </div>
         <canvas ref={canvas} />
         {ui.burst && <ComboBurst key={ui.combo} combo={ui.combo} />}
       </div>
       <p className="yt-sing-hint">
-        歌詞は動画の画面に合わせて歌ってください。音を伸ばして半音にぴったり合うとミントのバーになり、コンボがつながります。
+        左の音名が声の高さです。音をまっすぐ伸ばせるとバーがミントになります。
       </p>
       <div className="k-bottom yt-sing-bottom">
         <button className="soft" onClick={() => setVideo(!video)}>

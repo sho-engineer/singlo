@@ -2512,3 +2512,9 @@ progress { accent-color: var(--mint); height: 10px; }
 .account .carry input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; accent-color: var(--mint); }
 .lock b { white-space: nowrap; }
 [role="dialog"] .lock { justify-content: center; }
+
+/* YouTube の歌唱画面: 動画がどんな色でも音程が読めるよう、バーの後ろに濃い面を敷く */
+.stage.karaoke.yt-sing .lane { margin-top: 4px; padding: 26px 0 0; }
+.stage.karaoke.yt-sing .k-status { top: 0; text-shadow: 0 1px 4px #000a; font-size: 13px; color: #e6e0ff; }
+.stage.karaoke.yt-sing canvas { height: 42dvh; min-height: 170px; background: rgba(12, 6, 44, 0.86); border-block: 1px solid rgba(255, 255, 255, 0.14); }
+.stage.karaoke.yt-sing.show-video canvas { height: 32dvh; background: rgba(12, 6, 44, 0.74); }

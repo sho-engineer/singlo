@@ -1,12 +1,13 @@
 // node freescore.ui.test.js（サーバー起動後）: YouTube画面の採点（簡易・タブ共有）を仮想マイクで確認
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { login } from "./tests/login.js";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/opt/pw-browsers/chromium",
   args: ["--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + (process.env.SING_WAV || "/tmp/sing.wav"), "--use-fake-ui-for-media-stream", "--auto-accept-this-tab-capture", "--autoplay-policy=no-user-gesture-required"],
 });
 try {
-  const page = await browser.newPage({ permissions: ["microphone"], serviceWorkers: "block" });
+  const page = await browser.newPage({ permissions: ["microphone"], serviceWorkers: "block", viewport: { width: +(process.env.W || 1280), height: +(process.env.H || 720) } });
   // この試験環境ではタブの実キャプチャができないため、伴奏（Cメジャー和音）を流すタブ共有に置き換える
   await page.addInitScript(() => {
     navigator.mediaDevices.getDisplayMedia = async () => {
@@ -17,7 +18,10 @@ try {
       return new MediaStream([...d.stream.getAudioTracks(), v]);
     };
   });
-  await page.goto("http://localhost:3000");
+  // 動画の代わりに明るい画面を出す（明るい映像の上でも音程が読めるかを画像で確かめるため）
+  await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'>" }));
+  await page.goto(process.env.BASE || "http://localhost:3000");
+  await login(page);
   await page.locator(".video-link").click();
   await page.locator("#yt-query").fill("https://youtu.be/M7lc1UVf-VE");
   await page.locator(".yt form button").click();
@@ -36,8 +40,10 @@ try {
   await page.waitForTimeout(13000);
   // 歌唱画面: バーの描画とコンボ表示
   await page.locator(".yt-sing canvas").waitFor();
-  assert(await page.locator(".yt-sing .k-status").innerText().then((t) => /COMBO/.test(t)));
+  assert(/PERFECT|GREAT|GOOD/.test(await page.locator(".yt-sing .k-status").innerText()));
   await page.screenshot({ path: "screenshot-ytsing.png" });
+  await page.getByRole("button", { name: "動画をはっきり見る" }).click();
+  await page.screenshot({ path: "screenshot-ytsing-video.png" });
   const live = await page.locator(".voice").innerText();
   console.log(live.split("\n").filter((l) => /調和|時間|揺れ/.test(l)).join(" / "));
   await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
