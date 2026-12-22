@@ -1877,36 +1877,6 @@ body:has(.veil) {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.tech-pop {
-  color: #fff;
-  background: linear-gradient(90deg, #7657ff, #c04dff);
-  padding: 2px 10px;
-  border-radius: 999px;
-  letter-spacing: 0.04em;
-  animation: tech-pop 0.9s ease-out both;
-}
-@keyframes tech-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.6) translateY(4px);
-  }
-  20% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  80% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tech-pop {
-    animation: none;
-  }
-}
 .google-box {
   min-height: 44px;
   display: flex;
@@ -2010,70 +1980,51 @@ body:has(.veil) {
   }
 }
 
-/* YouTube の歌唱画面: 動画を全面に敷き、その上にバーとコンボを重ねる */
+/* YouTube の歌唱画面: 動画とバーを分けて並べる。
+   YouTube の規約により、プレーヤーの手前には何も重ねない（動画は歌唱画面より上の層に置く）。200px 四方より小さくしない */
+.yt-stage.singing {
+  --head: calc(max(10px, env(safe-area-inset-top)) + 58px);
+  --vw: 100vw;
+  --vh: max(200px, 56.25vw);
+  --vx: 0px;
+}
 .yt-stage.singing iframe {
   position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  z-index: 9;
-  background: #0e0638;
+  top: var(--head);
+  left: var(--vx);
+  width: var(--vw);
+  height: var(--vh);
+  min-height: 200px;
+  aspect-ratio: auto;
+  z-index: 11;
+  background: #000;
 }
 .stage.karaoke.yt-sing {
   z-index: 10;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(18, 7, 67, 0.92) 0%,
-    rgba(18, 7, 67, 0.8) 55%,
-    rgba(18, 7, 67, 0.25) 78%,
-    rgba(18, 7, 67, 0.6) 100%
-  ) !important;
-  background-image: linear-gradient(
-    180deg,
-    rgba(18, 7, 67, 0.92) 0%,
-    rgba(18, 7, 67, 0.8) 55%,
-    rgba(18, 7, 67, 0.25) 78%,
-    rgba(18, 7, 67, 0.6) 100%
-  ) !important;
-  transition: background 0.3s;
+  gap: 10px;
+  overflow: hidden;
+  padding-top: max(10px, env(safe-area-inset-top));
 }
-.stage.karaoke.yt-sing.show-video {
-  background-image: linear-gradient(
-    180deg,
-    rgba(18, 7, 67, 0.55) 0%,
-    rgba(18, 7, 67, 0.15) 40%,
-    rgba(18, 7, 67, 0) 70%,
-    rgba(18, 7, 67, 0.5) 100%
-  ) !important;
+.yt-sing .k-head { height: 48px; flex: none; }
+.yt-sing .k-title h2 { font-size: clamp(16px, 4.4vw, 22px); }
+.yt-sing .k-title small { color: #cbbfff; }
+.yt-slot { height: var(--vh); flex: none; }
+.stage.karaoke.yt-sing .lane { flex: 1; min-height: 0; margin-top: 0; padding-top: 24px; display: flex; flex-direction: column; }
+.stage.karaoke.yt-sing .k-status { top: 0; font-size: 13px; color: #e6e0ff; }
+.stage.karaoke.yt-sing canvas { flex: 1; height: auto; min-height: 120px; border-block: 1px solid rgba(255, 255, 255, 0.14); }
+.yt-sing-hint { margin: 0; font-size: 13px; color: #cbbfff; }
+.yt-sing-bottom { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.yt-sing-bottom button { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .yt-stage.singing { --vh: max(270px, 44dvh); --vw: calc(var(--vh) * 16 / 9); --vx: calc(50vw - var(--vw) / 2); }
 }
-.yt-sing button,
-.yt-sing .k-head {
-  pointer-events: auto;
-}
-.yt-sing .k-title small {
-  color: #cbbfff;
-}
-.yt-sing-hint {
-  margin: 0;
-  font-size: 13px;
-  color: #cbbfff;
-  text-shadow: 0 1px 4px #0008;
-}
-.yt-sing.show-video .yt-sing-hint {
-  opacity: 0;
-}
-.yt-sing-bottom {
-  margin-top: auto;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.yt-sing-bottom button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* 横向きのスマホ: 左に動画、右にバー */
+@media (orientation: landscape) and (max-height: 599px) {
+  .yt-stage.singing { --vw: 50vw; --vh: max(200px, min(28.125vw, calc(100dvh - var(--head) - 10px))); }
+  .stage.karaoke.yt-sing { padding-left: calc(50vw + 14px); }
+  .stage.karaoke.yt-sing .k-head { margin-left: calc(-50vw + 6px); }
+  .yt-slot, .yt-sing-hint { display: none; }
+  .stage.karaoke.yt-sing canvas { width: calc(100% + clamp(16px, 5vw, 64px)); margin-left: 0; }
 }
 
 /* 選曲（曲名・歌手名・歌詞・ランキング） */
@@ -2258,6 +2209,14 @@ body.dark .k-badge.on {
     display: none;
   }
 }
+
+.yt-guide { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; margin: 10px 0; border-radius: 16px; background: color-mix(in srgb, var(--lav) 10%, transparent); }
+.yt-guide .tab-share { margin: 0; }
+.yt-midi { display: inline-flex; padding: 9px 14px; border-radius: 999px; cursor: pointer; font-size: 0.92em; }
+.yt-midi:focus-within { outline: 2px solid var(--mint); }
+.yt-midi input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.yt-offset { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.yt-offset button { padding: 8px 14px; border-radius: 999px; }
 
 /* 歌唱画面の演出: 光の層・加点の回数・感性メーター・フレーズの色 */
 .stage.karaoke canvas.fx,
@@ -2527,7 +2486,4 @@ body.dark .k-badge.on {
   .k-lyrics { margin-top: 0; }
   .stage.karaoke h1.lyric { font-size: clamp(22px, 7.5dvh, 40px); }
   .k-lyrics .next { margin-top: 4px; font-size: clamp(16px, 5.2dvh, 28px); }
-}
-@media (min-width: 900px) {
-  .stage.karaoke.yt-sing canvas { height: 40dvh; }
 }
