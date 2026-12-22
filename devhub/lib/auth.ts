@@ -27,6 +27,15 @@ async function checkPassword(pw: string, stored: string) {
   return ok && same(key.toString("base64url"), hash!);
 }
 
+/** 登録済みのハッシュ。パスワードで登録されているときは、比べる前に同じ形にそろえる */
+let made: { pw: string; hash: Promise<string> } | undefined;
+function storedHash() {
+  if (env.passwordHash()) return Promise.resolve(env.passwordHash());
+  const pw = env.password();
+  if (made?.pw !== pw) made = { pw, hash: hashPassword(pw) };
+  return made!.hash;
+}
+
 /** 認証アプリの6桁（RFC 6238） */
 export function totpAt(secret: string, step: number) {
   const bits = [...secret.replace(/[\s=]/g, "").toUpperCase()].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
@@ -54,13 +63,13 @@ export function readToken(token: string | undefined): { epoch: number; exp: numb
 }
 
 export async function login(input: { user?: unknown; password?: unknown; code?: unknown }, ip: string) {
-  if (!env.adminUser() || !env.passwordHash()) throw new HubError(503, "管理者のログイン情報が未設定です");
+  if (!env.adminReady()) throw new HubError(503, "管理者のログイン情報が未設定です");
   const s = store();
   const slot = Math.floor(Date.now() / 900_000);
   // 接続元ごとと、全体の両方で総当たりを止める
   const tries = await Promise.all([s.incr(`try:${slot}:${ip}`, 1, 1800), s.incr(`try:${slot}:all`, 1, 1800)]);
   if (tries[0] > 8 || tries[1] > 60) throw new HubError(429, "試行回数が多すぎます。15分ほど待ってからお試しください");
-  const okPw = await checkPassword(String(input.password ?? "").slice(0, 200), env.passwordHash());
+  const okPw = await checkPassword(String(input.password ?? "").slice(0, 200), await storedHash());
   const okUser = same(String(input.user ?? ""), env.adminUser());
   let okCode = !env.totp();
   if (env.totp()) {

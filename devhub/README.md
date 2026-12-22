@@ -30,7 +30,7 @@ SINGLO 本体とは、アプリ・ログイン・保存先・環境変数のす�
 
 どの方法でも、Vercel Sandbox（作業場所）と Vercel・Redis の利用分は別です。Vercel の料金表（2026年12月に確認）では、Hobby は月 5 CPU時間・420 GB時間まで無料で、超えると作成が止まります。Pro は CPU 1時間 $0.128、メモリ 1GB時間 $0.0212（iad1）です。契約前に[最新の料金表](https://vercel.com/docs/sandbox/pricing)を確認してください。
 画面の金額は見積もりです。1回の上限は1手ごとに確かめるため、最後の1手ぶんは超えることがあります。確実な上限は、AI Gateway や OpenAI 側の予算設定も併用してください。
-`CODEX_AUTH_JSON` は本人のログイン情報そのものです。本人専用の使い方が OpenAI の規約に合うかを、使う前に確認してください。
+`CODEX_AUTH_JSON` は本人のログイン情報そのものです。このアプリを他人と共有しないでください。
 
 ## 手元で試す（無料・偽モデル）
 
@@ -47,11 +47,30 @@ npm run build && npm run test:e2e
 
 ## Vercel に置く（所有者の承認後）
 
-1. SINGLO とは**別のプロジェクト**を作り、Root Directory を `devhub` にする。
-2. `npm run password` で値を作り、`.env.example` の項目を環境変数に入れる。
-3. Upstash Redis を、SINGLO とは別に作ってつなぐ。
-4. Vercel の Deployment Protection も有効にする（ログインの前にもう1枚の壁を置く）。
-5. まず ChatGPT の利用枠か、上限を小さくした従量課金で、テスト用リポジトリに1件だけ頼んで確かめる。
+**[作成画面を開く](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsho-engineer%2Fsinglo%2Ftree%2Fphase4-7%2Fdevhub&project-name=singlo-devhub&repository-name=singlo-devhub&env=DEVHUB_ADMIN_USER,DEVHUB_PASSWORD,DEVHUB_SECRET,DEVHUB_REPOS,DEVHUB_GITHUB_TOKEN,CODEX_AUTH_JSON&envDescription=%E5%90%84%E9%A0%85%E7%9B%AE%E3%81%AE%E8%AA%AC%E6%98%8E%E3%81%AF%20README%20%E3%82%92%E8%A6%8B%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84&envLink=https%3A%2F%2Fgithub.com%2Fsho-engineer%2Fsinglo%2Fblob%2Fphase4-7%2Fdevhub%2FREADME.md&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D)**
+
+SINGLO とは別のプロジェクトと、非公開のリポジトリ `singlo-devhub` ができます。途中で Upstash Redis も作ります（**無料プラン**を選ぶ）。
+
+| 項目 | 入れるもの |
+|---|---|
+| `DEVHUB_ADMIN_USER` | 好きな管理者名 |
+| `DEVHUB_PASSWORD` | 12文字以上のパスワード |
+| `DEVHUB_SECRET` | 32文字以上のでたらめな文字列（パスワード管理アプリで作る） |
+| `DEVHUB_REPOS` | 操作を許可するリポジトリ。例 `owner/devhub-test` |
+| `DEVHUB_GITHUB_TOKEN` | [GitHub の鍵](https://github.com/settings/personal-access-tokens/new)。対象は上のリポジトリだけ、権限は Contents と Pull requests の Read and write だけ |
+| `CODEX_AUTH_JSON` | 下の手順で作った `auth.json` の中身すべて |
+
+`DEVHUB_ALLOW_PAID` は入れないでください。入れなければ、従量課金の実行はすべて断られます。
+
+### `auth.json` の作り方（PCで1回）
+
+普段使っているログインと混ざらないよう、専用のフォルダーで作ります（Mac・Linux）。
+
+```bash
+mkdir -p ~/.codex-devhub && echo 'cli_auth_credentials_store = "file"' > ~/.codex-devhub/config.toml && CODEX_HOME=~/.codex-devhub npx @openai/codex login
+```
+
+ブラウザでログインが終わると `~/.codex-devhub/auth.json` ができます。パスワードと同じ扱いにし、チャットや GitHub には貼らないでください。OpenAI は、この使い方を[信頼できる非公開の自動化に限った方法](https://developers.openai.com/codex/auth/ci-cd-auth)として案内しています。
 
 ## 公式資料との違い
 

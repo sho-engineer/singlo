@@ -22,7 +22,7 @@ export function Login({ code, ready }: { code: boolean; ready: boolean }) {
         }}
       >
         <h1>開発管理</h1>
-        {!ready && <p className="warn">管理者のログイン情報が未設定です。</p>}
+        {!ready && <p className="warn">管理者のログイン情報が未設定です。DEVHUB_ADMIN_USER、DEVHUB_PASSWORD（12文字以上）、DEVHUB_SECRET（32文字以上）を確認してください。</p>}
         <label>
           ユーザー名
           <input name="user" autoComplete="username" autoCapitalize="none" required />

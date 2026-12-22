@@ -21,6 +21,9 @@ export const env = {
   },
   adminUser: () => process.env.DEVHUB_ADMIN_USER || "",
   passwordHash: () => process.env.DEVHUB_PASSWORD_HASH || "",
+  /** ハッシュの代わりに、12文字以上のパスワードをそのまま登録することもできる（Vercel の Sensitive 変数向け） */
+  password: () => (process.env.DEVHUB_PASSWORD || "").length >= 12 ? process.env.DEVHUB_PASSWORD! : "",
+  adminReady: () => !!env.adminUser() && !!(env.passwordHash() || env.password()) && (process.env.DEVHUB_SECRET || "").length >= 32,
   totp: () => process.env.DEVHUB_TOTP_SECRET || "",
   /** 操作を許可するリポジトリ。ここにないものは、トークンに権限があっても使えない */
   repos: () => list("DEVHUB_REPOS").filter((r) => REPO.test(r)),

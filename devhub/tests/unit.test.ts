@@ -29,6 +29,21 @@ test("ログイン: 誤り・改ざん・期限・全端末の無効化", async 
   await revokeAll();
   await assert.rejects(requireAdmin(t), /ログインが必要/);
 });
+test("パスワードをそのまま登録する方法でも、正しいものだけ通る", async () => {
+  const saved = process.env.DEVHUB_PASSWORD_HASH;
+  delete process.env.DEVHUB_PASSWORD_HASH;
+  try {
+    await assert.rejects(login({ user: "owner", password: "" }, "p"), /未設定/);
+    process.env.DEVHUB_PASSWORD = "short";
+    await assert.rejects(login({ user: "owner", password: "short" }, "p"), /未設定/);
+    process.env.DEVHUB_PASSWORD = "long enough phrase";
+    await assert.rejects(login({ user: "owner", password: "long enough phrasf" }, "p"), /ログインできません/);
+    await requireAdmin(await login({ user: "owner", password: "long enough phrase" }, "p"));
+  } finally {
+    delete process.env.DEVHUB_PASSWORD;
+    process.env.DEVHUB_PASSWORD_HASH = saved;
+  }
+});
 test("総当たりを止める", async () => {
   for (let i = 0; i < 8; i++) await assert.rejects(login({ ...good, password: "x" }, "b"), /ログインできません/);
   await assert.rejects(login(good, "b"), /試行回数/);
