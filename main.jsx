@@ -10,6 +10,7 @@ import { Finder, report, hitKey } from "./Karaoke";
 import { Account, useAccount } from "./Account";
 import { Remote, useHost } from "./Remote";
 import { Range, Radar, Radar5, fiveAxes } from "./Coach";
+import { Rpg } from "./rpg/Rpg";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -219,8 +220,14 @@ function App() {
     if (queue[0] === r.sid && r.mic && !r.practice) U(queue.slice(1));
     M("result");
   }
+  const [rpg, setRpg] = useState(location.hash === "#rpg");
+  const openRpg = (on) => {
+    window.history.replaceState(null, "", on ? "#rpg" : location.pathname);
+    setRpg(on);
+  };
   let remote = useHost(queue, U);
   if (location.hash.startsWith("#remote=")) return <Remote />;
+  if (rpg) return <Rpg exit={() => openRpg(false)} />;
   if (run) return <Player {...{ run, finish }} />;
   let icons = [
     House,
@@ -487,6 +494,15 @@ function App() {
         <div className="screen" key={page}>
           {page === 0 ? (
             <>
+              <button className="rpg-door" onClick={() => openRpg(true)}>
+                <img src="/rpg/hero_f.webp" alt="" />
+                <img src="/rpg/lolo.webp" alt="" />
+                <span>
+                  <small>カラオケRPG</small>
+                  <b>サビどろぼう</b>
+                  物語をはじめる
+                </span>
+              </button>
               {live ? (
                 <LiveHome
                   {...{ queue, history, choose }}

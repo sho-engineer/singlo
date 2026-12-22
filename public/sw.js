@@ -1,4 +1,4 @@
-const key = "singlo-v23";
+const key = "singlo-v24";
 self.oninstall = (e) =>
   e.waitUntil(
     (async () => {
@@ -10,6 +10,7 @@ self.oninstall = (e) =>
         ...html.match(/\/assets\/[^"]+/g),
         "hero.webp",
         ...Array.from({ length: 16 }, (_, i) => "live/" + i + ".webp"),
+        ...["port", "night", "hero_m", "hero_f", "lolo", "shihan", "mio", "mio2", "mute", "noise"].map((n) => "rpg/" + n + ".webp"),
         "192.png",
         "icon-192.png",
         "icon-512.png",
