@@ -75,9 +75,12 @@ export const STEPS = [
     [K, "話はあとじゃ。まず一音。わしの出す音に、声を重ねてみい。"],
   ] },
   { type: "dojo", id: "first", name: "はじめての稽古", lesson: "one" },
-  { type: "story", id: "alley", name: "雨の岸壁通り", lines: [
+  { type: "story", id: "send", name: "表へ", lines: [
     [K, "うまく歌うな。届くように歌え。", { bg: "dojo" }],
-    [K, "その声なら、表の「あれ」にも届くかもしれん。"],
+    [K, "その声なら、岸壁通りの「あれ」にも届くかもしれん。"],
+    [R, "行ってみよう！　町の人にも、話を聞けるかも。"],
+  ] },
+  { type: "story", id: "alley", name: "雨の岸壁通り", place: "street", hint: "岸壁通りから、テープの音がする", lines: [
     [N, "雨の岸壁通り。磁気テープのかたまりが、笑っていた。", { bg: "street", fx: "shake", show: "noise" }],
     [Z, "ハズシタ　ハズシタ　ミンナ　ワラッタ", { fx: "noise", clue: "laugh" }],
     [R, "ノイズだ。歌えなかった人の後悔が、こぼれて影になったもの。"],
@@ -85,10 +88,13 @@ export const STEPS = [
     [R, "……ほんとだ。なんで知ってるんだろ。"],
     [R, "とにかく！　サビを歌っている間だけは、きみの声が、届く！"],
   ] },
-  { type: "battle", id: "b1", name: "雨の岸壁通り", song: "ame", enemy: "ノイズ", from: "忘れられた鼻歌", hp: 170, bg: "street" },
-  { type: "story", id: "bridge", name: "帰り道の影", lines: [
+  { type: "battle", id: "b1", name: "雨の岸壁通り", song: "ame", enemy: "ノイズ", from: "忘れられた鼻歌", hp: 225, rec: 1, xp: 60, foe: 12, bg: "street" },
+  { type: "story", id: "thanks", name: "戻った一人分", lines: [
     [O, "お……おお？　出る。サビが、出るぞ！", { bg: "street" }],
     [N, "一人分の歌が、町に戻った。空の端が、ほんの少しだけ薄い。"],
+    [R, "港のほう、見に行こう。……なんだか、呼ばれてる気がする。"],
+  ] },
+  { type: "story", id: "bridge", name: "帰り道の影", place: "pier", hint: "ロロが、港の堤防を気にしている", lines: [
     [N, "港の堤防で、{name}は足を止める。", { bg: "roof" }],
     [N, "小学生のころ、毎日ここを通った。となりには、いつも澪がいた。", { show: "mio" }],
     [N, "雨宮 澪。町でいちばん歌がうまかった、幼なじみ。いつも歌詞のノートを抱えていた。", { show: "mio" }],
@@ -97,10 +103,10 @@ export const STEPS = [
     [M, "…………"],
     [R, "来るよ。きみのその気持ち、狙われてる！", { bg: "street", fx: "shake" }],
   ] },
-  { type: "battle", id: "b2", name: "堤防の帰り道", song: "hashi", enemy: "ノイズ", from: "言えなかった「またね」", hp: 195, bg: "roof" },
-  { type: "story", id: "gate", name: "鍵穴のない倉庫", lines: [
-    [N, "ノイズのほどけたテープが一本、夜の港へ伸びている。", { bg: "roof" }],
-    [R, "たどってみよう。……ここで終わりだ。倉庫？"],
+  { type: "battle", id: "b2", name: "堤防の帰り道", song: "hashi", enemy: "ノイズ", from: "言えなかった「またね」", hp: 245, rec: 1, xp: 70, foe: 14, bg: "roof" },
+  { type: "story", id: "gate", name: "鍵穴のない倉庫", place: "ware", hint: "ほどけたテープが、古い倉庫へ伸びている", lines: [
+    [N, "ノイズのほどけたテープをたどって、夜の港。", { bg: "roof" }],
+    [R, "ここで終わりだ。……倉庫？"],
     [N, "鍵穴がない。かわりに、扉の真ん中に、小さなスピーカーのような穴。"],
     [R, "これ、耳だよ。声で開くんだ。"],
   ] },
@@ -126,8 +132,8 @@ export const STEPS = [
     [U, "そのマイク。……そう。そこに、いたの。"],
     [N, "ミュートが退く。代わりに、影がひとつ、立ちあがった。", { bg: "street", fx: "shake", show: "noise" }],
   ] },
-  { type: "battle", id: "b3", name: "盗めなかったサビ", song: "yoake", enemy: "ノイズ", from: "置いていかれた声", hp: 220, bg: "street" },
-  { type: "story", id: "before", name: "店を守る夜", lines: [
+  { type: "battle", id: "b3", name: "盗めなかったサビ", song: "yoake", enemy: "ノイズ", from: "置いていかれた声", hp: 265, rec: 2, xp: 80, foe: 16, bg: "street" },
+  { type: "story", id: "before", name: "店を守る夜", place: "karaoke", hint: "カラオケ夜明けの灯りが、消えている", lines: [
     [N, "店に戻ると、看板の灯りが消えていた。", { bg: "shop" }],
     [K, "来るぞ。店にたまった三十年分の「歌えなかった」が、まとめて来よる。"],
     [K, "カラオケ屋の壁はな、上手い歌より、震えた歌をよう覚えとる。"],
@@ -138,7 +144,7 @@ export const STEPS = [
     [R, "一曲、まるごと歌おう。Aメロで力をためて、サビで放つ！"],
     [R, "サビの直前、町じゅうの音が消える。そこで、止まらないで。"],
   ] },
-  { type: "battle", id: "boss", name: "夜明けのうた", song: "yoakeFull", enemy: "三十年のノイズ", from: "この店で歌えなかった、すべての声", hp: 360, bg: "street", boss: true },
+  { type: "battle", id: "boss", name: "夜明けのうた", song: "yoakeFull", enemy: "三十年のノイズ", from: "この店で歌えなかった、すべての声", hp: 370, rec: 3, xp: 150, foe: 20, bg: "street", boss: true },
   { type: "story", id: "end", name: "ひとすじの朝", lines: [
     [N, "雲が切れた。三日ぶりの光が、岸壁通りを一分だけ照らして、また消えた。", { bg: "dawn", fx: "glow" }],
     [N, "町じゅうの時計が、一分だけ進んだ。4時18分。"],

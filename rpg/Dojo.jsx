@@ -9,8 +9,8 @@ import { LESSONS, BELTS, beltOf, goalText, judge, listenSec, modelAt, modelSec, 
 import { Backdrop, art } from "./ui";
 
 const VOICES = [["低め", 48], ["ふつう", 55], ["高め", 60]];
-export function Dojo({ save, onPass, onBack, only, onNext }) {
-  const [id, setId] = useState(only || null), belt = beltOf(save.stars);
+export function Dojo({ save, onPass, onBack, only, start, onNext }) {
+  const [id, setId] = useState(only || start || null), belt = beltOf(save.stars);
   if (id) return <Lesson key={id} lesson={lessonOf(id)} save={save} onPass={onPass} onNext={onNext} onBack={() => (only ? onBack() : setId(null))} />;
   const next = BELTS[belt.i + 1];
   return (

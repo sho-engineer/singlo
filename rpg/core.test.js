@@ -4,7 +4,7 @@ import { SONGS, COUNT } from "./songs.js";
 import { STEPS, CLUES, WHO } from "./story.js";
 import { pagesOf } from "../phrase.js";
 import { triad } from "./band.js";
-import { strike, battleAdvice, LESSONS, judge, modelAt, modelSec, listenSec, beltOf, BELTS, voiceLock, sameWord } from "./core.js";
+import { strike, noteHit, battleAdvice, LESSONS, judge, modelAt, modelSec, listenSec, beltOf, BELTS, voiceLock, sameWord } from "./core.js";
 
 for (const s of Object.values(SONGS)) {
   assert.equal(pagesOf(s).length, s.lines.length, "1行が1フレーズ");
@@ -15,13 +15,16 @@ for (const s of Object.values(SONGS)) {
 }
 for (const b of STEPS.filter((x) => x.type === "battle")) {
   const n = SONGS[b.song].notes.length && pagesOf(SONGS[b.song]).filter((p) => p.notes[0].part === "chorus").length;
-  const dmg = (acc, grade, charge) => n * strike({ acc, grade, charge }).damage;
+  const dmg = (acc, grade, charge) => n * strike({ acc, grade, charge, hero: { level: b.rec, rec: b.rec } }).damage;
   assert(dmg(0.65, "yellow", b.boss ? 0.65 : 0) >= b.hp, b.id + ": 黄色がそろえば勝てる");
   assert(dmg(0.3, "blue", 0) < b.hp, b.id + ": 外してばかりでは勝てない");
 }
 assert.deepEqual(strike({ acc: null, grade: null, techs: ["fall"], charge: 1 }), { damage: 0, special: null, measured: false }, "無音は攻撃にならない");
 assert(strike({ acc: 0.7, grade: "yellow", techs: ["fall"] }).damage > strike({ acc: 0.7, grade: "yellow" }).damage);
 assert(strike({ acc: 0.7, grade: "yellow", techs: ["fall"], stars: { fall: 3 } }).damage > strike({ acc: 0.7, grade: "yellow", techs: ["fall"] }).damage);
+assert(strike({ acc: 0.7, grade: "yellow", hero: { level: 6 } }).damage > strike({ acc: 0.7, grade: "yellow", hero: { level: 1 } }).damage, "育成で強くなる");
+assert.equal(strike({ acc: 0, grade: "blue", hero: { level: 50 } }).damage, 0, "レベルが高くても、合っていない声は届かない");
+assert(noteHit([{ hit: true }, { hit: false }]) && !noteHit([]) && !noteHit(undefined));
 assert.match(battleAdvice([{ acc: null }], []), /測れません/);
 assert.match(battleAdvice([{ acc: 0.5, text: "あ" }], [-60, -50]), /低め/);
 

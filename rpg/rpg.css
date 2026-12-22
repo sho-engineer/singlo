@@ -238,3 +238,52 @@
 @media (orientation: landscape) and (max-height: 520px) { .poster { height: max(300px, 94svh); } .static { font-size: 24px; top: 17%; } .sheet { gap: 9px; } .graph canvas { height: 46svh; } }
 .sheet section { padding: 0; margin: 0; border: 0; box-shadow: none; }
 @media (min-width: 700px) and (min-height: 521px) { .poster { height: max(420px, 60svh); } .desk { gap: 14px; padding-top: 10px; } }
+
+/* 町 */
+.town > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.town-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 10px; align-items: center; justify-content: space-between; pointer-events: none; }
+.town-top > button { pointer-events: auto; background: var(--ink); color: var(--paper); padding: 8px 12px; }
+.me-card { gap: 9px; white-space: nowrap; flex: none; } .me-card span { width: 34px; height: 34px; overflow: hidden; border-radius: 4px; background: #a9c3c4; position: relative; } .me-card img { position: absolute; width: 230%; left: -62%; top: -4%; } .me-card small { color: #ffd68f; }
+.town .goal { padding: 8px 16px; background: rgb(16 24 50 / 0.86); border-radius: 4px; font-size: 14.5px; line-height: 1.5; text-align: center; } .town .goal:empty { display: none; }
+.pad { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+.pad button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; } .pad > button:not(.go) { width: 68px; height: 68px; background: var(--ink); color: var(--paper); border: 2px solid var(--paper); padding: 0; justify-content: center; }
+.pad .go { flex-wrap: wrap; max-width: 210px; justify-content: center; margin-inline: auto; } .pad .go small { flex-basis: 100%; font-weight: 600; font-size: 12.5px; }
+.pad > button:last-child { margin-left: auto; } .pad .go + button { margin-left: 0 !important; }
+.veil { position: absolute; inset: 0; z-index: 8; background: rgb(8 12 30 / 0.7); display: grid; place-items: center; }
+.slip.guide { align-self: center; margin: 0; } .guide .x { position: absolute; right: 8px; top: 8px; } .guide h3 { margin: 4px 0 -8px; font-size: 14px; }
+.spots { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; } .spots button { background: #ebcd9f; color: var(--ink); justify-content: center; } .spots .go { background: var(--red); color: #fff; grid-column: 1 / -1; }
+.guide ul { list-style: none; margin: 0; padding: 0; font-size: 13.5px; } .guide li b { margin-right: 10px; }
+.gift { position: fixed; z-index: 90; left: 50%; top: 76px; translate: -50%; padding: 10px 20px; background: #fffaf0; color: #1b2036; white-space: nowrap; pointer-events: none; border: 2px solid #1b2036; border-radius: 4px; font-weight: 800; animation: step-in 0.4s both; }
+
+/* 戦いの自分側 */
+.vital { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 30px; display: flex; gap: 14px; align-items: center; padding: 0 14px; background: rgb(16 24 50 / 0.92); font-size: 12px; line-height: 1; color: var(--paper); }
+.battle .enemy > canvas { height: calc(100% - 86px); }
+.vital b { font-size: 14px; white-space: nowrap; display: flex; align-items: baseline; } .vital b small { margin-left: 8px; color: #ffd68f; } .vital span { flex: 1; max-width: 260px; display: grid; grid-template-columns: 24px 1fr; align-items: center; }
+.vital i { height: 7px; background: #0b1023; border-radius: 2px; overflow: hidden; } .vital u { display: block; height: 100%; background: #6fc08a; transition: width 0.3s; } .vital .mp u { background: #7aa7e0; } .vital.down u { background: #d0432a; }
+.chain { position: absolute; z-index: 6; left: 5%; top: 30%; font: 400 clamp(17px, 3.6vw, 28px)/1 "Dela Gothic One", sans-serif; color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; animation: strike 1.1s forwards; pointer-events: none; } .chain b { font-weight: 400; font-size: 2.1em; color: #ffd23a; margin-right: 6px; }
+.slip .gain { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14.5px; } .gain strong { flex-basis: 100%; font: 400 22px "Dela Gothic One", sans-serif; color: var(--red); }
+.weak { font-weight: 800; color: #7c2531; }
+.keep { display: flex; gap: 10px; align-items: start; font-weight: 800; font-size: 14.5px; cursor: pointer; } .keep input { width: 22px; height: 22px; margin-top: 3px; flex: none; accent-color: var(--red); } .keep small { display: block; font-weight: 600; font-size: 12.5px; }
+
+/* 施設と成長 */
+.place .levels button { min-height: 46px; } .place .sheet { gap: 18px; }
+.items li { display: grid; gap: 4px; justify-items: start; padding: 14px 16px; background: #fff3dc; border: 2px solid #cdb489; border-radius: 6px; } .items li.on { border-color: var(--red); }
+.items button { width: auto; height: auto; display: inline-flex; background: var(--ink); color: var(--paper); padding: 9px 16px; border: 0; } .items em { color: var(--green); } .worn { display: flex; gap: 5px; align-items: center; font-size: 13.5px; font-weight: 800; min-height: 44px; }
+.purse b { font: 400 26px "Dela Gothic One", sans-serif; }
+.herocard { display: grid; grid-template-columns: minmax(90px, 170px) 1fr; gap: 20px; align-items: center; } .herocard > img { width: 100%; max-height: 300px; object-fit: contain; }
+.lv { font-size: 18px; } .lv b { font: 400 44px/1 "Dela Gothic One", sans-serif; } .xpbar { height: 12px; border: 2px solid var(--ink); border-radius: 3px; background: #ebcd9f; margin: 6px 0; } .xpbar i { display: block; height: 100%; background: var(--red); }
+.herocard dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 4px 18px; margin: 12px 0 0; } .herocard dl div { display: flex; justify-content: space-between; border-bottom: 1px solid #cdb489; } .herocard dd { margin: 0; font-weight: 800; }
+.voicenow { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-items: center; } .voicenow p { margin-bottom: 10px; } .voicenow b { font-size: 20px; }
+.place .radar5 { width: 100%; max-width: 360px; } .place .radar5 .grid { fill: none; stroke: #b79f78; } .place .radar5 .shape { fill: rgb(194 60 23 / 0.28); stroke: var(--red); stroke-width: 2.5; } .place .radar5 text { fill: var(--ink); font-size: 12px; font-weight: 700; } .place .radar5 .val { font-size: 13px; fill: #a3270b; }
+.pick { display: grid; font-size: 13px; font-weight: 800; } .pick select { min-width: 0; width: 100%; padding: 11px; font-size: 16px; background: #fff6e6; color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; }
+.trend { width: 100%; margin: 10px 0; } .trend line { stroke: #cdb489; } .trend text { font-size: 12px; fill: #5b4d3a; } .trend polyline { fill: none; stroke: var(--red); stroke-width: 2.5; } .trend circle { fill: var(--red); }
+.diffs { list-style: none; margin: 12px 0 0; padding: 0; } .diffs li { display: grid; grid-template-columns: 1fr auto 3.4em; gap: 14px; padding: 6px 0; border-bottom: 1px solid #cdb489; } .diffs em { font-style: normal; text-align: right; } .diffs .up { color: var(--green); font-weight: 800; }
+.take { display: grid; gap: 4px; margin-bottom: 14px; } .take audio { width: 100%; }
+.ending { overflow: auto; color: var(--ink); } .ending .backdrop { position: fixed; }
+.endcard { position: relative; text-align: center; padding: max(10svh, 40px) 20px 30px; } .endcard h1 { font-size: clamp(28px, 6.5vw, 60px); } .endcard ul { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; } .endcard li { display: grid; font-size: 14px; } .endcard li b { font: 400 28px/1.3 "Dela Gothic One", sans-serif; }
+.nextup { position: relative; overflow: hidden; width: min(860px, calc(100% - 24px)); min-height: 340px; margin: 0 auto 30px; padding: 30px 26px; background: #2a2032; color: var(--paper); border-radius: 8px; display: grid; align-items: end; } .nextup img { position: absolute; right: 4%; top: 6%; height: 210%; } .nextup div { position: relative; max-width: 62%; display: grid; gap: 8px; justify-items: start; } .nextup h2 { font-size: clamp(24px, 5vw, 40px); }
+@media (max-width: 699px) { .nextup img { right: -16%; opacity: 0.75; } }
+@media (orientation: landscape) and (max-height: 520px) { .battle .enemy > canvas { height: calc(100% - 26px); } .vital { height: 24px; } .strike { left: 20%; } }
+@media (orientation: landscape) and (max-height: 520px) { .pad > button:not(.go) { width: 58px; height: 58px; } .pad .go { flex-wrap: nowrap; max-width: none; padding: 10px 20px; } .pad .go small { flex-basis: auto; } }
+.rpg.place .radar5 text .val { fill: #a3270b; }
+.gift { top: max(12px, env(safe-area-inset-top)); }

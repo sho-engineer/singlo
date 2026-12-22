@@ -1,18 +1,18 @@
 // サビどろぼうの戦いと道場の判定。入力はすべてマイクで測った音程で、乱数や固定の点は使わない
 import { detect } from "../technique.js";
+import { power } from "./hero.js";
 
 // ── 戦い ───────────────────────────────
-// 正確さの色（虹・黄・赤・青）ごとの威力
-export const POWER = { rainbow: 1.35, yellow: 1.1, red: 0.9, blue: 0.55 };
 export const SPECIAL = { shakuri: "昇り潮", kobushi: "返し波", fall: "流れ星", vibrato: "さざなみ" };
 // 1フレーズの攻撃。acc = 合っていた割合（null は声が測れなかった）、techs = 出したテクニック、
 // stars = 道場で取った星（技ごと0〜3）、charge = Aメロで溜めた力（0〜1）
-export function strike({ acc, grade, techs = [], stars = {}, charge = 0 }) {
+// 威力は hero.js の「戦う力」（歌40・育成30・改善20・装備と仲間10）で決まる。声が合っていないほど、育成の分も届かない
+export function strike({ acc, grade, techs = [], stars = {}, charge = 0, hero = {}, boost = 1 }) {
   if (acc == null || !grade) return { damage: 0, special: null, measured: false };
-  const base = acc * 100 * POWER[grade],
+  const base = 150 * power({ acc, level: 1, ...hero }).total * Math.min(1, acc / 0.4),
     extra = techs.reduce((sum, t) => sum + 8 + 4 * (stars[t] || 0), 0),
     special = techs.length ? techs.reduce((a, b) => ((stars[b] || 0) > (stars[a] || 0) ? b : a)) : null;
-  return { damage: Math.round((base + Math.min(60, extra)) * (1 + charge * 0.5)), special, measured: true };
+  return { damage: Math.round((base + Math.min(60, extra)) * (1 + charge * 0.5) * boost), special, measured: true };
 }
 // 終わったあとの一言。測った音のずれから決める
 export function battleAdvice(phrases, errors) {
@@ -25,6 +25,11 @@ export function battleAdvice(phrases, errors) {
   const worst = phrases.reduce((a, b) => ((b.acc ?? 1) < (a.acc ?? 1) ? b : a));
   return worst.acc < 0.6 ? `「${worst.text}」がいちばん外れました。お手本をもう一度聴くと当てやすくなります。` : "音程は安定しています。道場の技を入れると、さらに強くなります。";
 }
+
+// コンボ: 続けて合わせた音の数。節目でだけ効果が出る（表示も節目だけ）
+export const COMBO = { 5: ["追撃", 12], 10: ["クリティカル", 0], 20: ["必殺の構え", 0], 30: ["追撃", 24], 50: ["追撃", 36], 100: ["追撃", 60] };
+// 1つの音が合っていたか: 測れた声のうち、半分以上が幅の中（測れなければ外れ）
+export const noteHit = (list) => !!list?.length && list.filter((x) => x.hit).length * 2 >= list.length;
 
 // ── 道場 ───────────────────────────────
 export const LESSONS = [

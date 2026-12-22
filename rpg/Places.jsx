@@ -1,0 +1,154 @@
+// 町の施設: カラオケ夜明け・楽器工房・記憶の図書館・自分の成長
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, Mic, Swords, Trash2, Play } from "lucide-react";
+import { songs } from "../music";
+import { Radar5 } from "../Coach";
+import { generateBattle, DIFFICULTY, FOES } from "../engine/songbattle";
+import { ITEMS, SLOTS, STAT, statsOf, levelOf } from "./hero";
+import { current, compare, advise } from "./voice";
+import { loadTakes, dropTakes } from "./takes";
+import { CLUES, STEPS } from "./story";
+import { SONGS } from "./songs";
+import { TAPES } from "./townmap";
+import { Backdrop, art } from "./ui";
+
+const titleOf = (sid) => (songs.find((s) => s.id === sid) || Object.values(SONGS).find((s) => s.id === sid))?.title || "曲";
+const NOTE = ["ド", "ド♯", "レ", "レ♯", "ミ", "ファ", "ファ♯", "ソ", "ソ♯", "ラ", "ラ♯", "シ"];
+const noteName = (p) => NOTE[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
+export function Room({ bg, title, onBack, children }) {
+  return (
+    <div className="rpg dojo place">
+      <Backdrop name={bg} />
+      <div className="sheet"><button className="back" onClick={onBack}><ArrowLeft size={19} />町へもどる</button><h1>{title}</h1>{children}</div>
+    </div>
+  );
+}
+const Bonus = ({ item }) => <em>{Object.keys(STAT).filter((k) => item[k]).map((k) => `${STAT[k]}+${item[k]}`).join("　")}</em>;
+
+export function Karaoke({ save, onBack, onQuest, onNormal }) {
+  const [diff, setDiff] = useState("normal"), list = useMemo(() => songs.map((s) => [s, generateBattle(s, diff)]), [diff]), open = save.flags.includes("b1"), { level } = levelOf(save.xp);
+  return (
+    <Room bg="shop" title="カラオケ夜明け" onBack={onBack}>
+      <div className="acts"><button className="go" onClick={onNormal}><Mic size={19} />ふつうに歌う</button></div>
+      <section>
+        <h2>フリークエスト</h2>
+        {!open ? <p>はじめてのノイズを祓うと、好きな曲で戦えるようになります。</p> : <>
+          <div className="levels" role="group" aria-label="難易度">{Object.entries(DIFFICULTY).map(([k, [n, , tol]]) => <button key={k} aria-pressed={diff === k} onClick={() => setDiff(k)}>{n}<small>合格の幅 ±{tol}¢</small></button>)}</div>
+          <ul className="lessons quests">
+            {list.map(([s, b]) => (
+              <li key={s.id}><button onClick={() => onQuest(s, b)}>
+                <b>{s.title}</b><small>{b.foe.name}　目安 Lv.{b.rec}{b.rec > level ? "（いまは Lv." + level + "）" : ""}</small><em>{b.foe.weak}</em>
+                {save.won["q" + s.id + diff] && <Check className="dan" size={20} aria-label="祓った" />}
+              </button></li>
+            ))}
+          </ul>
+        </>}
+      </section>
+    </Room>
+  );
+}
+
+export function Craft({ save, onBack, onBuy, onEquip }) {
+  return (
+    <Room bg="shop" title="楽器工房" onBack={onBack}>
+      <p className="purse">夜光貨　<b>{save.coin}</b></p>
+      <Items save={save} onEquip={onEquip} onBuy={onBuy} ids={Object.keys(ITEMS)} />
+    </Room>
+  );
+}
+function Items({ save, ids, onEquip, onBuy }) {
+  return Object.entries(SLOTS).map(([slot, name]) => (
+    <section key={slot}><h2>{name}</h2><ul className="lessons items">
+      {ids.filter((id) => ITEMS[id].slot === slot).map((id) => {
+        const it = ITEMS[id], have = save.items.includes(id), on = save.equip[slot] === id;
+        return (
+          <li key={id} className={on ? "on" : ""}><b>{it.name}</b><small>{it.text}</small><Bonus item={it} />
+            {on ? <span className="worn"><Check size={16} />装備中</span> : have ? <button onClick={() => onEquip(slot, id)}>装備する</button> : it.cost ? <button disabled={save.coin < it.cost} onClick={() => onBuy(id)}>夜光貨 {it.cost} と交換</button> : <span className="worn">{it.from}</span>}
+          </li>
+        );
+      })}
+    </ul></section>
+  ));
+}
+
+export function Library({ save, onBack, onReplay }) {
+  const [takes, setTakes] = useState({}), name = save.name || "ハル";
+  useEffect(() => { loadTakes().then(setTakes); }, []);
+  const seen = new Set(save.foes);
+  return (
+    <Room bg="room" title="記憶の図書館" onBack={onBack}>
+      <section><h2>残した歌声</h2>
+        {takes.first ? <>
+          <Take label="はじめての歌声" take={takes.first} />{takes.last && <Take label="いちばん新しい歌声" take={takes.last} />}
+          <button className="quietbtn" onClick={async () => { await dropTakes(); setTakes({}); }}><Trash2 size={16} />この端末から歌声を消す</button>
+        </> : <p>まだありません。「夜明けのうた」を歌うときに、残すかどうかを選べます。</p>}
+      </section>
+      <section className="notebook"><h2>手帳（{save.clues.length} / {Object.keys(CLUES).length}）</h2>
+        <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", name)}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul></section>
+      <section className="notebook"><h2>拾ったテープ（{save.tapes.length} / {TAPES.length}）</h2>
+        <ul>{TAPES.map((t, i) => save.tapes.includes(i) ? <li key={i}><b>{t.label}</b>{t.text}</li> : <li key={i} className="blank">町のどこかに落ちている</li>)}</ul></section>
+      <section className="notebook"><h2>ノイズ図鑑</h2>
+        <ul>{FOES.map((f) => seen.has(f.id) ? <li key={f.id}><b>{f.name}</b>弱点　{f.weak}</li> : <li key={f.id} className="blank">まだ祓っていない</li>)}</ul></section>
+      <section><h2>回想</h2><ol className="steps">{STEPS.map((s, i) => <li key={s.id}><button disabled={i >= save.best} onClick={() => onReplay(i)}>{i >= save.best ? "？？？" : s.name}</button></li>)}</ol></section>
+    </Room>
+  );
+}
+function Take({ label, take }) {
+  const url = useMemo(() => URL.createObjectURL(take.blob), [take]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return <div className="take"><b>{label}</b><small>{new Date(take.at).toLocaleDateString("ja-JP")}　{titleOf(take.sid)}{take.entry && `　音程 ${Math.round(take.entry.axes.acc * 100)}`}</small><audio controls src={url} aria-label={label} /></div>;
+}
+
+export function Status({ save, onBack, onEquip, onDojo }) {
+  const [tab, setTab] = useState("hero"), l = levelOf(save.xp), st = statsOf(save.xp, save.equip);
+  return (
+    <Room bg="dojo" title={save.name || "ハル"} onBack={onBack}>
+      <div className="levels tabs" role="group" aria-label="表示"><button aria-pressed={tab === "hero"} onClick={() => setTab("hero")}>キャラクター</button><button aria-pressed={tab === "voice"} onClick={() => setTab("voice")}>ほんとうの歌声</button></div>
+      {tab === "hero" ? <>
+        <div className="herocard"><img src={art(save.hero)} alt="" /><div>
+          <p className="lv">Lv.<b>{l.level}</b></p>
+          <div className="xpbar" role="meter" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax={l.next || 1} aria-valuenow={l.into}><i style={{ width: l.next ? (l.into / l.next) * 100 + "%" : "100%" }} /></div>
+          <small>{l.next ? `次のレベルまで 経験値 ${l.next - l.into}` : "これ以上は上がりません"}</small>
+          <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}</dd></div>)}</dl>
+        </div></div>
+        <Items save={save} onEquip={onEquip} ids={save.items} />
+      </> : <Voice save={save} onDojo={onDojo} />}
+    </Room>
+  );
+}
+function Voice({ save, onDojo }) {
+  const c = current(save.log), tip = advise(save.log), sets = useMemo(() => { const m = new Map(); for (const r of save.log) { const k = r.sid + "|" + r.key; m.set(k, [...(m.get(k) || []), r]); } return [...m.entries()].sort((a, b) => b[1].length - a[1].length); }, [save.log]);
+  const [pick, setPick] = useState(null), [span, setSpan] = useState(null);
+  if (!c) return <p>まだ記録がありません。戦いで歌うと、マイクで測れた声だけがここに残ります。</p>;
+  const [, runs] = sets.find(([k]) => k === pick) || sets[0], diff = compare(save.log, runs[0].sid, runs[0].key, span), W = 560, H = 150, x = (i) => 34 + (i / Math.max(1, runs.length - 1)) * (W - 50), y = (v) => 12 + (1 - v) * (H - 34);
+  return <>
+    <p className="fine">マイクで測った値です。レベルや装備では変わりません。</p>
+    <div className="voicenow"><Radar5 items={c.axes} /><div>
+      <p>直近 {c.runs} 回の平均</p>
+      {c.low != null && <p>安定して歌えた音域<br /><b>{noteName(c.low)} 〜 {noteName(c.high)}</b></p>}
+      <p>いま伸ばすなら<br /><b>{tip.axis}</b></p><button className="go" onClick={() => onDojo(tip.lesson[0])}><Swords size={18} />{tip.lesson[1]}の稽古</button>
+    </div></div>
+    <section><h2>同じ曲での変化</h2>
+      <label className="pick">曲<select value={pick || sets[0][0]} onChange={(e) => setPick(e.target.value)}>{sets.map(([k, r]) => <option key={k} value={k}>{titleOf(r[0].sid)}　キー{r[0].key > 0 ? "+" : ""}{r[0].key}（{r.length}回）</option>)}</select></label>
+      <svg viewBox={`0 0 ${W} ${H}`} className="trend" role="img" aria-label={`音程の変化。${runs.map((r) => Math.round(r.axes.acc * 100)).join("、")}`}>
+        {[0, 0.5, 1].map((v) => <g key={v}><line x1="34" x2={W - 10} y1={y(v)} y2={y(v)} /><text x="26" y={y(v) + 4} textAnchor="end">{v * 100}</text></g>)}
+        <polyline points={runs.map((r, i) => x(i) + "," + y(r.axes.acc)).join(" ")} />
+        {runs.map((r, i) => <circle key={i} cx={x(i)} cy={y(r.axes.acc)} r="4.5"><title>{new Date(r.at).toLocaleDateString("ja-JP")} 音程 {Math.round(r.axes.acc * 100)}</title></circle>)}
+        <text x={W - 10} y={H - 4} textAnchor="end">音程（左が古い記録）</text>
+      </svg>
+      <div className="levels" role="group" aria-label="比べる相手">{[[null, "はじめの頃と"], [7, "前の週と"], [30, "前の月と"]].map(([d, n]) => <button key={n} aria-pressed={span === d} onClick={() => setSpan(d)}>{n}</button>)}</div>
+      {diff ? <ul className="diffs">{diff.map((d) => { const v = Math.round((d.now - d.past) * 100); return <li key={d.k}><span>{d.name}</span><b>{Math.round(d.past * 100)} → {Math.round(d.now * 100)}</b><em className={v > 0 ? "up" : ""}>{v > 0 ? "+" : ""}{v}</em></li>; })}</ul> : <p>比べるには、同じ曲・同じキーの記録がもう少し必要です。</p>}
+    </section>
+  </>;
+}
+
+export function Ending({ save, onTown }) {
+  const l = levelOf(save.xp), log = save.log.at(-1);
+  return (
+    <div className="rpg ending"><Backdrop name="dawn" />
+      <div className="endcard"><small>第1話</small><h1>夜明け前の店　おわり</h1>
+        <ul><li><b>Lv.{l.level}</b>{save.name || "ハル"}</li><li><b>{save.clues.length} / {Object.keys(CLUES).length}</b>手がかり</li><li><b>{save.tapes.length} / {TAPES.length}</b>テープ</li>{log && <li><b>{Math.round(log.axes.acc * 100)}</b>最後に測った音程</li>}</ul></div>
+      <div className="nextup"><img src={art("riku")} alt="" /><div><small>次回　第2話（制作中）</small><h2>高架下の8ビート</h2><p>「数えるな。……止まるから」</p><p>拍を失くした太鼓打ちと、止まらない電車の音。</p><button className="go" onClick={onTown}>町を歩く</button></div></div>
+    </div>
+  );
+}
