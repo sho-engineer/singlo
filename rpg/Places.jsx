@@ -25,11 +25,12 @@ export function Room({ bg, title, onBack, children }) {
 }
 const Bonus = ({ item }) => <em>{Object.keys(STAT).filter((k) => item[k]).map((k) => `${STAT[k]}+${item[k]}`).join("　")}</em>;
 
-export function Karaoke({ save, onBack, onQuest, onNormal }) {
+export function Karaoke({ save, onBack, onQuest, onNormal, onOpen }) {
   const [diff, setDiff] = useState("normal"), list = useMemo(() => songs.map((s) => [s, generateBattle(s, diff)]), [diff]), open = save.flags.includes("b1"), { level } = levelOf(save.xp);
   return (
     <Room bg="shop" title="カラオケ夜明け" onBack={onBack}>
-      <div className="acts"><button className="go" onClick={onNormal}><Mic size={19} />ふつうに歌う</button></div>
+      <div className="acts"><button className="go" onClick={onOpen}><Swords size={19} />好きな曲で戦う</button><button onClick={onNormal}><Mic size={19} />ふつうに歌う</button></div>
+      <p>「好きな曲で戦う」は、テレビやYouTube、楽器の伴奏で歌えます。</p>
       <section>
         <h2>フリークエスト</h2>
         {!open ? <p>はじめてのノイズを祓うと、好きな曲で戦えるようになります。</p> : <>
@@ -116,10 +117,15 @@ export function Status({ save, onBack, onEquip, onDojo }) {
     </Room>
   );
 }
+// 正解のメロディがない歌の記録。物差しがちがうので、上の「音程」とは混ぜない
+function OpenLog({ list }) {
+  if (!list?.length) return null;
+  return <section><h2>好きな曲の記録</h2><ul className="diffs">{list.slice(-8).reverse().map((r) => <li key={r.at}><span>{r.name || "曲名なし"}</span><b>{r.total == null ? "測定不能" : r.total.toFixed(1) + "点"}</b><em>{r.beaten}体</em></li>)}</ul><p className="fine">簡易採点です。原曲どおりの音程かどうかは測っていません。</p></section>;
+}
 function Voice({ save, onDojo }) {
   const c = current(save.log), tip = advise(save.log), sets = useMemo(() => { const m = new Map(); for (const r of save.log) { const k = r.sid + "|" + r.key; m.set(k, [...(m.get(k) || []), r]); } return [...m.entries()].sort((a, b) => b[1].length - a[1].length); }, [save.log]);
   const [pick, setPick] = useState(null), [span, setSpan] = useState(null);
-  if (!c) return <p>まだ記録がありません。戦いで歌うと、マイクで測れた声だけがここに残ります。</p>;
+  if (!c) return <><p>まだ記録がありません。戦いで歌うと、マイクで測れた声だけがここに残ります。</p><OpenLog list={save.open} /></>;
   const [, runs] = sets.find(([k]) => k === pick) || sets[0], diff = compare(save.log, runs[0].sid, runs[0].key, span), W = 560, H = 150, x = (i) => 34 + (i / Math.max(1, runs.length - 1)) * (W - 50), y = (v) => 12 + (1 - v) * (H - 34);
   return <>
     <p className="fine">マイクで測った値です。レベルや装備では変わりません。</p>
@@ -139,6 +145,7 @@ function Voice({ save, onDojo }) {
       <div className="levels" role="group" aria-label="比べる相手">{[[null, "はじめの頃と"], [7, "前の週と"], [30, "前の月と"]].map(([d, n]) => <button key={n} aria-pressed={span === d} onClick={() => setSpan(d)}>{n}</button>)}</div>
       {diff ? <ul className="diffs">{diff.map((d) => { const v = Math.round((d.now - d.past) * 100); return <li key={d.k}><span>{d.name}</span><b>{Math.round(d.past * 100)} → {Math.round(d.now * 100)}</b><em className={v > 0 ? "up" : ""}>{v > 0 ? "+" : ""}{v}</em></li>; })}</ul> : <p>比べるには、同じ曲・同じキーの記録がもう少し必要です。</p>}
     </section>
+    <OpenLog list={save.open} />
   </>;
 }
 

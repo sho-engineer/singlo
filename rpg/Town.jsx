@@ -224,7 +224,7 @@ export function Town({ save, goal, hint, won, party = [], onReach, onEnter, onTa
             <button className="x" aria-label="閉じる" onClick={() => setMenu(false)}><X /></button>
             <h2>町の案内</h2>
             <div className="spots">
-              {goal && <button className="go" onClick={() => { st.current.x = place(goal).x; setMenu(false); }}>目的地へ<small>{place(goal).name}</small></button>}
+              {goal && <button className="go" onClick={() => { st.current.x = place(goal).x; setTalk(null); setMenu(false); }}>目的地へ<small>{place(goal).name}</small></button>}
               {PLACES.filter((p) => ["karaoke", "dojo", "craft", "library"].includes(p.id)).map((p) => <button key={p.id} disabled={!known(p)} onClick={() => { st.current.x = p.x; onEnter(p.id); }}>{known(p) ? p.name : "？？？"}</button>)}
               <button onClick={() => onEnter("status")}>装備と成長</button>
               <button onClick={onExit}>表紙へもどる</button>

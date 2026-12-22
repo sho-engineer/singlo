@@ -287,3 +287,25 @@
 @media (orientation: landscape) and (max-height: 520px) { .pad > button:not(.go) { width: 58px; height: 58px; } .pad .go { flex-wrap: nowrap; max-width: none; padding: 10px 20px; } .pad .go small { flex-basis: auto; } }
 .rpg.place .radar5 text .val { fill: #a3270b; }
 .gift { top: max(12px, env(safe-area-inset-top)); }
+
+/* 好きな曲で戦う: 動画と戦闘は別の枠に置き、動画には何も重ねない */
+.openb.choosing { overflow: auto; } .openb.choosing > .backdrop { position: fixed; }
+.openb .levels button { min-height: 52px; justify-items: center; }
+.pick input { min-width: 0; width: 100%; padding: 11px; font-size: 16px; background: #fff6e6; color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; }
+.tip { display: flex; gap: 10px; align-items: center; font-size: 14.5px; } .tip svg { flex: none; }
+.finder { display: grid; gap: 10px; } .finder form label { font-size: 13px; font-weight: 800; } .finder form div { display: flex; gap: 8px; } .finder input { flex: 1; min-width: 0; padding: 11px; font-size: 16px; background: #fff6e6; color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; } .finder .go { padding: 10px 16px; white-space: nowrap; }
+.finder ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .finder li button { width: 100%; justify-content: flex-start; text-align: left; gap: 12px; background: #fff3dc; color: var(--ink); padding: 8px; } .finder img { width: 112px; aspect-ratio: 16/9; object-fit: cover; flex: none; } .finder li small { display: block; font-weight: 600; } .finder a, .yt-under a { color: inherit; }
+.yt-pane { position: relative; z-index: 2; background: #0b0f20; } .yt-box { width: 100%; aspect-ratio: 16/9; min-height: 200px; } .yt-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+.yt-pane .error { padding: 10px 14px; font-size: 14px; } .yt-under { display: flex; justify-content: space-between; align-items: center; padding: 4px 14px; font-size: 13.5px; } .yt-under a { display: flex; gap: 5px; align-items: center; min-height: 44px; } .yt-under button { color: var(--paper); text-decoration: underline; }
+.openb.choosing .yt-pane { width: min(560px, 100%); margin: 0 auto; }
+.openb.fighting { display: flex; flex-direction: column; } .openb.fighting .yt-pane { flex: none; }
+.arena { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; } .arena .close { top: 8px; } .openb.fighting:not(.with-yt) .arena .close { top: max(12px, env(safe-area-inset-top)); }
+.with-yt .foe { top: 8px; } .arena .cutin { height: 46%; } .arena .strike { top: 20%; font-size: clamp(20px, 4.4vw, 38px); } .arena .strike small { display: block; font-size: 0.6em; color: #fff; }
+.voicelane { display: block; width: 100%; height: clamp(64px, 14svh, 150px); }
+.lanefoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .lanefoot span { position: relative; padding-left: 74px; font-size: 13px; color: #a9b3d6; } .lanefoot span.on { color: #ffd23a; } .lanefoot i { position: absolute; left: 0; top: 50%; height: 6px; max-width: 64px; background: currentColor; border-radius: 3px; } .lanefoot button { background: var(--red); color: #fff; }
+.arena .slip { position: absolute; left: 50%; bottom: 0; translate: -50%; max-height: calc(100% - 16px); }
+.tuning { text-align: center; justify-items: center; } .tuning strong { font: 400 64px/1 "Dela Gothic One", sans-serif; color: var(--red); }
+@media (orientation: landscape) { .openb.fighting.with-yt { flex-direction: row; } .openb.fighting.with-yt .yt-pane { width: 46%; min-width: 356px; display: grid; align-content: center; } }
+@media (orientation: landscape) and (max-height: 520px) { .arena .slip { right: auto; width: calc(100% - 20px); } .with-yt .foe { width: calc(100% - 80px); } .voicelane { height: 24svh; } }
+.sheet { grid-template-columns: minmax(0, 1fr); } .finder, .finder li { min-width: 0; } .finder { grid-template-columns: minmax(0, 1fr); } .finder li span { min-width: 0; overflow-wrap: anywhere; }
+@media (orientation: landscape) and (max-height: 520px) { .arena .strike { font-size: 17px; top: 34%; left: 0; } .arena .strike small { display: inline; margin-left: 6px; } }

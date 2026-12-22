@@ -1,6 +1,6 @@
 // サビどろぼう: 表紙、物語、道場、戦いをつなぐ。進み具合はこの端末の中だけに保存する
 import React, { useEffect, useRef, useState } from "react";
-import { X, FastForward, ChevronDown, Check, Swords, BookOpen, NotebookPen } from "lucide-react";
+import { X, FastForward, ChevronDown, Check, Swords, Music, BookOpen, NotebookPen } from "lucide-react";
 import { STEPS, EPISODES, WHO, TITLE, CLUES } from "./story";
 import { Puzzle } from "./Puzzle";
 import { BELTS, beltOf } from "./core";
@@ -10,6 +10,7 @@ import { Town } from "./Town";
 import { TAPES } from "./townmap";
 import { ITEMS } from "./hero";
 import { KEEP } from "./voice";
+import { OpenBattle } from "./OpenBattle";
 import { Karaoke, Craft, Library, Status, Ending } from "./Places";
 import { Backdrop, art } from "./ui";
 import "@fontsource/dela-gothic-one";
@@ -17,7 +18,7 @@ import "./rpg.css";
 
 // 前の版の保存（場面の番号だけ）を、今の並びに合わせる
 const OLD = ["open", "q1", "down", "first", "alley", "b1", "bridge", "b2", "gate", "q2", "thief", "b3", "before", "boss", "end", "q3", "last"];
-const EMPTY = { v: 2, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], x: 1180 };
+const EMPTY = { v: 2, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], x: 1180 };
 function load() {
   try {
     const s = JSON.parse(localStorage.rpg || "{}");
@@ -77,7 +78,8 @@ export function Rpg({ exit }) {
       }} />;
   else if (view === "town") page = <Town save={full} goal={step.place} hint={step.place ? step.hint : over ? "灯りが少し戻った町" : ""} won={BATTLES.filter((id) => save.won[id] || flags.includes(id)).length} onReach={() => setView("play")} onEnter={setView} onMove={(x) => put({ x })} onExit={back}
     onTape={(i) => put({ tapes: [...latest.current.tapes, i], xp: latest.current.xp + 10 })} />;
-  else if (view === "karaoke") page = <Karaoke save={full} onBack={town} onNormal={exit} onQuest={(s, b) => { setQuest({ id: "q" + s.id + b.difficulty, free: b, song: s.id, enemy: b.foe.name, from: s.title, hp: b.hp, rec: b.rec, bg: b.stage }); setView("quest"); }} />;
+  else if (view === "open") page = <OpenBattle save={save} onExit={() => (flags.includes("send") ? setView("karaoke") : back())} onEnd={(r) => { const s = latest.current; put({ xp: s.xp + r.xp, coin: s.coin + r.coin, open: r.entry ? [...s.open, r.entry].slice(-100) : s.open, foes: [...new Set([...s.foes, ...r.foes])] }); }} />;
+  else if (view === "karaoke") page = <Karaoke save={full} onOpen={() => setView("open")} onBack={town} onNormal={exit} onQuest={(s, b) => { setQuest({ id: "q" + s.id + b.difficulty, free: b, song: s.id, enemy: b.foe.name, from: s.title, hp: b.hp, rec: b.rec, bg: b.stage }); setView("quest"); }} />;
   else if (view === "craft") page = <Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
   else if (view === "library") page = <Library save={save} onBack={town} onReplay={goTo} />;
   else if (view === "status") page = <Status save={save} onBack={town} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
@@ -116,6 +118,7 @@ export function Rpg({ exit }) {
             <BookOpen size={20} />{!started ? "第1話をはじめる" : over ? "町を歩く" : "つづきから"}
           </button>
           <button onClick={() => setView("dojo")}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
+          <button onClick={() => setView("open")}><Music size={19} />好きな曲で戦う</button>
         </div>
         {started && (
           <details>

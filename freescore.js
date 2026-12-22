@@ -100,11 +100,11 @@ export function sumChroma(frames) {
   return c;
 }
 
-export function freeScore(frames) {
-  const voiced = frames.filter((f) => Number.isFinite(f.pitch));
-  if (voiced.length * STEP < 10) return null; // 歌声が10秒未満なら採点しない
-  const segs = segments(frames),
-    off = tuning(segs.flatMap((s) => s.p));
+// 歌声だけから測れるもの（すべて0〜1）。1曲の採点にも、1フレーズの攻撃（rpg/open.js）にも同じ物差しを使う
+export function voiceParts(frames, tuned) {
+  const voiced = frames.filter((f) => Number.isFinite(f.pitch)),
+    segs = segments(frames),
+    off = tuned ?? tuning(segs.flatMap((s) => s.p));
   // 音程の正確さ: 各音符の中央値と、最も近い半音とのずれ（全体のずれは補正）
   const centsOff = segs.map((s) => {
     const m = [...s.p].sort((a, b) => a - b)[Math.floor(s.p.length / 2)] - off;
@@ -125,6 +125,11 @@ export function freeScore(frames) {
   // 発声: 曲のうち歌っていた時間（休符を考えて5割で満点）
   const start = frames.findIndex((f) => Number.isFinite(f.pitch));
   const coverage = unit(voiced.length / (frames.length - start) / 0.5);
+  return { voiced, segs, off, accuracy, wobble, stability, longSec, sustain, dynamics, coverage };
+}
+export function freeScore(frames) {
+  if (frames.filter((f) => Number.isFinite(f.pitch)).length * STEP < 10) return null; // 歌声が10秒未満なら採点しない
+  const { voiced, off, accuracy, wobble, stability, sustain, dynamics, coverage } = voiceParts(frames);
   // 伴奏との調和（タブの音を共有したときのみ）
   const song = keyOf(sumChroma(frames));
   const h = voiced
