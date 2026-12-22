@@ -50,7 +50,7 @@ try {
   await page.getByRole("heading", { name: "採点中" }).waitFor({ timeout: 8000 });
   await page.waitForTimeout(13000);
   // 歌唱画面: バーの描画とコンボ表示
-  await page.locator(".yt-sing canvas").waitFor();
+  await page.locator(".yt-sing canvas:not(.fx)").waitFor();
   assert(/PERFECT|GREAT|GOOD/.test(await page.locator(".yt-sing .k-status").innerText()));
   await page.screenshot({ path: "screenshot-ytsing.png" });
   // 規約: プレーヤーは 200px 四方以上で画面内にあり、手前に何も重ならない（どの点を押してもプレーヤーに届く）
@@ -63,7 +63,7 @@ try {
         const top = document.elementFromPoint(b.left + (b.width * i) / 12, b.top + (b.height * j) / 12);
         if (top !== el) return top?.className || top?.tagName;
       }
-    const c = document.querySelector(".yt-sing canvas").getBoundingClientRect();
+    const c = document.querySelector(".yt-sing canvas:not(.fx)").getBoundingClientRect();
     return c.top < b.bottom - 1 && c.left < b.right - 1 ? "lane is under the player" : c.height < 100 ? "lane too small" : null;
   });
   assert.equal(covered, null);

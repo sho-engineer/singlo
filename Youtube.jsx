@@ -10,9 +10,11 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { microphone, ComboBurst } from "./Player";
-import { voiceLane, voiceRange, pitchBoard } from "./pitch";
+import { voiceLane, voiceRange, pitchBoard, pageBoard, pageLayout, rectsOf } from "./pitch";
+import { pagesOf, phraseAccuracy, gradeOf, Feeling, TechCounter } from "./phrase";
+import { Fx, centerIn, TECH_COLOR } from "./fx";
+import { TechRow, PhraseTag, PhraseTally } from "./Gauges";
 import { UNIT, loadGuide, saveGuide, removeGuide, guideFromVoice, guideFromMidi, GuideMatch, VideoClock } from "./ytguide";
-import { detect, NAMES } from "./technique";
 import { Reveal } from "./Reveal";
 import { yin, hz } from "./sound";
 import { Lock } from "./Access";
@@ -97,7 +99,11 @@ function Voice({ id, title, frame, onSing }) {
     r.tab?.getTracks().forEach((t) => t.stop());
     r.ctx?.close();
     const res = r.frames ? freeScore(r.frames) : null;
-    if (res) res.prev = bestScores()[id];
+    if (res) {
+      res.prev = bestScores()[id];
+      res.sense = r.feeling.value == null ? null : Math.round(r.feeling.value * 100);
+      res.phrases = r.feeling.phrases;
+    }
     if (res && r.match) {
       res.match = r.match.result(STEP);
       res.guide = r.guide.source;
@@ -187,8 +193,10 @@ function Voice({ id, title, frame, onSing }) {
         combo: 0,
         judge: "",
         range: { lo: 57, hi: 67 },
-        techSeen: 0,
         techCheck: 0,
+        counter: new TechCounter(),
+        feeling: new Feeling(),
+        marks: [],
         clock: clock.current,
         sung: [], // 動画の時刻つきの声の高さ（お手本づくり用。この端末の中だけで使う）
         guide: guide && useIt ? guide : null,
@@ -237,9 +245,11 @@ function Voice({ id, title, frame, onSing }) {
         if (bgm && frames.length % 16 === 0) song = keyOf(sumChroma(frames));
         let fit = null;
         const t = (performance.now() - r.t0) / 1000;
+        f.at = t; // 画面のどこに印を出すか
         const vt = r.clock.playing ? r.clock.time() : null;
         if (vt != null) {
           const at = vt - Math.max(0, Math.min(500, +localStorage.micLatency || 0)) / 1000;
+          f.pos = at / UNIT;
           if (Number.isFinite(pitch) && r.sung.length < 20000) r.sung.push({ t: at, p: pitch });
           const judged = r.match?.add(at, pitch, STEP);
           if (judged) {
@@ -252,7 +262,7 @@ function Voice({ id, title, frame, onSing }) {
         if (Number.isFinite(pitch) && f.chroma && f.bgm > 0.004)
           hNow = harmony(pitch, f.chroma, song?.scale);
         if (Number.isFinite(pitch)) {
-          r.trace.push({ t, p: pitch });
+          r.trace.push({ t, p: pitch, rms });
           const k = Math.round(pitch);
           let cur = r.cur;
           // 半音の境目で揺れても、バーが細切れにならないよう少し幅を持たせる
@@ -270,8 +280,8 @@ function Voice({ id, title, frame, onSing }) {
           judgeNote(r.cur);
           r.cur = null;
         }
-        while (r.trace.length && r.trace[0].t < t - 8) r.trace.shift();
-        while (r.notes.length && r.notes[0].t1 < t - 8) r.notes.shift();
+        while (r.trace.length && r.trace[0].t < t - 14) r.trace.shift();
+        while (r.notes.length && r.notes[0].t1 < t - 14) r.notes.shift();
         r.scale = song?.scale;
         r.meter = Math.min(1, rms * 6);
         if (Number.isFinite(pitch)) {
@@ -427,7 +437,16 @@ function Voice({ id, title, frame, onSing }) {
       )}
       {result && result !== "short" && (
         <div className="free-score">
-          <Reveal total={result.total} best={result.prev}>
+          <Reveal
+            scroll
+            total={result.total}
+            base={result.base}
+            bonus={result.bonus.total}
+            best={result.prev}
+            sense={result.sense}
+            axes={result.parts.map((p) => [p.name, p.value / p.max])}
+          >
+            <PhraseTally phrases={result.phrases} />
             <small className="score-split">
               素点 {result.base.toFixed(3)} ＋ 加点{" "}
               <b>{result.bonus.total.toFixed(3)}</b>
@@ -731,24 +750,72 @@ export function Youtube({ initial, term = "", internal = false, need = null }) {
 // YouTube の歌唱画面: 動画は隠さずそのまま見せ（.yt-slot の位置に重なる）、下か横に音程のバーを流す
 function SingStage({ run, title, withTab, onEnd, onOffset }) {
   const canvas = useRef(),
+    fxCanvas = useRef(),
+    lane = useRef(),
     [ui, setUi] = useState({});
   useEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf,
       last = 0,
-      tech = "",
-      techUntil = 0;
+      sense = null,
+      surge = 0,
+      hot = {},
+      phrase = null,
+      phraseId = 0,
+      phraseTechs = 0,
+      phraseFrom = 0,
+      nextPage = null,
+      song = null;
+    const fx = new Fx(fxCanvas.current),
+      target = (sel, at) => centerIn(fxCanvas.current, lane.current?.querySelector(sel), at);
+    // フレーズの終わり。rects は光らせるバー（画面座標）
+    const endPhrase = (r, t, acc, rects) => {
+      const value = r.feeling.add({ acc, levels: r.trace.filter((s) => s.t >= phraseFrom).map((s) => s.rms), techs: phraseTechs });
+      phraseTechs = 0;
+      phraseFrom = t;
+      if (acc == null) return void (phrase = null);
+      phrase = { id: ++phraseId, acc, grade: gradeOf(acc) };
+      const apply = () => {
+          if (value != null) sense = value;
+          surge = performance.now() + 700;
+        },
+        to = target(".sense i", value ?? 0);
+      if (reduce || !to || !rects.length) return apply();
+      fx.flash(rects, phrase.grade);
+      const mid = rects[Math.floor(rects.length / 2)];
+      fx.ribbon({ x: mid.x + mid.w / 2, y: mid.y, spread: canvas.current.clientWidth / 3 }, to, "#ff7be0", apply);
+    };
     const draw = (now) => {
       const r = run,
         t = (now - r.t0) / 1000;
       // 見える音の範囲を、直近に歌った高さに合わせる
       r.range = voiceRange(r.range, r.trace.filter((s) => s.t > t - 6).map((s) => s.p));
       const vt = r.match ? r.clock.time() : null;
-      if (canvas.current && vt != null)
+      const pos = vt == null ? null : vt / UNIT,
+        scrolling = localStorage.barStyle === "scroll";
+      let geo = null;
+      if (canvas.current && vt != null) {
         // お手本があるとき: 普通の歌唱画面と同じバー
-        pitchBoard(canvas.current, r.match.song, vt / UNIT, r.match.hits, reduce);
-      else if (canvas.current)
-        voiceLane(canvas.current, {
+        geo = scrolling
+          ? pitchBoard(canvas.current, r.match.song, pos, r.match.hits, reduce)
+          : pageBoard(canvas.current, r.match.song, pos, r.match.hits, { marks: r.marks.filter((m) => m.pos != null), plain: reduce });
+        const pages = pagesOf(r.match.song),
+          lag = (Math.max(0, Math.min(500, +localStorage.micLatency || 0)) / 1000 + 0.1) / UNIT;
+        // 動画を動かした・お手本をずらしたときは、今いるフレーズから数え直す
+        const at = pages.findIndex((p) => p.b + lag > pos),
+          here = at < 0 ? pages.length : at;
+        if (song !== r.match.song || nextPage == null || Math.abs(here - nextPage) > 1) {
+          song = r.match.song;
+          nextPage = here;
+        }
+        while (nextPage < here) {
+          const page = pages[nextPage++],
+            place = scrolling ? geo : pageLayout(page, canvas.current.clientWidth, canvas.current.clientHeight);
+          if (place) endPhrase(r, t, phraseAccuracy(page.notes, r.match.hits), rectsOf(place, page.notes));
+        }
+        nextPage = here;
+      } else if (canvas.current) {
+        geo = voiceLane(canvas.current, {
           now: t,
           notes: r.notes.filter((n) => n.t1 - n.t0 >= 0.12),
           trace: r.trace,
@@ -756,27 +823,43 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
           hi: r.range.hi,
           scale: r.scale,
           plain: reduce,
+          marks: r.marks.filter((m) => m.t > t - 6),
         });
-      // テクニックを見つけたら一瞬表示する
-      if (now - r.techCheck > 300 && r.trace.length > 10) {
+        // お手本がないとき: 息つぎ（0.7秒の無音）か8秒でひと区切り。正確さは、まっすぐ合った音の長さの割合
+        const end = r.trace.at(-1)?.t;
+        const mine = r.notes.filter((n) => n.t0 >= phraseFrom && n.t1 - n.t0 >= 0.12),
+          sum = (list) => list.reduce((a, n) => a + n.t1 - n.t0, 0);
+        if (geo && mine.length && end != null && (t - end > 0.7 || t - mine[0].t0 > 8)) {
+          const total = sum(mine);
+          if (total >= 1) {
+            const rects = mine.map((n) => ({ x: Math.max(0, geo.x(n.t0)), w: Math.max(4, Math.min(geo.x(n.t1), geo.w) - Math.max(0, geo.x(n.t0))), y: geo.y(n.p), h: geo.size })).filter((q) => q.x < geo.w);
+            endPhrase(r, t, sum(mine.filter((n) => n.good)) / total, rects);
+          } else phraseFrom = t;
+        }
+      }
+      // テクニックを見つけたら、印を出してカウンターへ光を飛ばす
+      if (now - r.techCheck > 300 && r.frames?.length > 10) {
         r.techCheck = now;
-        const samples = r.trace.filter((s) => s.t > t - 3);
-        if (samples.length > 10) {
-          const edge = samples.at(-1).t;
-          const found = detect(samples).filter(
-            (e) =>
-              e.t > r.techSeen &&
-              (e.type !== "fall" || t - edge > 0.2) &&
-              e.t < edge - 0.05,
-          );
-          if (found.length) {
-            const e = found.at(-1);
-            r.techSeen = e.t + (e.dur || 0);
-            tech = NAMES[e.type];
-            techUntil = now + 900;
+        for (const e of r.counter.update(r.frames.map((f, i) => ({ t: i * STEP, p: f.pitch })))) {
+          const f = r.frames[Math.min(r.frames.length - 1, Math.round(e.t / STEP))],
+            note = f.pos != null && r.match?.song.notes.find((n) => f.pos >= n.t && f.pos < n.t + n.len),
+            m = { type: e.type, t: f.at, pos: f.pos, p: vt != null && note ? note.p : f.pitch };
+          if (vt != null && !note) m.pos = null; // お手本の音符がない所の印は出さない
+          r.marks.push(m);
+          phraseTechs++;
+          const lit = () => (hot = { ...hot, [e.type]: performance.now() + 700 }),
+            to = target(`[data-tech="${e.type}"]`),
+            along = vt != null ? f.pos : f.at;
+          if (reduce || !geo || !to || along == null || !Number.isFinite(m.p)) lit();
+          else {
+            const x = Math.max(8, Math.min(geo.w - 8, geo.x(along))),
+              y = Math.max(8, geo.y(m.p));
+            fx.burst(x, y, TECH_COLOR[e.type], 16);
+            fx.trail({ x, y }, to, TECH_COLOR[e.type], { done: lit });
           }
         }
       }
+      fx.frame(now);
       if (now - last > 33) {
         last = now;
         setUi({
@@ -784,7 +867,11 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
           combo: r.combo,
           meter: r.meter,
           guided: vt != null,
-          tech: techUntil > now ? tech : "",
+          counts: { ...r.counter.counts },
+          hot: Object.fromEntries(Object.entries(hot).map(([k, v]) => [k, v > now])),
+          sense,
+          surge: surge > now,
+          phrase,
           burst: r.flash > now && r.combo > 0,
         });
       }
@@ -812,17 +899,15 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
         </div>
       </header>
       <div className="yt-slot" />
-      <div className="lane">
+      <div className="lane" ref={lane}>
         <div className="k-status">
           <span className="judge">{ui.judge}</span>
-          {ui.tech && (
-            <span key={ui.tech + ui.combo} className="tech-pop">
-              {ui.tech}
-            </span>
-          )}
+          <PhraseTag phrase={ui.phrase} />
           <meter value={ui.meter || 0} aria-label="入力レベル" />
         </div>
         <canvas ref={canvas} />
+        {ui.counts && <TechRow counts={ui.counts} hot={ui.hot} sense={ui.sense} surge={ui.surge} />}
+        <canvas ref={fxCanvas} className="fx" aria-hidden="true" />
         {ui.burst && <ComboBurst key={ui.combo} combo={ui.combo} />}
       </div>
       <p className="yt-sing-hint">
@@ -830,7 +915,7 @@ function SingStage({ run, title, withTab, onEnd, onOffset }) {
           ? "流れてくるバーの高さに声を合わせてください。1オクターブ違ってもかまいません。"
           : run.match
             ? "動画の再生が始まると、お手本のバーが流れます。"
-            : "左の音名が声の高さです。音をまっすぐ伸ばせるとバーがミントになります。"}
+            : "左の音名が声の高さです。音をまっすぐ伸ばせるとバーが金色になります。"}
       </p>
       {ui.guided && run.guide.source === "midi" && (
         <div className="yt-offset">

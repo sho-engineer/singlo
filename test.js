@@ -73,10 +73,10 @@ try {
   for (const song of songs.slice(8)) {
     await p.locator(".cover").getByText(song.title,{exact:true}).first().click();
     await click("伴奏のみ再生");
-    await p.locator("canvas").waitFor();
+    await p.locator("canvas:not(.fx)").waitFor();
     await p.waitForTimeout(170);
     assert(
-      await p.locator("canvas").evaluate((c) =>
+      await p.locator("canvas:not(.fx)").evaluate((c) =>
         c
           .getContext("2d")
           .getImageData(0, 0, c.width, c.height)

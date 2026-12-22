@@ -5,6 +5,7 @@ import { Discover } from "./Discover";
 import { VideoLink, Youtube } from "./Youtube";
 import { Edit } from "./Edit";
 import { Reveal } from "./Reveal";
+import { PhraseTally } from "./Gauges";
 import { Finder, report, hitKey } from "./Karaoke";
 import { Account, useAccount } from "./Account";
 import { AccessProvider, useAccess, loadChart, Lock, Gate, LockPanel, Welcome, NORMAL, needText } from "./Access";
@@ -531,7 +532,7 @@ function App() {
     0,
     ...history.filter((h) => !h.practice).map((h) => h.total),
   );
-  function analysis(r) {
+  function analysis(r, shownInReveal) {
     let s = songOf(r.sid),
       w = r.weak;
     if (!s) return null;
@@ -545,7 +546,7 @@ function App() {
         <Lock need={access.need("detail")}>詳細採点（項目別の点数・テクニック・測定条件）</Lock>
         {r.bonus && !access.need("detail") && (
           <div className="precise">
-            <Radar5 items={fiveAxes(r)} />
+            {!shownInReveal && <Radar5 items={fiveAxes(r)} />}
             <dl>
               <dt>音程正確率</dt>
               <dd>{Math.round(r.accuracy * 100)}%</dd>
@@ -1045,7 +1046,7 @@ function App() {
       </main>
       {modal && (
         <div className="veil" onClick={() => !busy && M(null)}>
-          <section role="dialog" onClick={(e) => e.stopPropagation()}>
+          <section role="dialog" className={modal === "result" ? "result-dialog" : undefined} onClick={(e) => e.stopPropagation()}>
             <button
               className="close"
               aria-label="閉じる"
@@ -1174,12 +1175,14 @@ function App() {
                   <>
                     <Reveal
                       total={result.total}
-                      best={
-                        result.practice
-                          ? undefined
-                          : bestBefore(history, result)
-                      }
+                      base={result.base}
+                      bonus={result.bonus?.total}
+                      best={result.practice ? undefined : bestBefore(history, result)}
+                      sense={result.sense}
+                      axes={result.bonus && !access.need("detail") ? fiveAxes(result) : null}
+                      prev={result.bonus && !access.need("detail") ? axesBefore(history, result) : null}
                     >
+                      <PhraseTally phrases={result.phrases} />
                       {result.bonus && (
                         <p className="score-split">
                           素点 {result.base.toFixed(3)} ＋ 加点{" "}
@@ -1189,7 +1192,7 @@ function App() {
                       {result.practice ? "練習記録" : result.reference ? t("参考記録") : "採点結果"}
                       {result.server && <p className="server-status">{result.server}</p>}
                       {result.record && list([result])}
-                      {analysis(result)}
+                      {analysis(result, true)}
                     </Reveal>
                   </>
                 ) : (
@@ -1223,4 +1226,9 @@ function bestBefore(history, r) {
     (h) => h.id !== r.id && h.sid === r.sid && h.mic && !h.practice,
   );
   return past.length ? Math.max(...past.map((h) => h.total)) : undefined;
+}
+// 同じ曲の前回の5項目（レーダーに重ねる）。全国平均は集計していないので出さない
+function axesBefore(history, r) {
+  const last = history.find((h) => h.id !== r.id && h.sid === r.sid && h.mic && h.bonus && h.values);
+  return last ? fiveAxes(last) : null;
 }
