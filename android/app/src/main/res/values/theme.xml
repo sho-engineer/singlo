@@ -1,0 +1,5 @@
+<resources>
+    <color name="ink">#12152B</color>
+    <color name="red">#C9431F</color>
+    <style name="App" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>

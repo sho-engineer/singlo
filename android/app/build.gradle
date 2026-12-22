@@ -1,0 +1,31 @@
+plugins { id "com.android.application" version "8.13.0" }
+
+def host = project.property("siteHost")
+android {
+    namespace "app.sabidorobo"
+    compileSdk 36
+    defaultConfig {
+        applicationId "app.sabidorobo" // ストアに出したあとは変えられない
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        manifestPlaceholders = [siteHost: host]
+        resValue "string", "site_url", "https://" + host + project.property("sitePath")
+        resValue "string", "asset_statements", """[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://${host}\\" } }]"""
+    }
+    signingConfigs {
+        // 鍵はリポジトリに入れない。環境変数で渡す
+        release {
+            if (System.getenv("UPLOAD_KEYSTORE")) {
+                storeFile file(System.getenv("UPLOAD_KEYSTORE"))
+                storePassword System.getenv("UPLOAD_PASSWORD")
+                keyAlias System.getenv("UPLOAD_ALIAS") ?: "upload"
+                keyPassword System.getenv("UPLOAD_PASSWORD")
+            }
+        }
+    }
+    buildTypes { debug { applicationIdSuffix ".test"; versionNameSuffix "-test" }; release { minifyEnabled true; if (System.getenv("UPLOAD_KEYSTORE")) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0" }
