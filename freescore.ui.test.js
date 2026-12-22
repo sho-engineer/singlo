@@ -2,6 +2,17 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { login } from "./tests/login.js";
+// 埋め込みプレーヤーの代役: 本物と同じ形のメッセージ（listening → infoDelivery）で再生時刻を返す
+const PLAYER = `<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'><script>
+let on = false, base = 0, at = 0, to;
+const now = () => base + (on ? (performance.now() - at) / 1000 : 0);
+const tell = () => to && to.postMessage(JSON.stringify({ event: "infoDelivery", info: { currentTime: now(), playerState: on ? 1 : 2, playbackRate: 1 } }), "*");
+addEventListener("message", (e) => { const m = JSON.parse(e.data); to = e.source;
+  if (m.func === "playVideo" && !on) { at = performance.now(); on = true; }
+  if (m.func === "pauseVideo") { base = 0; on = false; }
+  tell(); });
+setInterval(tell, 250);
+</script>`;
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/opt/pw-browsers/chromium",
   args: ["--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + (process.env.SING_WAV || "/tmp/sing.wav"), "--use-fake-ui-for-media-stream", "--auto-accept-this-tab-capture", "--autoplay-policy=no-user-gesture-required"],
@@ -19,7 +30,7 @@ try {
     };
   });
   // 動画の代わりに明るい画面を出す（明るい映像の上でも音程が読めるかを画像で確かめるため）
-  await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'>" }));
+  await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: PLAYER }));
   await page.goto(process.env.BASE || "http://localhost:3000");
   await login(page);
   await page.locator(".video-link").click();
@@ -56,6 +67,19 @@ try {
   assert(!/伴奏の音が届いていません/.test(live), "tab audio reached");
   assert(/キー合わせ採点（推定キー/.test(out) && /伴奏との調和/.test(out), "key mode result");
   await page.screenshot({ path: "screenshot-ytscore.png", fullPage: false });
+  // 3) 今の歌をお手本にして、もう一度: 普通の歌唱と同じバーが流れ、一致率が出る
+  await page.getByRole("button", { name: "今の歌をお手本にする" }).click();
+  await page.getByText(/前に歌った自分の声/).waitFor();
+  await page.getByLabel(/伴奏とのキー合わせ採点/).uncheck();
+  await page.getByText("採点スタート").click();
+  await page.getByText("流れてくるバーの高さに").waitFor({ timeout: 8000 });
+  await page.waitForTimeout(12000);
+  await page.screenshot({ path: "screenshot-ytguide.png" });
+  await page.getByRole("button", { name: "歌い終わった", exact: true }).click();
+  await page.locator(".reveal.landed .reveal-rank").waitFor({ timeout: 9000 });
+  const guided = await page.getByText(/との一致/).innerText();
+  console.log(guided);
+  assert(/\d+%/.test(guided));
   console.log("YouTube free scoring UI OK");
 } finally {
   await browser.close();

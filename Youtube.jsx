@@ -12,7 +12,8 @@ import {
   EyeOff,
 } from "lucide-react";
 import { microphone, ComboBurst } from "./Player";
-import { voiceLane, voiceRange } from "./pitch";
+import { voiceLane, voiceRange, pitchBoard } from "./pitch";
+import { UNIT, loadGuide, saveGuide, removeGuide, guideFromVoice, guideFromMidi, GuideMatch, VideoClock } from "./ytguide";
 import { detect, NAMES } from "./technique";
 import { Reveal } from "./Reveal";
 import { yin, hz } from "./sound";
@@ -65,7 +66,28 @@ function Voice({ id, title, frame, onSing }) {
     [result, setResult] = useState(null),
     [best, setBest] = useState(() => bestScores()[id]),
     [error, setError] = useState(""),
+    [guide, setGuide] = useState(null),
+    [useIt, setUseIt] = useState(true),
+    [take, setTake] = useState(null), // 直前の歌から作ったお手本の候補
+    clock = useRef(null),
     session = useRef();
+  clock.current ||= new VideoClock();
+  useEffect(() => {
+    loadGuide(id).then((g) => setGuide(g || null));
+    return clock.current.listen(() => frame?.current);
+  }, []);
+  const keepGuide = (g) => {
+    setGuide(g);
+    return (g ? saveGuide(id, g) : removeGuide(id)).catch(() => setError("この端末に保存できませんでした。"));
+  };
+  async function pickMidi(file) {
+    setError("");
+    try {
+      if (file) await keepGuide({ source: "midi", offset: 0, notes: guideFromMidi(new Uint8Array(await file.arrayBuffer())) });
+    } catch (e) {
+      setError("MIDIを読み込めません: " + e.message);
+    }
+  }
   function stop() {
     const r = session.current;
     if (!r) return;
@@ -78,6 +100,12 @@ function Voice({ id, title, frame, onSing }) {
     r.ctx?.close();
     const res = r.frames ? freeScore(r.frames) : null;
     if (res) res.prev = bestScores()[id];
+    if (res && r.match) {
+      res.match = r.match.result(STEP);
+      res.guide = r.guide.source;
+    }
+    const notes = guideFromVoice(r.sung || []);
+    setTake(notes.length >= 8 ? notes : null);
     setResult(res || (r.frames?.length ? "short" : null));
     if (res) {
       const all = bestScores();
@@ -163,6 +191,10 @@ function Voice({ id, title, frame, onSing }) {
         range: { lo: 57, hi: 67 },
         techSeen: 0,
         techCheck: 0,
+        clock: clock.current,
+        sung: [], // 動画の時刻つきの声の高さ（お手本づくり用。この端末の中だけで使う）
+        guide: guide && useIt ? guide : null,
+        match: guide && useIt ? new GuideMatch(guide) : null,
       });
       const judgeNote = (n) => {
         if (n.judged) return;
@@ -174,6 +206,7 @@ function Voice({ id, title, frame, onSing }) {
           ? n.hs.reduce((a, x) => a + x, 0) / n.hs.length
           : null;
         n.good = cents < 35 && (fit == null || fit >= 0.6);
+        if (r.match && r.clock.time() != null) return; // お手本があるときは、お手本の音符ごとに判定する
         if (n.good) {
           r.combo++;
           r.judge =
@@ -206,6 +239,17 @@ function Voice({ id, title, frame, onSing }) {
         if (bgm && frames.length % 16 === 0) song = keyOf(sumChroma(frames));
         let fit = null;
         const t = (performance.now() - r.t0) / 1000;
+        const vt = r.clock.playing ? r.clock.time() : null;
+        if (vt != null) {
+          const at = vt - Math.max(0, Math.min(500, +localStorage.micLatency || 0)) / 1000;
+          if (Number.isFinite(pitch) && r.sung.length < 20000) r.sung.push({ t: at, p: pitch });
+          const judged = r.match?.add(at, pitch, STEP);
+          if (judged) {
+            r.judge = judged;
+            r.combo = judged === "PERFECT" || judged === "GREAT" ? r.combo + 1 : 0;
+            if (r.combo && r.combo % 10 === 0) r.flash = performance.now() + 1300;
+          }
+        }
         let hNow = null;
         if (Number.isFinite(pitch) && f.chroma && f.bgm > 0.004)
           hNow = harmony(pitch, f.chroma, song?.scale);
@@ -278,6 +322,12 @@ function Voice({ id, title, frame, onSing }) {
           title={title}
           withTab={withTab}
           onEnd={stop}
+          onOffset={(offset) => {
+            const g = { ...session.current.guide, offset };
+            session.current.guide = g;
+            session.current.match = new GuideMatch(g);
+            keepGuide(g);
+          }}
         />
       )}
       <h3>
@@ -299,6 +349,33 @@ function Voice({ id, title, frame, onSing }) {
             開始時に「このタブ」と「タブの音声も共有する」を選んでください。画面と音は端末内で解析するだけで、保存・送信はしません。
           </small>
         </label>
+      )}
+      {!busy && (
+        <div className="yt-guide">
+          <b>お手本のバー</b>
+          {guide ? (
+            <>
+              <label className="tab-share">
+                <input type="checkbox" checked={useIt} onChange={(e) => setUseIt(e.target.checked)} /> これから歌う音をバーで流す
+                <small>
+                  {guide.source === "midi" ? "読み込んだMIDI" : "前に歌った自分の声"}（{guide.notes.length}音）
+                </small>
+              </label>
+              <button className="soft" onClick={() => keepGuide(null)}>お手本を消す</button>
+            </>
+          ) : (
+            <small>一度歌うと、その声をお手本にして、次から普通の歌唱と同じようにバーが流れます。MIDIがあれば最初から流せます。</small>
+          )}
+          {take && (
+            <button className="primary" onClick={() => (keepGuide({ source: "self", offset: 0, notes: take }), setUseIt(true), setTake(null))}>
+              今の歌をお手本にする
+            </button>
+          )}
+          <label className="soft yt-midi">
+            MIDIを読み込む
+            <input type="file" accept=".mid,.midi" onChange={(e) => (pickMidi(e.target.files[0]), (e.target.value = ""))} />
+          </label>
+        </div>
       )}
       <button
         className={busy ? "soft" : "primary"}
@@ -364,6 +441,12 @@ function Voice({ id, title, frame, onSing }) {
                 : "簡易採点（歌声のみ）"}
               ・ 歌声 {Math.round(result.seconds)} 秒
             </small>
+            {result.guide && (
+              <small>
+                お手本（{result.guide === "midi" ? "MIDI" : "前の自分の歌"}）との一致{" "}
+                <b>{result.match == null ? "測定不能（動画の時刻が取れないか、歌が短すぎます）" : Math.round(result.match * 100) + "%"}</b>
+              </small>
+            )}
             {result.parts.map((p) => (
               <div key={p.name} className="free-row">
                 <span>{p.name}</span>
@@ -646,7 +729,7 @@ export function Youtube({ initial, term = "", internal = false, need = null }) {
 }
 
 // YouTube の歌唱画面: 動画を背景に流し、歌った音をバーにして横に流す（お手本のメロディはない）
-function SingStage({ run, title, withTab, onEnd }) {
+function SingStage({ run, title, withTab, onEnd, onOffset }) {
   const canvas = useRef(),
     [ui, setUi] = useState({}),
     [video, setVideo] = useState(false);
@@ -661,7 +744,11 @@ function SingStage({ run, title, withTab, onEnd }) {
         t = (now - r.t0) / 1000;
       // 見える音の範囲を、直近に歌った高さに合わせる
       r.range = voiceRange(r.range, r.trace.filter((s) => s.t > t - 6).map((s) => s.p));
-      if (canvas.current)
+      const vt = r.match ? r.clock.time() : null;
+      if (canvas.current && vt != null)
+        // お手本があるとき: 普通の歌唱画面と同じバー
+        pitchBoard(canvas.current, r.match.song, vt / UNIT, r.match.hits, reduce);
+      else if (canvas.current)
         voiceLane(canvas.current, {
           now: t,
           notes: r.notes.filter((n) => n.t1 - n.t0 >= 0.12),
@@ -697,6 +784,7 @@ function SingStage({ run, title, withTab, onEnd }) {
           judge: r.judge,
           combo: r.combo,
           meter: r.meter,
+          guided: vt != null,
           tech: techUntil > now ? tech : "",
           burst: r.flash > now && r.combo > 0,
         });
@@ -738,8 +826,19 @@ function SingStage({ run, title, withTab, onEnd }) {
         {ui.burst && <ComboBurst key={ui.combo} combo={ui.combo} />}
       </div>
       <p className="yt-sing-hint">
-        左の音名が声の高さです。音をまっすぐ伸ばせるとバーがミントになります。
+        {ui.guided
+          ? "流れてくるバーの高さに声を合わせてください。1オクターブ違ってもかまいません。"
+          : run.match
+            ? "動画の再生が始まると、お手本のバーが流れます。"
+            : "左の音名が声の高さです。音をまっすぐ伸ばせるとバーがミントになります。"}
       </p>
+      {ui.guided && run.guide.source === "midi" && (
+        <div className="yt-offset">
+          <button className="soft" onClick={() => onOffset((run.guide.offset || 0) - 0.1)}>早める</button>
+          <button className="soft" onClick={() => onOffset(run.clock.time() - run.guide.notes[0].t)}>いま歌い出し</button>
+          <button className="soft" onClick={() => onOffset((run.guide.offset || 0) + 0.1)}>遅らせる</button>
+        </div>
+      )}
       <div className="k-bottom yt-sing-bottom">
         <button className="soft" onClick={() => setVideo(!video)}>
           {video ? <EyeOff size={18} /> : <Eye size={18} />}
