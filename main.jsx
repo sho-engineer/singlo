@@ -48,6 +48,7 @@ import {
 import { get, del } from "idb-keyval";
 import { songs, LocalMusicProvider } from "./music";
 import { Player, microphone } from "./Player";
+import { FeedbackBox } from "./rpg/Feedback";
 import "@fontsource-variable/noto-sans-jp";
 import "./style.css";
 const brand = "SINGLO",
@@ -227,6 +228,7 @@ function App() {
   };
   let remote = useHost(queue, U);
   if (location.hash.startsWith("#remote=")) return <Remote />;
+  if (location.hash === "#feedback") return <FeedbackBox onBack={() => location.replace("/")} />;
   if (rpg) return <Rpg exit={() => openRpg(false)} />;
   if (run) return <Player {...{ run, finish }} />;
   let icons = [

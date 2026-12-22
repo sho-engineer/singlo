@@ -1,0 +1,49 @@
+// node rpg/page.ui.test.js（サーバー起動後）: 予告サムネ・マイページ・ご意見箱
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, BASE = process.env.BASE || "http://localhost:3000";
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
+try {
+  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block" }), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.addInitScript(() => (localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5, xp: 200, clues: ["clock"] })));
+  const shot = async (n) => { if (SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOT}-${n}.png` }); } };
+  const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".sheet, .desk")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "横にはみ出さない: " + n);
+  const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));
+  await page.goto(BASE + "/#rpg");
+  assert.equal(await page.locator(".soon").count(), 5, "第2〜6話は Coming soon");
+  assert.equal(await page.locator(".episodes button, .episodes a").count(), 0);
+  await page.locator(".episodes").scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.querySelector(".episodes").scrollIntoView());
+  await shot("eps"); await fits("title");
+  await page.getByRole("button", { name: "マイページ" }).click();
+  await shot("me"); await fits("me");
+  await page.getByRole("button", { name: "黒髪の主人公" }).click();
+  await page.getByLabel("名前").fill("  ミナト ");
+  await page.getByLabel("名前").blur();
+  assert.deepEqual([(await save()).name, (await save()).hero], ["ミナト", "hero_m"]);
+  await page.getByRole("heading", { name: "ミナト" }).waitFor();
+  await page.getByRole("button", { name: "出会った人" }).click();
+  await page.getByText("コブシ師範").waitFor();
+  assert.equal(await page.getByText("まだ会っていない").count(), 7);
+  await shot("cast"); await fits("cast");
+  await page.getByRole("button", { name: "もどる" }).click();
+  await page.getByRole("button", { name: "ご意見・ご感想を送る" }).click();
+  await page.getByRole("button", { name: "ほしい" }).click();
+  await page.getByLabel("内容").fill("第2話が待ち遠しい");
+  await shot("fb"); await fits("feedback");
+  await page.getByRole("button", { name: "送る", exact: true }).click();
+  await page.getByText("届きました").waitFor();
+  if (process.env.FEEDBACK_KEY) {
+    const p2 = await browser.newPage({ viewport: { width: W, height: H } });
+    await p2.goto(BASE + "/#feedback");
+    await p2.getByLabel("運営の鍵").fill("wrong");
+    await p2.getByRole("button", { name: "ひらく" }).click();
+    await p2.getByText("鍵がちがいます").waitFor();
+    await p2.getByLabel("運営の鍵").fill(process.env.FEEDBACK_KEY);
+    await p2.getByRole("button", { name: "ひらく" }).click();
+    await p2.getByText("第2話が待ち遠しい").first().waitFor();
+  }
+  assert.deepEqual(errors, []);
+  console.log("page ui: ok", W + "x" + H);
+} finally { await browser.close(); }

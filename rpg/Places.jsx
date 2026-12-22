@@ -1,12 +1,14 @@
 // 町の施設: カラオケ夜明け・楽器工房・記憶の図書館・自分の成長
 import { FEELS } from "./feel";
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Mic, Swords, Trash2, Play } from "lucide-react";
+import { ArrowLeft, Check, MessageSquare, Mic, Swords, Trash2, Play } from "lucide-react";
 import { songs } from "../music";
 import { Radar5 } from "../Coach";
 import { generateBattle, DIFFICULTY, FOES } from "../engine/songbattle";
 import { ITEMS, SLOTS, STAT, statsOf, levelOf } from "./hero";
 import { current, compare, advise } from "./voice";
+import { CAST, known } from "./people";
+import { beltOf, BELTS } from "./core";
 import { loadTakes, dropTakes } from "./takes";
 import { CLUES, STEPS } from "./story";
 import { SONGS } from "./songs";
@@ -16,11 +18,11 @@ import { Backdrop, art } from "./ui";
 const titleOf = (sid) => (songs.find((s) => s.id === sid) || Object.values(SONGS).find((s) => s.id === sid))?.title || "曲";
 const NOTE = ["ド", "ド♯", "レ", "レ♯", "ミ", "ファ", "ファ♯", "ソ", "ソ♯", "ラ", "ラ♯", "シ"];
 const noteName = (p) => NOTE[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
-export function Room({ bg, title, onBack, children }) {
+export function Room({ bg, title, onBack, backLabel = "町へもどる", children }) {
   return (
     <div className="rpg dojo place">
       <Backdrop name={bg} />
-      <div className="sheet"><button className="back" onClick={onBack}><ArrowLeft size={19} />町へもどる</button><h1>{title}</h1>{children}</div>
+      <div className="sheet"><button className="back" onClick={onBack}><ArrowLeft size={19} />{backLabel}</button><h1>{title}</h1>{children}</div>
     </div>
   );
 }
@@ -101,19 +103,36 @@ function Take({ label, take }) {
   return <div className="take"><b>{label}</b><small>{new Date(take.at).toLocaleDateString("ja-JP")}　{titleOf(take.sid)}{take.entry && `　音程 ${Math.round(take.entry.axes.acc * 100)}`}</small><audio controls src={url} aria-label={label} /></div>;
 }
 
-export function Status({ save, onBack, onEquip, onDojo }) {
+// 名前と見た目。物語の途中でも変えられる
+function Profile({ save, onProfile }) {
+  const [name, setName] = useState(save.name || "ハル");
+  return <div className="profile maker">
+    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => onProfile({ hero: h })}><img src={art(h)} alt="" /></button>)}</fieldset>
+    <label>名前<input value={name} maxLength={8} onChange={(e) => setName(e.target.value)} onBlur={() => { const n = name.trim() || "ハル"; setName(n); onProfile({ name: n }); }} /></label>
+  </div>;
+}
+function Cast({ save }) {
+  const list = CAST.map((c) => [c, known(c, save, save.flags)]);
+  return <section><h2>出会った人（{list.filter((x) => x[1]).length} / {CAST.length}）</h2><ul className="castlist">
+    {list.map(([c, ok]) => <li key={c.id} className={ok ? "k-" + c.id : "hidden k-" + c.id}><span><img src={art(c.id)} alt="" loading="lazy" /></span><div>{ok ? <><b>{c.name}</b><small>{c.role}</small><p>{c.text}</p></> : <b>まだ会っていない</b>}{c.ep && <em>第{c.ep}話　Coming soon</em>}</div></li>)}
+  </ul></section>;
+}
+export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, onFeedback }) {
   const [tab, setTab] = useState("hero"), l = levelOf(save.xp), st = statsOf(save.xp, save.equip);
   return (
-    <Room bg="dojo" title={save.name || "ハル"} onBack={onBack}>
-      <div className="levels tabs" role="group" aria-label="表示"><button aria-pressed={tab === "hero"} onClick={() => setTab("hero")}>キャラクター</button><button aria-pressed={tab === "voice"} onClick={() => setTab("voice")}>ほんとうの歌声</button></div>
-      {tab === "hero" ? <>
+    <Room bg="dojo" title="マイページ" onBack={onBack} backLabel={backLabel}>
+      <div className="levels tabs" role="group" aria-label="表示"><button aria-pressed={tab === "hero"} onClick={() => setTab("hero")}>キャラクター</button><button aria-pressed={tab === "voice"} onClick={() => setTab("voice")}>ほんとうの歌声</button><button aria-pressed={tab === "cast"} onClick={() => setTab("cast")}>出会った人</button></div>
+      {tab === "cast" ? <Cast save={save} /> : tab === "hero" ? <>
         <div className="herocard"><img src={art(save.hero)} alt="" /><div>
-          <p className="lv">Lv.<b>{l.level}</b></p>
+          <h2>{save.name || "ハル"}</h2><p className="lv">Lv.<b>{l.level}</b></p>
           <div className="xpbar" role="meter" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax={l.next || 1} aria-valuenow={l.into}><i style={{ width: l.next ? (l.into / l.next) * 100 + "%" : "100%" }} /></div>
           <small>{l.next ? `次のレベルまで 経験値 ${l.next - l.into}` : "これ以上は上がりません"}</small>
           <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}</dd></div>)}</dl>
         </div></div>
+        <ul className="tally">{[["道場", BELTS[beltOf(save.stars).i][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
         <Items save={save} onEquip={onEquip} ids={save.items} />
+        <section><h2>主人公を変える</h2><Profile save={save} onProfile={onProfile} /></section>
+        <button className="quietbtn" onClick={onFeedback}><MessageSquare size={16} />ご意見・ご感想を送る</button>
       </> : <Voice save={save} onDojo={onDojo} />}
     </Room>
   );

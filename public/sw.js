@@ -1,4 +1,4 @@
-const key = "singlo-v27";
+const key = "singlo-v28";
 self.oninstall = (e) =>
   e.waitUntil(
     (async () => {

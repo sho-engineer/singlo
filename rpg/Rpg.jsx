@@ -1,6 +1,6 @@
 // サビどろぼう: 表紙、物語、道場、戦いをつなぐ。進み具合はこの端末の中だけに保存する
 import React, { useEffect, useRef, useState } from "react";
-import { X, FastForward, ChevronDown, Check, Swords, Music, BookOpen, NotebookPen } from "lucide-react";
+import { X, FastForward, ChevronDown, Check, Swords, Music, BookOpen, NotebookPen, UserRound, MessageSquare } from "lucide-react";
 import { STEPS, EPISODES, WHO, TITLE, CLUES } from "./story";
 import { Puzzle } from "./Puzzle";
 import { BELTS, beltOf } from "./core";
@@ -11,6 +11,7 @@ import { TAPES } from "./townmap";
 import { ITEMS } from "./hero";
 import { KEEP } from "./voice";
 import { OpenBattle } from "./OpenBattle";
+import { Feedback } from "./Feedback";
 import { Karaoke, Craft, Library, Status, Ending } from "./Places";
 import { Backdrop, art } from "./ui";
 import "@fontsource/dela-gothic-one";
@@ -18,7 +19,7 @@ import "./rpg.css";
 
 // 前の版の保存（場面の番号だけ）を、今の並びに合わせる
 const OLD = ["open", "q1", "down", "first", "alley", "b1", "bridge", "b2", "gate", "q2", "thief", "b3", "before", "boss", "end", "q3", "last"];
-const EMPTY = { v: 2, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], x: 1180 };
+const EMPTY = { v: 2, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], x: 1180 };
 function load() {
   try {
     const s = JSON.parse(localStorage.rpg || "{}");
@@ -28,7 +29,7 @@ function load() {
 }
 const BATTLES = STEPS.filter((s) => s.type === "battle").map((s) => s.id);
 export function Rpg({ exit }) {
-  const [save, setSave] = useState(load), [view, setView] = useState("title"), [name, setName] = useState(save.name), [quest, setQuest] = useState(null), [lesson, setLesson] = useState(null), [got, setGot] = useState(null);
+  const [save, setSave] = useState(load), [view, setView] = useState("title"), [name, setName] = useState(save.name), [quest, setQuest] = useState(null), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false);
   const latest = useRef(save);
   // 条件を満たした装備は、その場で手に入る
   const put = (patch) => {
@@ -55,7 +56,7 @@ export function Rpg({ exit }) {
   const keep = (id, r) => { const s = latest.current; put({ xp: s.xp + r.gain.xp, coin: s.coin + r.gain.coin, log: r.entry ? [...s.log, r.entry].slice(-KEEP) : s.log, won: r.won ? { ...s.won, [id]: true } : s.won }); };
   const resume = () => setView(over || step.place ? "town" : "play");
   const equip = (slot, id) => put({ equip: { ...latest.current.equip, [slot]: id } });
-  const back = () => setView("title"), town = () => { setLesson(null); setView("town"); };
+  const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); };
 
   let page = null;
   if (view === "play" && step.type === "puzzle") page = <Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;
@@ -77,12 +78,14 @@ export function Rpg({ exit }) {
         if (r.won) setView("karaoke");
       }} />;
   else if (view === "town") page = <Town save={full} goal={step.place} hint={step.place ? step.hint : over ? "灯りが少し戻った町" : ""} won={BATTLES.filter((id) => save.won[id] || flags.includes(id)).length} onReach={() => setView("play")} onEnter={setView} onMove={(x) => put({ x })} onExit={back}
+    onMeet={(id) => { if (!latest.current.met.includes(id)) put({ met: [...latest.current.met, id] }); }}
     onTape={(i) => put({ tapes: [...latest.current.tapes, i], xp: latest.current.xp + 10 })} />;
   else if (view === "open") page = <OpenBattle save={save} onExit={() => (flags.includes("send") ? setView("karaoke") : back())} onEnd={(r) => { const s = latest.current; put({ xp: s.xp + r.xp, coin: s.coin + r.coin, open: r.entry ? [...s.open, r.entry].slice(-100) : s.open, foes: [...new Set([...s.foes, ...r.foes])] }); }} />;
   else if (view === "karaoke") page = <Karaoke save={full} onOpen={() => setView("open")} onBack={town} onNormal={exit} onQuest={(s, b) => { setQuest({ id: "q" + s.id + b.difficulty, free: b, song: s.id, enemy: b.foe.name, from: s.title, hp: b.hp, rec: b.rec, bg: b.stage }); setView("quest"); }} />;
   else if (view === "craft") page = <Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
   else if (view === "library") page = <Library save={save} onBack={town} onReplay={goTo} />;
-  else if (view === "status") page = <Status save={save} onBack={town} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
+  else if (view === "status") page = <Status save={full} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} onProfile={put} onFeedback={() => setView("feedback")} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
+  else if (view === "feedback") page = <Feedback step={step.id} onBack={back} />;
   else if (view === "ending") page = <Ending save={save} onTown={town} />;
   if (page) return <>{page}{got && <p className="gift" role="status">「{got}」を手に入れた</p>}</>;
   const started = save.best > 0, belt = beltOf(save.stars);
@@ -119,6 +122,7 @@ export function Rpg({ exit }) {
           </button>
           <button onClick={() => setView("dojo")}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
           <button onClick={() => setView("open")}><Music size={19} />好きな曲で戦う</button>
+          <button onClick={() => { setHome(true); setView("status"); }}><UserRound size={19} />マイページ</button>
         </div>
         {started && (
           <details>
@@ -140,12 +144,15 @@ export function Rpg({ exit }) {
         )}
         <ol className="episodes">
           {EPISODES.map(([t, d, who, color], i) => (
-            <li key={t} style={{ "--c": color }} className={"e-" + who[0]}>
+            <li key={t} style={{ "--c": color }} className={"e-" + who[0] + (i ? " later" : "")}>
+              <i className="view" style={{ backgroundImage: `url(${art(i % 2 ? "night" : "port")})` }} />
               {who.map((x) => <img key={x} src={art(x)} alt="" loading="lazy" />)}
-              <div><small>第{i + 1}話{i > 0 && " ・ 制作中"}</small><b>{t}</b><span>{d}</span></div>
+              <div><small>第{i + 1}話</small><b>{t}</b><span>{d}</span></div>
+              {i > 0 && <strong className="soon">Coming soon</strong>}
             </li>
           ))}
         </ol>
+        <button className="letter" onClick={() => setView("feedback")}><MessageSquare size={18} />ご意見・ご感想を送る</button>
       </div>
     </div>
   );

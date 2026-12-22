@@ -100,7 +100,7 @@ function pole(g, x, lit) {
   box(g, x + 30, -298, 24, 12, on ? "#ffe9b0" : "#555c74", 2);
 }
 
-export function Town({ save, goal, hint, won, party = [], onReach, onEnter, onTape, onMove, onExit }) {
+export function Town({ save, goal, hint, won, party = [], onReach, onEnter, onMeet, onTape, onMove, onExit }) {
   const c = useRef(), st = useRef({ x: save.x ?? 1100, dir: 1, go: 0, to: null, walking: false });
   const [near, setNear] = useState(null), [talk, setTalk] = useState(null), [menu, setMenu] = useState(false);
   const live = useRef({}), quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -175,7 +175,7 @@ export function Town({ save, goal, hint, won, party = [], onReach, onEnter, onTa
     s.go = 0; s.to = null;
     if (near.type === "goal") return onReach();
     if (near.type === "tape") { const q = TAPES[near.id]; onTape(near.id); return setTalk({ name: q.label, lines: [`テープを拾った。「${q.label}」`, q.text], i: 0 }); }
-    if (near.type === "man") { const p = PEOPLE.find((x) => x.id === near.id); return setTalk({ who: p.id, name: p.name, lines: lineOf(p, won), i: 0 }); }
+    if (near.type === "man") { const p = PEOPLE.find((x) => x.id === near.id); onMeet(p.id); return setTalk({ who: p.id, name: p.name, lines: lineOf(p, won), i: 0 }); }
     const p = place(near.id);
     if (["karaoke", "dojo", "craft", "library"].includes(p.id) && known(p)) return onEnter(p.id);
     setTalk({ name: p.name, lines: [p.closed || (!known(p) ? "のれんの奥は、まだ暗い。" : p.text)], i: 0 });

@@ -155,6 +155,10 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 - YouTubeは IFrame Player API（`ytplayer.js`）と Data API の検索（`/api/youtube`、環境変数 `YOUTUBE_API_KEY`）。プレーヤーには何も重ねず、音は取り出さず、画面を離れると止めます。報酬は測れた歌声だけで決まり、動画の視聴では増えません。動画の情報は保存しません。
 - 歌への報酬と埋め込み動画の組み合わせ、楽曲のゲーム利用は、商用公開の前に規約と権利の確認が必要です。
 
+### ご意見箱
+- 表紙とマイページから匿名で送れます（`feedback.js`、`/api/feedback`）。保存先はランキングと同じ Upstash Redis で、つながっていない環境では受け付けません。最新1000件だけを残し、名前・メール・IPアドレスは保存しません。同じ接続元からは1時間5通までです。
+- 運営は `/#feedback` で読めます。環境変数 `FEEDBACK_KEY`（16文字以上）を設定し、画面でその鍵を入れてください。設定するまではだれも読めません。
+
 ### AIの聴き手（初期状態は「切」）
 本人が同意したときだけ、歌声を最長30秒、音声AIに聴かせて感想を返します（`listen.js`、`/api/listen`）。点数・勝敗・報酬には使いません。サーバーに音声は保存しません。伴奏が録音に混ざる環境では送れません。
 - 有効にする環境変数: `LISTEN_ENABLED=1`、`GEMINI_API_KEY`。任意で `LISTEN_MODEL`（既定 `gemini-3.8-flash`）、`LISTEN_DAILY`（全体の1日の上限、既定50回）。Vercelでは回数を数えるために Upstash Redis の接続も必要で、無ければ動きません。
@@ -162,4 +166,4 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 - **Geminiのまま一般公開しないでください。** 規約上、18歳未満が利用しそうなアプリには組み込めません。公開前に、未成年の利用を認めるAIへの差し替え（`PROVIDERS`）か、確実な年齢制限が必要です。無料枠では送った音声がGoogleの製品改善に使われるため、課金を有効にしたプロジェクトのキーを使ってください。
 
 ### テスト
-`node rpg/core.test.js`、`node rpg/open.test.js`、`node listen.test.js`、`node rpg/engine.test.js`、サーバー起動後に `node rpg/rpg.ui.test.js` と `node rpg/open.ui.test.js`（`W` `H` で画面の大きさを変えられます。合成した歌声で第1話を最後まで遊びます）。
+`node rpg/core.test.js`、`node rpg/open.test.js`、`node listen.test.js`、`node feedback.test.js`、`node rpg/engine.test.js`、サーバー起動後に `node rpg/rpg.ui.test.js` 、`node rpg/open.ui.test.js`、`node rpg/page.ui.test.js`（`W` `H` で画面の大きさを変えられます。合成した歌声で第1話を最後まで遊びます）。
