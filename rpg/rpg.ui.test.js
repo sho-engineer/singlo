@@ -145,7 +145,7 @@ try {
       assert(board.y + board.height <= H && board.height >= 120, "音程バーが画面に収まる");
       await at(s.notes.find((n) => n.i === 1).t + 0.2, "hit");
       if (step.boss) { await at(s.drop + 2.6, "hush"); await at(s.chorusAt + 9, "dawn"); }
-      await page.getByRole("heading", { name: "サビを取り戻した" }).waitFor({ timeout: 45000 });
+      await page.getByRole("heading", { name: "サビを取り戻した！" }).waitFor({ timeout: 45000 });
       await page.waitForTimeout(300);
       await shot(step.id + "-result");
       const r = await page.locator(".result li b").allInnerTexts();

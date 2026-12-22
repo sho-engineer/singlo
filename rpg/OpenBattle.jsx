@@ -15,7 +15,7 @@ import { calibrate, CALIBRATE, Phraser, LEVELS, waveAt, openReward } from "./ope
 import { AXES, PRAISE, FEELS, summary } from "./feel";
 import { Listener } from "./Listener";
 import { Scene } from "./scene";
-import { Backdrop, art } from "./ui";
+import { Backdrop, Face, art } from "./ui";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function OpenBattle({ save, onExit, onEnd }) {
@@ -33,6 +33,12 @@ export function OpenBattle({ save, onExit, onEnd }) {
     return () => document.removeEventListener("visibilitychange", f);
   }, []);
   const arena = phase !== "setup";
+  // 戦いの前とあとも、舞台を見せておく
+  useEffect(() => {
+    if (!arena || phase === "sing") return;
+    const s = new Scene(scenec.current), won = !!result?.beaten, id = setInterval(() => s.draw(performance.now(), { hero: save.hero, still: still(), stage: won ? "dawn" : "rain", joy: won }), 40);
+    return () => clearInterval(id);
+  }, [phase, arena]);
 
   async function start() {
     if (run.current) return;
@@ -149,8 +155,8 @@ export function OpenBattle({ save, onExit, onEnd }) {
   const leave = () => { quit(); player.current?.pauseVideo?.(); onExit(); };
   const n = ui.note, foe = ui.foe || waveAt(0, level);
   return (
-    <div className={"rpg openb " + (arena ? "fighting " : "choosing ") + (source === "yt" && video ? "with-yt" : "")}>
-      <Backdrop name={arena ? "street" : "shop"} />
+    <div className={"rpg openb " + (arena ? "fighting in-" + phase + " " : "choosing ") + (source === "yt" && video ? "with-yt" : "")}>
+      {!arena && <Backdrop name="shop" />}
       {/* プレーヤーは選曲中も戦闘中も同じ場所に置き、何も重ねない */}
       {source === "yt" && video && <YtPane key={video} id={video} player={player} onState={(s) => (playing.current = s === 1)} error={vErr} onError={setVErr} onClose={arena ? null : () => { player.current = null; playing.current = false; setVideo(null); setVErr(""); }} />}
       {!arena ? (
@@ -178,7 +184,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
             {phase === "sing" && <>
               <div className="foe"><b>{foe.name}</b><small>弱点　{foe.weak}</small><div className="hp" role="meter" aria-label="敵の残り" aria-valuemin="0" aria-valuemax={foe.hp} aria-valuenow={ui.hp ?? foe.hp}><i style={{ width: ((ui.hp ?? foe.hp) / foe.hp) * 100 + "%" }} /></div></div>
               {n && <p key={n.id} className={"strike " + n.grade} role="status">{n.text}<b>{n.power}</b></p>}
-              <div className={"vital" + (ui.down ? " down" : "")}><b>{save.name || "ハル"}<small>Lv.{hero}</small></b>
+              <div className={"vital" + (ui.down ? " down" : "")}><Face hero={save.hero} /><b>{save.name || "ハル"}<small>Lv.{hero}</small></b>
                 <span>HP<i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
                 <span className="mp">MP<i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span></div>
             </>}
@@ -223,7 +229,7 @@ function paint(c, trace, off, gate) {
   for (let i = 1; i < trace.length; i++) {
     const a = trace[i - 1], b = trace[i];
     if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 2.5) continue;
-    g.strokeStyle = Math.abs(b - off - Math.round(b - off)) < 0.22 ? "#ffd23a" : "#ff8d6b";
+    g.strokeStyle = Math.abs(b - off - Math.round(b - off)) < 0.22 ? "#85f7dc" : "#b6a8ff";
     g.beginPath(); g.moveTo(x(i - 1), y(a)); g.lineTo(x(i), y(b)); g.stroke();
   }
 }

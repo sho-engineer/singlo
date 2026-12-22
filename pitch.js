@@ -196,7 +196,7 @@ export function pageLayout(page, w, h) {
 }
 export const rectsOf = (geo, notes) =>
   notes.map((n) => ({ x: geo.x(n.t) + 1, w: Math.max(2, geo.x(n.t + n.len) - geo.x(n.t) - 2), y: geo.y(n.p), h: geo.size })).filter((r) => r.x + r.w > 0 && r.x < geo.w);
-export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false } = {}) {
+export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false, skin = null } = {}) {
   const scale = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 2)),
     w = canvas.clientWidth,
     h = canvas.clientHeight,
@@ -212,8 +212,10 @@ export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false } = 
     { x, y, size } = geo,
     head = Math.max(geo.side - 8, Math.min(x(page.b), x(pos)));
   // 五線のような横線
-  g.fillStyle = "rgba(8,4,40,0.34)";
-  g.fillRect(0, 0, w, h);
+  if (!skin) {
+    g.fillStyle = "rgba(8,4,40,0.34)";
+    g.fillRect(0, 0, w, h);
+  }
   for (let k = 0; k < 6; k++) {
     g.fillStyle = k % 5 ? "rgba(190,205,255,0.13)" : "rgba(190,205,255,0.3)";
     g.fillRect(0, Math.round(26 + ((h - 36) * k) / 5), w, 1);
@@ -226,12 +228,15 @@ export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false } = 
     // お手本: 暗いバーに明るい縁
     g.beginPath();
     g.roundRect(l, top, r - l, size, Math.min(size, r - l) / 2);
-    g.fillStyle = LAVENDER;
+    // skin = サビどろぼうの塗り: 平らなバー。通りすぎて歌えなかった音は暗くなる
+    g.fillStyle = skin ? (head > r ? skin.missed : skin.bar) : LAVENDER;
     g.fill();
+    if (!skin) {
     g.beginPath();
     g.roundRect(l + 1.5, top + 1.5, Math.max(1, r - l - 3), size - 3, Math.min(size - 3, Math.max(1, r - l - 3)) / 2);
     g.fillStyle = "#1a0f52";
     g.fill();
+    }
     const segs = [];
     for (const m of hits.get(n) || []) {
       const a = Math.max(l, x(m.t) - 1),
@@ -253,6 +258,13 @@ export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false } = 
         g.globalAlpha = 1;
         continue;
       }
+      if (skin) {
+        g.fillStyle = skin.hit;
+        g.beginPath();
+        g.roundRect(q.a, top, q.b - q.a, size, Math.min(size, q.b - q.a) / 2);
+        g.fill();
+        continue;
+      }
       g.shadowColor = GOLD;
       g.shadowBlur = plain ? 0 : 10 * scale;
       gold(g, q.a, top, q.b - q.a, size);
@@ -262,16 +274,16 @@ export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false } = 
   for (const m of marks) if (m.pos >= page.a - 0.5 && m.pos <= page.b + 0.2) mark(g, m.type, x(m.pos) + 6, Math.max(12, y(m.p) - size / 2 - 11), 17);
   // 進む線
   if (pos > page.a - 4) {
-    g.shadowColor = "#fff04d";
+    g.shadowColor = skin?.line || "#fff04d";
     g.shadowBlur = plain ? 0 : 8 * scale;
-    g.fillStyle = "#fff04d";
+    g.fillStyle = skin?.line || "#fff04d";
     g.fillRect(head - 1.5, 4, 3, h - 8);
     g.shadowBlur = 0;
   }
   if (tip && pos - tip.t < 0.35) {
     if (!plain) {
       g.globalCompositeOperation = "lighter";
-      orb(g, head, tip.y, 30, tip.hit ? "#7fe9ff" : "#ff9d6b", 0.9);
+      orb(g, head, tip.y, 30, tip.hit ? skin?.hit || "#7fe9ff" : "#ff9d6b", 0.9);
       orb(g, head, tip.y, 15, "#ffffff");
       g.globalCompositeOperation = "source-over";
     }

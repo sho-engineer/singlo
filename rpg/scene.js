@@ -1,13 +1,16 @@
-// 戦闘の舞台（canvas）: 朱い日輪、ノイズ、雨。動きは波形のような横の揺れで作る
-import { puppet } from "./puppet";
-const img = typeof Image === "undefined" ? null : Object.assign(new Image(), { src: "/rpg/noise.webp" });
-const SLICES = 46, EX = 0.68; // EX = 敵の立つ位置
+// 戦闘の舞台（canvas）: 絵の背景に、主人公・ロロ・ノイズを別々に重ねて動かす。
+// 座標は元の絵（横528）を基準にした長さで書き、画面に合わせて拡大する
+import { puppet, sprite, BODY } from "./puppet";
+const PAINT = 528, SLICES = 46, EYE = [408, 262]; // EYE = ノイズの中心
+const MIC = { hero_f: [206, 268], hero_m: [146, 292] }; // 声の出どころ
 export class Scene {
   constructor(canvas) {
     this.c = canvas;
     this.hitAt = -9;
     this.gone = 0;
     this.act = ["idle", 0];
+    this.stage = null;
+    ["stage-rain", "stage-shop", "stage-dawn", "noise", "spark", "lolo", "sing_f", "joy_f", "hero_m"].forEach(sprite);
   }
   size() {
     const c = this.c, s = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * s), h = Math.round(c.clientHeight * s);
@@ -15,64 +18,119 @@ export class Scene {
     if (c.height !== h) c.height = h;
     return { s, w: c.clientWidth, h: c.clientHeight };
   }
-  // 敵の中心（攻撃の光が飛ぶ先）。rel は光を描く canvas
-  heart(rel) {
-    const a = this.c.getBoundingClientRect(), b = rel.getBoundingClientRect();
-    return { x: a.left - b.left + a.width * EX, y: a.top - b.top + a.height * 0.55 };
+  // 絵の拡大率と、上からどこを見せるか（低い画面では、顔とノイズのある高さを見せる）
+  view(w, h) {
+    const k = Math.max(w / PAINT, h / 1000);
+    return { k, top: Math.max(0, Math.min(110, 540 - h / k)) };
   }
+  at([x, y], rel) {
+    const a = this.c.getBoundingClientRect(), b = rel.getBoundingClientRect(), { k, top } = this.view(a.width, a.height);
+    return { x: a.left - b.left + x * k, y: a.top - b.top + (y - top) * k };
+  }
+  heart(rel) { return this.at(EYE, rel); } // 攻撃の光が飛ぶ先
+  mic(rel, hero) { return this.at(MIC[hero], rel); }
   // 味方の動き: attack / magic / guard / hit / joy
   play(name) { this.act = [name, performance.now() / 1000]; }
   hit(damage) {
     this.hitAt = performance.now() / 1000;
     this.power = Math.min(1, damage / 140);
   }
-  body(g, cx, foot, H, t, hurt, calm, a) {
-    if (!img?.naturalWidth) return;
+  // ノイズ: 横の帯に切って、波形のように揺らす。祓うと帯がほどけて消える
+  body(g, cx, cy, H, t, hurt, quiet) {
+    const img = sprite("noise");
+    if (!img.naturalWidth) return;
     const W = (H * img.naturalWidth) / img.naturalHeight, sh = img.naturalHeight / SLICES, dh = H / SLICES;
     for (let k = 0; k < SLICES; k++) {
-      const u = k / SLICES, sway = calm ? 0 : Math.sin(t * 2.1 + u * 5) * H * 0.012 + Math.sin(t * 23 + k * 2.4) * hurt * H * 0.06,
-        tear = this.gone * (Math.sin(k * 7.7) * W * 0.9), lift = this.gone * (0.2 + (k % 6) * 0.1) * H;
-      g.globalAlpha = a * Math.max(0, 1 - this.gone * (1 + (k % 4) * 0.3));
-      g.drawImage(img, 0, k * sh, img.naturalWidth, sh, cx - W / 2 + sway + tear, foot - H + k * dh - lift + (calm ? 0 : Math.sin(t * 1.7) * H * 0.008), W, dh + 0.7);
+      const u = k / SLICES, sway = quiet ? 0 : Math.sin(t * 2.1 + u * 5) * H * 0.014 + Math.sin(t * 23 + k * 2.4) * hurt * H * 0.05;
+      g.globalAlpha = Math.max(0, 1 - this.gone * (1 + (k % 4) * 0.3));
+      g.drawImage(img, 0, k * sh, img.naturalWidth, sh, cx - W / 2 + sway + this.gone * Math.sin(k * 7.7) * W * 0.9, cy - H / 2 + k * dh - this.gone * (0.2 + (k % 6) * 0.1) * H, W, dh + 0.7);
     }
     g.globalAlpha = 1;
   }
-  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false }) {
-    const { s, w, h } = this.size(), g = this.c.getContext("2d"), t = ms / 1000;
+  spark(g, cx, cy, size, turn, alpha) {
+    const img = sprite("spark");
+    if (!img.naturalWidth || alpha <= 0) return;
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(turn);
+    g.globalAlpha = Math.min(1, alpha);
+    g.drawImage(img, -size * 0.65, -size * 0.55, size, (size * img.naturalHeight) / img.naturalWidth);
+    g.restore();
+  }
+  hero(g, name, t, age, action, { down, still, joy }) {
+    const img = sprite(joy ? "joy_f" : "sing_f"), p = still ? 0 : age < 0.45 ? Math.sin((age / 0.45) * Math.PI) : 0, breath = still ? 0 : Math.sin(t * 2) * 0.004;
+    if (name === "hero_f" && img.naturalWidth) {
+      // 絵の左端で切れているので、左下を留めたまま伸び縮みさせる
+      const W = joy ? 464 : 320, H = (W * img.naturalHeight) / img.naturalWidth, y = joy ? 118 : 158, push = action === "attack" || action === "magic" ? 0.05 * p : 0, back = action === "hit" ? 0.05 * p : 0;
+      g.save();
+      g.translate(0, y + H);
+      g.transform(1 + push, 0, -0.05 * (push - back) * 6, 1 + push * 0.5 + breath - (down ? 0.035 : 0), 0, 0);
+      g.drawImage(img, 0, -H, W, H);
+      g.restore();
+      return;
+    }
+    if (joy && !still) return puppet(g, name, 205, 860, 680, { t, dir: 1, action: "joy", age: t % 2.4 });
+    puppet(g, name, 122, 800 + (down ? 20 : 0), 640, { t, dir: 1, action, age, still });
+  }
+  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false }) {
+    const { s, w, h } = this.size(), g = this.c.getContext("2d"), t = ms / 1000, quiet = calm || still;
     if (!w || !h) return;
+    if (stage !== this.stage) { this.before = this.stage; this.stage = stage; this.turned = this.before ? t : -9; }
+    const { k, top } = this.view(w, h), hurt = Math.max(0, 1 - (t - this.hitAt) / 0.5) * (this.power || 0.5), shake = quiet ? 0 : hurt * 5;
+    this.gone += ((dead ? 1 : 0) - this.gone) * 0.035;
     g.setTransform(s, 0, 0, s, 0, 0);
     g.clearRect(0, 0, w, h);
-    const hurt = Math.max(0, 1 - (t - this.hitAt) / 0.5) * (this.power || 0.5);
-    this.gone += ((dead ? 1 : 0) - this.gone) * 0.035;
-    const H = Math.min(h * (boss ? 1.08 : 0.96), w * (boss ? 0.66 : 0.58)), foot = h * 0.97, cx = w * EX, r = H * 0.47;
-    // 日輪: 敵の力が残っているほど大きく欠けている
-    g.fillStyle = dead ? "#e9672f" : "#c9431f";
-    g.beginPath();
-    g.arc(cx, foot - H * 0.55, r * (1 + hurt * 0.05), 0, 7);
-    g.fill();
-    if (this.gone < 0.97) {
-      if (boss) for (const d of [-0.8, 0.75]) this.body(g, cx + d * H * 0.62, foot, H * 0.42, t + d * 2, hurt, calm || still, 0.92);
-      this.body(g, cx, foot, H, t, hurt, calm || still, 1);
-      if (hurt > 0.05 && !calm) {
-        g.globalCompositeOperation = "lighter";
-        this.body(g, cx, foot, H, t, hurt, calm, Math.min(1, hurt * 1.4));
-        g.globalCompositeOperation = "source-over";
-      }
+    g.setTransform(s * k, 0, 0, s * k, Math.sin(t * 60) * shake * s, (-top * k + Math.cos(t * 53) * shake) * s);
+    // 背景。場面が変わるときは、前の絵から溶けて変わる
+    const mix = still ? 1 : Math.min(1, (t - this.turned) / 1.6);
+    const back = (n, a) => { const i = sprite("stage-" + n); if (!i.naturalWidth || a <= 0) return; g.globalAlpha = a; const W = PAINT + 16; g.drawImage(i, -8, -8, W, (W * i.naturalHeight) / i.naturalWidth); g.globalAlpha = 1; };
+    if (mix < 1) back(this.before, 1);
+    back(stage, mix);
+    const float = quiet ? 0 : Math.sin(t * 1.7) * 7, [ex, ey] = [EYE[0], EYE[1] + float], size = boss ? 310 : 262;
+    if (!joy && this.gone < 0.97) {
+      const live = 1 - this.gone;
+      // ノイズの後ろの火花
+      const glow = g.createRadialGradient(ex, ey, 10, ex, ey, size * 0.72);
+      glow.addColorStop(0, `rgba(255,140,50,${(0.55 + hurt * 0.4) * live})`);
+      glow.addColorStop(1, "rgba(255,110,30,0)");
+      g.fillStyle = glow;
+      g.fillRect(ex - size, ey - size, size * 2, size * 2);
+      for (let i = 0; i < 3; i++) this.spark(g, ex, ey, size * (1.02 + (quiet ? 0 : Math.sin(t * 3 + i * 2) * 0.03) + hurt * 0.35), i * 2.1 + (quiet ? 0 : Math.floor(t * 5 + i) * 0.35), (0.62 + hurt * 0.4) * live);
+      if (boss) for (const d of [-1, 1]) this.body(g, ex + d * 118 - 20, ey + 170 + float * d, 130, t + d * 2, hurt, quiet);
+      this.body(g, ex, ey, size, t, hurt, quiet);
+      if (hurt > 0.05 && !calm) { g.globalCompositeOperation = "lighter"; g.save(); g.globalAlpha = hurt; this.body(g, ex, ey, size, t, hurt, calm); g.restore(); g.globalCompositeOperation = "source-over"; }
     }
     if (hero) {
-      const [action, from] = this.act, hh = Math.min(h * 0.8, w * 0.62), hx = w * (w < 600 ? 0.25 : 0.27);
-      party.forEach((n, i) => puppet(g, n, hx - hh * (0.32 + i * 0.3), foot - 4, hh * 0.94, { t: t + i, dir: 1, still }));
-      puppet(g, hero, hx, foot, hh * (down ? 0.9 : 1), { t, dir: 1, action, age: t - from, still });
-      puppet(g, "lolo", hx - hh * (w < 600 ? 0.27 : 0.32), foot - hh * 0.62, hh * (w < 600 ? 0.22 : 0.27), { t, dir: 1, still, alpha: 0.999 });
+      const [action, from] = this.act, age = t - from;
+      party.forEach((n, i) => BODY[n] && puppet(g, n, 40 + i * 36, 780, 560, { t: t + i, dir: 1, still }));
+      if (!joy) puppet(g, "lolo", 288, 508, 118, { t, dir: 1, still, alpha: 0.999, action: action === "hit" ? "hit" : "idle", age });
+      this.hero(g, hero, t, age, action, { down, still, joy });
+      if (joy) puppet(g, "lolo", 430, 470, 190, { t, dir: 1, still, alpha: 0.999 });
+      // 声の弧: マイクからノイズへ
+      const d = t - this.hitAt;
+      if (d >= 0 && d < 0.5 && !joy) {
+        g.beginPath();
+        g.moveTo(...MIC[hero]);
+        g.quadraticCurveTo(345, 60, ex, ey - 20);
+        g.lineCap = "round";
+        for (const [lw, c] of [[16, `rgba(133,247,220,${0.28 * (1 - d / 0.5)})`], [6, `rgba(190,255,238,${1 - d / 0.5})`]]) { g.lineWidth = lw; g.strokeStyle = c; g.stroke(); }
+      }
     }
-    if (rain && !calm && !still) {
-      g.strokeStyle = "rgba(214,224,255,.28)";
+    g.setTransform(s, 0, 0, s, 0, 0);
+    // 名前とゲージを読めるように、上だけ暗くする
+    const shade = g.createLinearGradient(0, 0, 0, Math.min(150, h * 0.36));
+    shade.addColorStop(0, "rgba(5,10,30,.82)");
+    shade.addColorStop(1, "rgba(5,10,30,0)");
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+    if (rain && stage !== "dawn" && !quiet) {
+      g.strokeStyle = "rgba(190,214,255,.3)";
       g.lineWidth = 1;
       g.beginPath();
-      for (let k = 0; k < Math.min(90, w / 8); k++) {
-        const x = ((k * 97.3) % (w + 60)) - 30, v = 620 + (k % 7) * 70, y = ((t * v + k * 131) % (h + 60)) - 40;
+      for (let i = 0; i < Math.min(90, w / 7); i++) {
+        const x = ((i * 97.3) % (w + 60)) - 30, v = 620 + (i % 7) * 70, y = ((t * v + i * 131) % (h + 60)) - 40;
         g.moveTo(x, y);
-        g.lineTo(x - 3, y + 14 + (k % 5) * 4);
+        g.lineTo(x - 3, y + 14 + (i % 5) * 4);
       }
       g.stroke();
     }
