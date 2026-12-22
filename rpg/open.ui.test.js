@@ -11,6 +11,12 @@ try {
   await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: API }));
   await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'>代役の動画" }));
   await page.route("**/api/youtube*", (r) => r.fulfill({ json: r.request().url().includes("q=") ? [{ id: "M7lc1UVf-VE", title: "試験の曲 カラオケ", channel: "試験", image: "/rpg/port.webp" }, { id: "blockedXXXX", title: "埋め込み不可の曲", channel: "試験", image: "/rpg/night.webp" }] : { enabled: true } }));
+  const sent = [];
+  await page.route("**/api/listen", (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: { enabled: true, provider: "試験用AI" } });
+    sent.push(r.request().postDataBuffer());
+    return r.fulfill({ json: { heard: true, verdict: "again", title: "夜明け前の声", loved: "のばした音の終わりが、そっと消えるところ。", wish: "もう少しゆっくりした歌も。" } });
+  });
   await page.addInitScript(() => {
     localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5 });
     navigator.mediaDevices.getUserMedia = async () => {
@@ -90,9 +96,23 @@ try {
   assert.equal(await page.evaluate(() => window.yt.on), 0, "終わったら動画も止まる");
   await shot("yt-result");
   await fits("result");
+  assert(!/\d点/.test(await page.locator(".result").innerText()), "点数を出さない");
+  assert.equal(sent.length, 0, "同意するまで声を送らない");
+  await page.getByRole("button", { name: "いちばん心地よかったところ" }).click();
+  await page.waitForFunction(() => document.querySelector(".listener audio").duration > 1);
+  await page.getByRole("button", { name: "AIに聴いてもらう" }).click();
+  assert(await page.getByRole("button", { name: "送って聴いてもらう" }).isDisabled());
+  await page.getByLabel(/18歳以上/).check();
+  await page.getByRole("button", { name: "送って聴いてもらう" }).click();
+  await page.getByText("「夜明け前の声」").waitFor();
+  const wav = sent[0], peak = Array.from({ length: (wav.length - 44) >> 1 }, (_, i) => Math.abs(wav.readInt16LE(44 + i * 2))).reduce((a, b) => Math.max(a, b), 0);
+  assert(sent.length === 1 && wav.toString("latin1", 0, 4) === "RIFF" && wav.length <= 1e6 && peak > 1000, "30秒以内の、音の入った録音 " + wav.length + " " + peak);
+  await page.locator(".listener blockquote").scrollIntoViewIfNeeded();
+  await shot("yt-ai");
+  await fits("ai");
   console.log((await page.locator(".result").innerText()).split("\n").filter(Boolean).slice(0, 9).join(" "));
   const s = await save();
-  assert(s.xp > 0 && s.xp <= 150 && s.open.length === 1 && s.open[0].name === "試験の曲" && s.open[0].total > 50);
+  assert(s.xp > 0 && s.xp <= 150 && s.open.length === 1 && s.open[0].name === "試験の曲" && s.open[0].feel >= 1 && !("total" in s.open[0]));
   assert(!s.log?.length, "正解のメロディで測った記録とは混ぜない");
   assert(!JSON.stringify(s).includes("M7lc1UVf"), "動画の情報は保存しない");
   await page.getByRole("button", { name: "おわる" }).click();

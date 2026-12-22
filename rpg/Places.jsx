@@ -1,4 +1,5 @@
 // 町の施設: カラオケ夜明け・楽器工房・記憶の図書館・自分の成長
+import { FEELS } from "./feel";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Mic, Swords, Trash2, Play } from "lucide-react";
 import { songs } from "../music";
@@ -120,7 +121,7 @@ export function Status({ save, onBack, onEquip, onDojo }) {
 // 正解のメロディがない歌の記録。物差しがちがうので、上の「音程」とは混ぜない
 function OpenLog({ list }) {
   if (!list?.length) return null;
-  return <section><h2>好きな曲の記録</h2><ul className="diffs">{list.slice(-8).reverse().map((r) => <li key={r.at}><span>{r.name || "曲名なし"}</span><b>{r.total == null ? "測定不能" : r.total.toFixed(1) + "点"}</b><em>{r.beaten}体</em></li>)}</ul><p className="fine">簡易採点です。原曲どおりの音程かどうかは測っていません。</p></section>;
+  return <section><h2>好きな曲の記録</h2><ul className="diffs">{list.slice(-8).reverse().map((r) => <li key={r.at}><span>{r.name || "曲名なし"}</span><b>{r.feel != null ? FEELS[r.feel] : r.total != null ? r.total.toFixed(1) + "点" : "測定不能"}</b><em>{r.beaten}体</em></li>)}</ul><p className="fine">端末が測った聴き心地です。原曲どおりかは測っていません。</p></section>;
 }
 function Voice({ save, onDojo }) {
   const c = current(save.log), tip = advise(save.log), sets = useMemo(() => { const m = new Map(); for (const r of save.log) { const k = r.sid + "|" + r.key; m.set(k, [...(m.get(k) || []), r]); } return [...m.entries()].sort((a, b) => b[1].length - a[1].length); }, [save.log]);

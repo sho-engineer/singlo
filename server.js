@@ -2,6 +2,7 @@ import { youtubeSearch } from "./youtube-api.js";
 import express from "express";
 import { auth } from "./auth.js";
 import { rankHandler, sqliteRank } from "./rank.js";
+import { listenHandler, memoryCount, MAX } from "./listen.js";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
@@ -23,6 +24,16 @@ app.all("/api/rank", express.json({ limit: "2kb" }), async (req, res, next) => {
       body: req.body,
     });
     res.set("Cache-Control", "no-store").status(out.status || 200);
+    out.json ? res.json(out.json) : res.end();
+  } catch (e) {
+    next(e);
+  }
+});
+const listen = listenHandler(memoryCount());
+app.all("/api/listen", express.raw({ type: "application/octet-stream", limit: MAX }), async (req, res, next) => {
+  try {
+    const out = await listen({ method: req.method, headers: req.headers, ip: req.ip, body: req.body });
+    res.set("Cache-Control", "no-store").status(out.status);
     out.json ? res.json(out.json) : res.end();
   } catch (e) {
     next(e);

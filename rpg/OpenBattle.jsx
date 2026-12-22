@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic, Search, Video, Headphones, Square, ExternalLink, Speaker, ArrowLeft } from "lucide-react";
 import { yin } from "../sound";
-import { STEP, freeScore } from "../freescore";
+import { STEP } from "../freescore";
 import { gradeOf } from "../phrase";
 import { NAMES } from "../technique";
 import { TECH_COLOR } from "../fx";
@@ -12,6 +12,8 @@ import { createPlayer } from "../ytplayer";
 import { strike, SPECIAL } from "./core";
 import { statsOf, levelOf, damageTaken } from "./hero";
 import { calibrate, CALIBRATE, Phraser, LEVELS, waveAt, openReward } from "./open";
+import { AXES, PRAISE, FEELS, summary } from "./feel";
+import { Listener } from "./Listener";
 import { Scene } from "./scene";
 import { Backdrop, art } from "./ui";
 
@@ -22,7 +24,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
     [phase, setPhase] = useState("setup"), // setup → tune → loud? → sing → result
     [ui, setUi] = useState({}), [cut, setCut] = useState(null), [result, setResult] = useState(null), [error, setError] = useState(""), [vErr, setVErr] = useState("");
   const st = statsOf(save.xp, save.equip), hero = levelOf(save.xp).level, scenec = useRef(), lane = useRef(), player = useRef(), run = useRef(null), playing = useRef(false);
-  const quit = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); cancelAnimationFrame(r.raf); clearTimeout(r.cutTimer); r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
+  const quit = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); cancelAnimationFrame(r.raf); clearTimeout(r.cutTimer); try { r.rec?.state !== "inactive" && r.rec?.stop(); } catch { /* 停止済み */ } r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
   useEffect(() => quit, []);
   // 画面を離れたら、動画も測定も止める（裏での再生はしない）
   useEffect(() => {
@@ -69,19 +71,23 @@ export function OpenBattle({ save, onExit, onEnd }) {
       clearInterval(r.timer);
       const c = calibrate(room);
       r.gate = c.gate;
+      r.alone = c.alone;
       c.clear ? fight() : setPhase("loud");
     }, STEP * 1000);
   }
   function fight() {
     const r = run.current, quiet = still(), ph = new Phraser(r.gate), scene = {}, trace = [];
     let wave = 0, foe = waveAt(0, level), hp = foe.hp, me = st.hp, mp = st.mp, down = false, note = null, next = 0, last = 0, id = 0, streak = 0;
-    r.scores = []; r.techs = {}; r.beaten = 0; r.foes = []; r.ph = ph;
+    r.scores = []; r.phrases = []; r.techs = {};
+    if (r.alone && window.MediaRecorder) try { r.chunks = []; r.rec = new MediaRecorder(r.stream); r.rec.ondataavailable = (e) => e.data.size && r.chunks.push(e.data); r.rec.start(); r.recAt = r.ctx.currentTime; } catch { r.rec = null; }
+    r.beaten = 0; r.foes = []; r.ph = ph;
     setPhase("sing");
     const later = (f, ms) => setTimeout(() => run.current === r && f(), ms);
+    const take = (r.take = (p) => { r.scores.push(p.score); r.phrases.push({ ...p, end: r.ctx.currentTime - r.recAt }); });
     function attack(p) {
       const cast = mp >= 4 ? p.techs : [], weak = foe.hit(p);
       const s = strike({ acc: p.score, grade: gradeOf(p.score), techs: cast, stars: save.stars, hero: { level: hero, rec: 1 + wave, equip: save.equip }, boost: (weak ? 1.25 : 1) * (p.steady ? 1.15 : 1) * (down ? 0.6 : 1) });
-      r.scores.push(p.score);
+      take(p);
       p.techs.forEach((t) => (r.techs[t] = (r.techs[t] || 0) + 1));
       if (s.special) { mp -= 4; setCut({ tech: s.special }); clearTimeout(r.cutTimer); r.cutTimer = setTimeout(() => setCut(null), 850); }
       if (p.score >= 0.6) { down = false; mp = Math.min(st.mp, mp + 2); }
@@ -89,7 +95,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
       streak = p.score >= 0.6 ? streak + 1 : 0;
       hp = Math.max(0, hp - s.damage);
       scene.s?.hit(s.damage); scene.s?.play(s.special ? "magic" : "attack");
-      note = { id: ++id, grade: gradeOf(p.score), power: s.damage, text: weak ? "弱点に響いた" : p.steady ? "まっすぐ届いた" : p.move < 1 ? "音の動きが足りない" : p.score >= 0.6 ? "届いた" : p.score >= 0.35 ? "かすめた" : "まだ遠い", point: Math.round(p.score * 100) };
+      note = { id: ++id, grade: gradeOf(p.score), power: s.damage, text: weak ? "弱点に響いた" : p.move < 1 ? "もっとメロディを" : p.score >= 0.45 ? PRAISE[p.best] : "まだ遠い" };
       if (!hp) {
         r.beaten++; r.foes.push(foe.id); next = performance.now() + 1700;
       } else {
@@ -119,17 +125,26 @@ export function OpenBattle({ save, onExit, onEnd }) {
     };
     r.raf = requestAnimationFrame(draw);
   }
-  function finish() {
-    const r = run.current, p = r.ph.close();
-    if (p) r.scores.push(p.score);
-    const score = freeScore(r.ph.all), sum = r.scores, gain = openReward(sum, r.beaten), up = levelOf(save.xp + gain.xp).level;
+  async function finish() {
+    const r = run.current;
+    if (!r || r.done) return;
+    r.done = true;
+    const p = r.ph.close();
+    if (p) r.take(p);
+    clearInterval(r.timer);
+    const blob = r.rec && r.rec.state !== "inactive" ? await Promise.race([new Promise((ok) => { r.rec.onstop = () => ok(new Blob(r.chunks, { type: r.rec.mimeType })); r.rec.stop(); }), new Promise((ok) => setTimeout(ok, 3000, null))]) : null;
+    if (run.current !== r) return;
+    // 歌っていない間に音が続いていたら、途中から伴奏が混ざったとみなす
+    const gaps = r.ph.all.filter((f) => !Number.isFinite(f.pitch)).map((f) => f.rms).sort((a, b) => a - b);
+    if ((gaps[gaps.length >> 1] || 0) > 0.012) r.alone = false;
+    const mood = summary(r.phrases), sum = r.scores, gain = openReward(sum, r.beaten), up = levelOf(save.xp + gain.xp).level;
     player.current?.pauseVideo?.();
     quit();
     setCut(null);
-    const out = { score, beaten: r.beaten, phrases: sum.length, avg: sum.length ? sum.reduce((a, b) => a + b, 0) / sum.length : null, techs: r.techs, gain, up: up > hero ? up : 0 };
+    const out = { mood, blob, alone: r.alone, beaten: r.beaten, phrases: sum.length, techs: r.techs, gain, up: up > hero ? up : 0 };
     setResult(out);
     setPhase("result");
-    onEnd({ ...gain, foes: r.foes, entry: sum.length ? { at: Date.now(), name: name.trim(), total: score ? Math.round(score.total * 10) / 10 : null, beaten: r.beaten, v: 1 } : null });
+    onEnd({ ...gain, foes: r.foes, entry: sum.length ? { at: Date.now(), name: name.trim(), feel: mood?.level ?? null, beaten: r.beaten, v: 2 } : null });
   }
   const leave = () => { quit(); player.current?.pauseVideo?.(); onExit(); };
   const n = ui.note, foe = ui.foe || waveAt(0, level);
@@ -142,7 +157,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
         <div className="sheet">
           <button className="back" onClick={leave}><ArrowLeft size={19} />もどる</button>
           <h1>好きな曲で戦う</h1>
-          <p>歌ったフレーズの点数が高いほど、強く攻撃します。</p>
+          <p>聴き心地のいい歌ほど、強く届きます。点数はつけません。</p>
           <div className="levels" role="group" aria-label="伴奏">
             <button aria-pressed={source === "out"} onClick={() => setSource("out")}><Speaker size={20} />外の音<small>テレビ・楽器・アカペラ</small></button>
             <button aria-pressed={source === "yt"} onClick={() => setSource("yt")}><Video size={20} />YouTube<small>この画面で再生</small></button>
@@ -162,7 +177,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
             <canvas ref={scenec} aria-hidden="true" />
             {phase === "sing" && <>
               <div className="foe"><b>{foe.name}</b><small>弱点　{foe.weak}</small><div className="hp" role="meter" aria-label="敵の残り" aria-valuemin="0" aria-valuemax={foe.hp} aria-valuenow={ui.hp ?? foe.hp}><i style={{ width: ((ui.hp ?? foe.hp) / foe.hp) * 100 + "%" }} /></div></div>
-              {n && <p key={n.id} className={"strike " + n.grade} role="status">{n.text}<b>{n.power}</b><small>{n.point}点</small></p>}
+              {n && <p key={n.id} className={"strike " + n.grade} role="status">{n.text}<b>{n.power}</b></p>}
               <div className={"vital" + (ui.down ? " down" : "")}><b>{save.name || "ハル"}<small>Lv.{hero}</small></b>
                 <span>HP<i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
                 <span className="mp">MP<i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span></div>
@@ -175,12 +190,13 @@ export function OpenBattle({ save, onExit, onEnd }) {
           {result && <section className="slip result">
             <h2>{!result.phrases ? "声を測れませんでした" : result.beaten ? `${result.beaten}体 祓った` : "あと少し"}</h2>
             {!!result.phrases && <>
-              <p className="total">{result.score ? <><b>{result.score.total.toFixed(1)}</b>点<small>　簡易採点</small></> : <small>歌声が10秒に届かず、1曲の点数は測定不能です。</small>}</p>
-              <p className="gain"><b>経験値 +{result.gain.xp}</b>{!!result.gain.coin && <b>夜光貨 +{result.gain.coin}</b>}<span>{result.phrases}フレーズ　平均 {Math.round(result.avg * 100)}点</span>{!!result.up && <strong>レベル {result.up} になった</strong>}</p>
-              {result.score && <ul>{result.score.parts.map((p) => <li key={p.name} className={gradeOf(p.value / p.max)}><span>{p.name}</span><small /><b>{Math.round((p.value / p.max) * 100)}%</b></li>)}</ul>}
+              <p className="total">{result.mood ? <b>{FEELS[result.mood.level]}</b> : <small>歌声が10秒に届かず、1曲の聴き心地は測定不能です。</small>}</p>
+              <p className="gain"><b>経験値 +{result.gain.xp}</b>{!!result.gain.coin && <b>夜光貨 +{result.gain.coin}</b>}<span>{result.phrases}フレーズ</span>{!!result.up && <strong>レベル {result.up} になった</strong>}</p>
+              {result.mood && <ul className="feelbars">{Object.entries(AXES).map(([k, t]) => <li key={k}><span>{t}</span><i role="meter" aria-label={t} aria-valuemin="0" aria-valuemax="1" aria-valuenow={result.mood.axes[k].toFixed(2)}><u style={{ width: result.mood.axes[k] * 100 + "%" }} /></i></li>)}</ul>}
+              <Listener blob={result.blob} alone={result.alone} best={result.mood?.best} />
               {!!Object.keys(result.techs).length && <p>出た技　{Object.entries(result.techs).map(([t, c]) => `${NAMES[t]} ${c}`).join("　")}</p>}
             </>}
-            <p className="fine">原曲どおりの音程かどうかは測っていません。</p>
+            <p className="fine">原曲どおりかは測っていません。</p>
             <div className="acts"><button className="go" onClick={() => { setResult(null); setPhase("setup"); }}>もう一度</button><button onClick={leave}>おわる</button></div>
           </section>}
           {!result && <button className="close" aria-label="戦いをやめる" onClick={leave}><X /></button>}

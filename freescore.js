@@ -14,8 +14,10 @@ export const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "
 // 連続した有声音を、ほぼ同じ高さの区間（音符）に分ける
 export function segments(frames) {
   const out = [];
-  let cur = null;
+  let cur = null,
+    at = -1;
   for (const f of frames) {
+    at++;
     if (!Number.isFinite(f.pitch)) {
       cur = null;
       continue;
@@ -27,7 +29,7 @@ export function segments(frames) {
         continue;
       }
     }
-    out.push((cur = { p: [f.pitch] }));
+    out.push((cur = { p: [f.pitch], at }));
   }
   return out.filter((s) => s.p.length >= 3); // 0.18秒未満は経過音として除外
 }

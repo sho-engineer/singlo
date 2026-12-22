@@ -29,6 +29,8 @@ try {
   await page.goto((process.env.BASE || "http://localhost:3000") + "/#rpg");
   const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` });
   const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg")].every((e) => e.scrollWidth <= innerWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
+  // まだ文字が出ている途中のときだけEnterを送り、全文にする（判定と送信の間に文字が出きって、次へ進んでしまうのを防ぐ）
+  const fill = () => page.evaluate(() => { if (document.querySelector(".talkbox .rest")?.textContent) document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
   const sing = (list) => page.evaluate((l) => (window.sing = l), list);
   await page.waitForTimeout(900);
   await shot("title");
@@ -76,8 +78,9 @@ try {
       for (const [i, l] of step.lines.entries()) {
         await page.locator(`.talkbox p[aria-label="${l[1].replaceAll("{name}", "ソラ")}"]`).waitFor();
         if (l[2]?.clue || l[2]?.show || (i && l[0] && shots < 1)) { shots++; if (SHOT) { await page.waitForTimeout(700); await shot(`${k}-${step.id}-${i}`); } }
-        await page.keyboard.press("Enter"); // 全文を出す
-        if (l[2]?.ask) { await page.getByRole("button", { name: l[2].ask[0][0] }).waitFor(); await shot(`${k}-ask`); await page.getByRole("button", { name: l[2].ask[0][0] }).click(); await page.waitForTimeout(80); await page.keyboard.press("Enter"); }
+        await fill();
+        if (l[2]?.ask) { await page.getByRole("button", { name: l[2].ask[0][0] }).waitFor(); await shot(`${k}-ask`); await page.getByRole("button", { name: l[2].ask[0][0] }).click(); await page.waitForTimeout(80); await fill(); }
+        await page.locator(".talkbox .more").waitFor(); // 全文が出てから次へ
         await page.waitForTimeout(60);
         await page.keyboard.press("Enter");
       }

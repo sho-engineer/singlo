@@ -152,16 +152,16 @@ export function Rpg({ exit }) {
 }
 
 function Story({ step, name, hero, clues, onClue, onDone, onExit }) {
-  const [i, setI] = useState(0), [shown, setShown] = useState(0), [reply, setReply] = useState(null);
+  const [i, setI] = useState(0), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null);
   const line = step.lines[i], [who, raw, act = {}] = line, text = (reply || raw).replaceAll("{name}", name);
   // 選択肢の返事は、次の行の話し手が答える
   const speaker = reply ? step.lines[i + 1]?.[0] ?? who : who;
   const bg = step.lines.slice(0, i + 1).findLast((l) => l[2]?.bg)?.[2].bg || "street";
-  const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches, full = quiet || shown >= text.length, ask = full && !reply && act.ask;
+  const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask;
   useEffect(() => {
-    setShown(0);
+    setTyped({ text, n: 0 });
     if (quiet) return;
-    const id = setInterval(() => setShown((n) => { if (n >= text.length) clearInterval(id); return n + 1; }), 38);
+    const id = setInterval(() => setTyped((t) => { if (t.n >= text.length) { clearInterval(id); return t; } return { text, n: t.n + 1 }; }), 38);
     return () => clearInterval(id);
   }, [i, reply]);
   const [fresh, setFresh] = useState(null);
@@ -170,7 +170,7 @@ function Story({ step, name, hero, clues, onClue, onDone, onExit }) {
     onClue(act.clue);
   }, [i]);
   function tap() {
-    if (!full) return setShown(text.length);
+    if (!full) return setTyped({ text, n: text.length });
     if (ask) return;
     setReply(null);
     i + 1 < step.lines.length ? setI(i + 1) : onDone();
