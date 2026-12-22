@@ -1,3 +1,4 @@
+import { login } from "./tests/login.js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { yin, score, hz } from "./sound.js";
@@ -45,7 +46,7 @@ assert(
 );
 console.log("DSP OK");
 let browser = await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  executablePath: process.env.CHROME || "/opt/pw-browsers/chromium",
   args: ["--no-sandbox", "--use-fake-device-for-media-stream"],
 });
 try {
@@ -53,6 +54,7 @@ try {
   p.setDefaultTimeout(7500);
   p.on("pageerror", (e) => console.log(e));
   await p.goto("http://localhost:3000");
+  await login(p, { plan: "pro" }); // 録音・編集は対象プランの機能
   let click = (t) => p.getByText(t, { exact: true }).first().click();
   for (let [width, height] of [
     [320, 568],

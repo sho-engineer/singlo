@@ -1,5 +1,6 @@
 // node rank.test.js（サーバー起動後）: みんなのランキング（数えるだけ・連打は1回）と、選曲タブの検索
 import assert from "node:assert/strict";
+import { login } from "./tests/login.js";
 import { chromium } from "playwright-core";
 import { validKey, week } from "./rank.js";
 const url = "http://localhost:" + (process.env.PORT || 3000);
@@ -21,6 +22,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw
 try {
   const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
   await p.goto(url);
+  await login(p);
   await p.getByRole("navigation").getByText("探す").first().click().catch(() => p.locator("aside").getByText("探す").click());
   await p.getByRole("tab", { name: "歌詞" }).click();
   await p.getByLabel("歌詞で探す").fill("diamond");

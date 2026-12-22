@@ -620,10 +620,11 @@ function App() {
             {Math.round(r.mean)}¢ ・ 最大 {Math.round(r.max)}¢ ・ 最大コンボ{" "}
             {r.best}
           </p>
-          採点 v{r.version} ｜
-          小数3桁は表示形式です。測定精度は端末と環境に依存します。
         </details>
         )}
+        <p className="muted">
+          採点 v{r.version} ｜ 小数3桁は表示形式です。測定精度は端末と環境に依存します。
+        </p>
         <Lock need={access.need("trainerPro")}>AI相談</Lock>
         {!access.need("trainerPro") && <button
           onClick={async () => {

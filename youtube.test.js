@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { login } from "./tests/login.js";
 import { chromium } from "playwright-core";
 import { videoId, summarize, deviation } from "./youtube.js";
 const id = "M7lc1UVf-VE";
@@ -21,7 +22,7 @@ assert.equal(deviation([60, 61]), null);
 assert.deepEqual(summarize(Array(30).fill(62)), [62, 62]);
 console.log("URL and pitch checks passed");
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  executablePath: process.env.CHROME || "/opt/pw-browsers/chromium",
   args: ["--no-sandbox", "--use-fake-device-for-media-stream"],
 });
 try {
@@ -38,6 +39,7 @@ try {
       (window.testStream = await get(opts));
   });
   await page.goto("http://localhost:3000");
+  await login(page);
   assert.equal(
     (await (await page.request.get("http://localhost:3000/api/youtube")).json())
       .enabled,

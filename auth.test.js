@@ -16,8 +16,7 @@ const a = await b.newPage();
 await a.goto(url);
 await a.evaluate(() => { localStorage.fav = "[3,5]"; localStorage.lang = "1"; });
 await a.goto(url);
-await a.locator(".profile").click();
-await a.getByRole("tab", { name: "新規登録" }).click();
+await a.getByRole("button", { name: "新規登録", exact: true }).click(); // 初回画面から
 await a.getByLabel("ユーザー名").fill(name);
 await a.getByLabel("パスワード").fill(pw);
 await Promise.all([a.waitForEvent("load"), a.getByRole("button", { name: "登録してログイン" }).click()]);
@@ -32,7 +31,7 @@ assert.equal(await a.evaluate(() => localStorage.fav ?? null), null);
 // 別端末（新しいコンテキスト）でログインすると復元される
 const c = await (await b.newContext()).newPage();
 await c.goto(url);
-await c.locator(".profile").click();
+await c.getByRole("button", { name: "ログイン", exact: true }).click();
 await c.getByLabel("ユーザー名").fill(name.toUpperCase());
 await c.getByLabel("パスワード").fill(pw);
 await Promise.all([c.waitForEvent("load"), c.locator(".account .primary").click()]);

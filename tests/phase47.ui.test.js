@@ -5,6 +5,7 @@ import { chromium } from "playwright-core";
 import { writeMidi } from "../audio/midi.js";
 import { encodeWav } from "../audio/dsp.js";
 import { songs } from "../music.js";
+import { login } from "./login.js";
 import { sungWav } from "./sung.js";
 const BASE = process.env.BASE || "http://localhost:3000";
 const browser = await chromium.launch({
@@ -36,20 +37,16 @@ function scaleWav() {
   return Buffer.from(encodeWav([x, x], sr));
 }
 try {
-  // ---------- 1. ゲスト → 同意 → プロフィール ----------
+  // ---------- 1. ログイン → プロフィール（ゲストの流れは guest.ui.test.js） ----------
   const pc = await open();
+  await login(pc, { name: "u" + tag });
   await pc.locator("aside .n13").click();
-  await pc.getByRole("button", { name: "ゲストで始める" }).click();
-  await pc.getByText("利用規約とプライバシーポリシーへの同意").waitFor();
-  assert(await pc.getByRole("button", { name: "同意する" }).isDisabled(), "consent needs the checkbox");
-  await pc.getByLabel("内容を確認し、同意します").check();
-  await pc.getByRole("button", { name: "同意する" }).click();
   await pc.getByRole("tab", { name: "プロフィール" }).waitFor();
   await pc.getByLabel("表示名").fill("テスト" + tag);
   await pc.getByRole("button", { name: "髪型 bun" }).click();
   await pc.getByRole("button", { name: "保存" }).click();
   await pc.getByText("保存しました").waitFor();
-  log("guest, consent, profile, avatar");
+  log("login, profile, avatar");
 
   // ---------- 2. 1曲通しで歌い、サーバーに記録 ----------
   await pc.locator("aside .n1").click();
@@ -111,16 +108,14 @@ try {
   assert.equal(await pc.locator(".stage-card").count(), 6);
   log("adventure: level + stages");
 
-  // ---------- 6. 通常アカウント化 → テスト決済 → 解約 ----------
+  // ---------- 6. テスト決済 → 解約 → 権限の表示が変わる ----------
   await pc.locator("aside .n13").click();
-  await pc.getByPlaceholder("ユーザー名（3〜20文字）").fill("u" + tag);
-  await pc.getByPlaceholder("パスワード（8文字以上）").fill("password123");
-  await pc.getByRole("button", { name: "登録" }).click();
-  await pc.getByText("ゲスト", { exact: true }).waitFor({ state: "detached" });
+  await pc.getByRole("tab", { name: "デュエット" }).click();
+  await pc.locator(".lock-panel").getByText("Plusプランで利用可能").waitFor();
   await pc.locator("aside .n8").click();
   await pc.getByRole("button", { name: "プラン" }).click();
   await pc.getByText(/テスト決済（実際の請求は発生しません）/).waitFor();
-  await pc.locator(".plan", { hasText: "Plus" }).getByRole("button", { name: "テスト決済で試す" }).click();
+  await pc.locator(".plan").filter({ has: pc.getByText("Plus", { exact: true }) }).getByRole("button", { name: "テスト決済で試す" }).click();
   await pc.waitForURL(/test-checkout/);
   await pc.getByRole("button", { name: "テスト決済を完了する" }).click();
   await pc.waitForURL((u) => !/test-checkout/.test(u.href));
@@ -128,11 +123,17 @@ try {
   await pc.locator(".close").click();
   await pc.locator("aside .n8").click();
   await pc.getByRole("button", { name: "プラン" }).click();
-  await pc.locator(".plan.current", { hasText: "Plus" }).waitFor();
+  await pc.locator(".plan.current h4", { hasText: /^Plus/ }).waitFor();
   pc.once("dialog", (d) => d.accept());
   await pc.getByRole("button", { name: "解約" }).click();
-  await pc.locator(".plan.current", { hasText: "Free" }).waitFor();
+  await pc.locator(".plan.current h4", { hasText: /^Free/ }).waitFor();
   log("plans: test checkout + cancel");
+  // 対戦の部屋を作るには Plus が必要（サーバーが確かめる）
+  await pc.evaluate(async () => {
+    const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
+    await post("/api/v1/billing/test/complete", { session: (await post("/api/v1/billing/checkout", { plan: "plus" })).session });
+  });
+  await pc.reload();
 
   // ---------- 7. 規約・データ書き出し ----------
   await pc.locator("aside .n8").click();
@@ -173,7 +174,10 @@ try {
   // ---------- 9. リアルタイム対戦: 同じサーバー時刻に開始 ----------
   await pc.getByRole("button", { name: /部屋を作る（リアルタイム対戦）/ }).click();
   const code2 = (await pc.locator(".room-code").innerText()).trim();
-  const player = await open("/#live=" + code2);
+  const player = await open();
+  await login(player);
+  await player.goto(BASE + "/#live=" + code2);
+  await player.reload();
   await player.getByRole("button", { name: "プレイヤーとして参加" }).click();
   await pc.locator(".members li", { hasText: "プレイヤー" }).waitFor();
   await pc.getByRole("button", { name: "対戦を始める" }).click();
@@ -228,7 +232,7 @@ try {
   await pc.locator("aside .n13").click();
   await pc.screenshot({ path: "screenshot-online.png" });
   assert.deepEqual(errors, [], "no page errors");
-  console.log("phase 4-7 UI: guest/consent/profile, scored + submitted run, rankings, grow (latency/import/analysis/jobs), adventure opt-in, test billing, export, rooms (remote/mic/reconnect), live battle, admin, responsive OK");
+  console.log("phase 4-7 UI: login/profile, scored + submitted run, rankings, grow (latency/import/analysis/jobs), adventure opt-in, test billing, export, rooms (remote/mic/reconnect), live battle, admin, responsive OK");
 } finally {
   await browser.close();
 }

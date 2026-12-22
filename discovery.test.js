@@ -1,3 +1,4 @@
+import { login } from "./tests/login.js";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { hits, matching } from "./hits.js";
@@ -5,7 +6,7 @@ assert.equal(hits.length, 303);
 assert.equal(new Set(hits.map((x) => x.term)).size, hits.length);
 assert.equal(matching("米津 ＬＥＭＯＮ")[0].title, "Lemon");
 const b = await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  executablePath: process.env.CHROME || "/opt/pw-browsers/chromium",
   args: ["--no-sandbox"],
 });
 try {
@@ -20,6 +21,7 @@ try {
     window.open = (url) => (window.lastLink = url);
   });
   await p.goto("http://localhost:3000");
+  await login(p);
   assert.equal(
     await p
       .locator(".screen")
