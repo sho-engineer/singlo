@@ -113,6 +113,7 @@ export function Player({ run, finish }) {
       counted = 0,
       flash = 0,
       combo = 0,
+      reached = 0,
       best = 0,
       hp = 100,
       judgment = "",
@@ -157,7 +158,10 @@ export function Player({ run, finish }) {
       if (!lastNote || !stream) return;
       combo = counted > 0 && matched / counted >= 0.65 ? combo + 1 : 0;
       best = Math.max(combo, best);
-      if ([5, 10, 20, 30, 50].includes(combo)) flash = ctx.currentTime + 1.2;
+      if ([5, 10, 20, 30, 50].includes(combo)) {
+        flash = ctx.currentTime + 1.2;
+        reached = combo; // 表示中に次の音へ進んでも、達成した数のまま出す
+      }
       lastNote = null;
       counted = matched = 0;
     }
@@ -390,7 +394,7 @@ export function Player({ run, finish }) {
         phrase,
         scrolling,
         milestone: flash > ctx.currentTime && combo > 0,
-        combo,
+        combo: reached,
         seek,
         stop,
         toggle: () => {
