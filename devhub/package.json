@@ -1,0 +1,42 @@
+{
+  "name": "singlo-devhub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "管理者専用の開発管理アプリ（SINGLO 本体とは独立）",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev -p 4000",
+    "build": "next build",
+    "start": "next start -p 4000",
+    "typecheck": "tsc --noEmit",
+    "password": "node scripts/password.mjs",
+    "test": "node --test tests/*.test.ts",
+    "test:e2e": "node tests/e2e.mts"
+  },
+  "dependencies": {
+    "@ai-sdk/harness": "2.0.11",
+    "@ai-sdk/harness-claude-code": "2.0.11",
+    "@ai-sdk/harness-codex": "2.0.11",
+    "@ai-sdk/sandbox-vercel": "1.0.223",
+    "@vercel/sandbox": "5.4.1",
+    "@workflow/world-local": "5.7.3",
+    "@workflow/world-vercel": "5.13.2",
+    "ai": "7.1.17",
+    "next": "16.5.3",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "zod": "^4.1.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.21"
+  }
+}

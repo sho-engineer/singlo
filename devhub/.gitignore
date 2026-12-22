@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.devhub/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+app/.well-known/

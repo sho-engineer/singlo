@@ -414,7 +414,7 @@ function App() {
   if (location.hash.startsWith("#live") && !run)
     return (
       <main className="phone-page">
-        <LiveJoin live={room} code={location.hash.slice(6)} name={name} t={t} />
+        <LiveJoin live={room} code={location.hash.slice(6)} name={me?.display || name} t={t} />
         {modal === "locked" && <p className="error">この曲は{needText(locked.need)}です。ログインしてからもう一度参加してください。</p>}
       </main>
     );
@@ -989,7 +989,7 @@ function App() {
                 <Online
                   tab={onlineTab}
                   onTab={setOnlineTab}
-                  {...{ t, config, me, refreshMe, name, history }}
+                  {...{ t, config, me, refreshMe, name: me?.display || name, history }}
                   live={room}
                   play={playWith}
                   openAccount={() => go(4)}
