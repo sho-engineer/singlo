@@ -281,6 +281,11 @@ try {
   const dup = await ok(call("x", "POST", "/api/v1/billing/webhook/test", evt, { "X-Singlo-Signature": sig, "Content-Type": "application/json" }));
   assert.equal(dup.duplicate, true);
   assert.equal((await call("x", "POST", "/api/v1/billing/webhook/test", evt, { "X-Singlo-Signature": "00", "Content-Type": "application/json" })).status, 400);
+  // 本番環境ではテスト決済は既定で無効（ALLOW_TEST_PAYMENTS=1 のときだけ）
+  {
+    const { testPaymentsAllowed } = await import("../server/env.js");
+    assert.equal(testPaymentsAllowed(), true);
+  }
   process.env.PAYMENT_PROVIDER = "stripe";
   assert.equal((await v1("alice", "POST", "/billing/checkout", { plan: "pro" })).status, 503);
   delete process.env.PAYMENT_PROVIDER;

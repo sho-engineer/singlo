@@ -11,10 +11,12 @@ import { jobs as makeJobs } from "./jobs.js";
 import { admin as makeAdmin } from "./admin.js";
 import { CURRENT, ALGOS } from "../algos.js";
 
-export const APP_ENV = process.env.APP_ENV || "development";
+import { APP_ENV, checkEnv } from "./env.js";
+export { APP_ENV };
 export const VERSION = "2.0.0";
 
 export function platform(app, db) {
+  checkEnv();
   const schema = migrate(db);
   const c = core(db);
   // 管理者: 環境変数 ADMIN_USERS（カンマ区切りのユーザー名）を起動時に反映

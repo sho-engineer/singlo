@@ -1,5 +1,6 @@
 // 商用化: 楽曲カタログと権利（地域・期間・用途）、プラン、決済アダプター、利用上限、原価、KPI。
 // 実際の課金はしない。決済は「テスト決済」アダプターだけが動き、本番アダプター（Stripe）はキーがある時だけ接続扱い。
+import { testPaymentsAllowed } from "./env.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { songs } from "../music.js";
 import { day, month, id, fail, now } from "./core.js";
@@ -79,7 +80,9 @@ export function commerce(c) {
   const providers = {
     // テスト用: 実際のお金は動かない。署名つき Webhook でサブスクリプション状態を変える
     test: {
-      connected: true,
+      get connected() {
+        return testPaymentsAllowed();
+      },
       label: "テスト決済（実際の課金なし）",
       checkout(u, planId) {
         const session = id(10);
@@ -242,6 +245,7 @@ export function commerce(c) {
         if (!PLANS[planId] || planId === "free") fail(400);
         c.limit("checkout:" + u.id, 5, 60);
         const p = providers[providerName()];
+        if (!p.connected) fail(503, "決済が設定されていません（" + p.label + "）");
         const out = await p.checkout(u, planId);
         c.audit(u.id, "billing.checkout", planId, { provider: providerName(), test: out.test });
         return out;
@@ -251,7 +255,7 @@ export function commerce(c) {
     r.post(
       "/billing/test/complete",
       wrap((req) => {
-        if (providerName() !== "test") fail(404);
+        if (providerName() !== "test" || !testPaymentsAllowed()) fail(404);
         const u = c.need(req);
         const s = c.setting("checkout:" + req.body?.session, null);
         if (!s || s.user !== u.id) fail(404, "決済セッションが見つかりません");

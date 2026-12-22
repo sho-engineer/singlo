@@ -7,12 +7,29 @@ import { live } from "./server/live.js";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
-const db = new DatabaseSync(process.env.DB || "usage.sqlite");
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { APP_ENV, DB_PATH } from "./server/env.js";
+mkdirSync(dirname(DB_PATH), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
 db.exec(
   "CREATE TABLE IF NOT EXISTS usage(day TEXT PRIMARY KEY, coach_calls INTEGER NOT NULL)",
 );
 const app = express();
 let busy = false;
+app.disable("x-powered-by");
+// セキュリティ用のヘッダー（マイクと画面共有は自分のページだけ、他サイトへの埋め込みは禁止）
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Permissions-Policy": "microphone=(self), display-capture=(self), camera=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  });
+  if (APP_ENV === "production") res.set("Strict-Transport-Security", "max-age=31536000");
+  next();
+});
 app.set("trust proxy", "loopback");
 auth(app, db);
 platform(app, db);

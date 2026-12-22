@@ -6,7 +6,8 @@ import { id, fail, now, VIS } from "./core.js";
 import { songInfo } from "./commerce.js";
 
 const MIME = ["audio/wav", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"];
-export const DATA_DIR = resolve(process.env.DATA_DIR || "data");
+export { DATA_DIR } from "./env.js";
+import { DATA_DIR } from "./env.js";
 
 export function media(c, deps) {
   const { db } = c;
