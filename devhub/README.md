@@ -28,7 +28,7 @@ SINGLO 本体とは、アプリ・ログイン・保存先・環境変数のす�
 | Vercel AI Gateway | 使ったトークン分が **Vercel に請求** される。Plus の枠は使わない | `AI_GATEWAY_API_KEY` と `DEVHUB_ALLOW_PAID=1` |
 | OpenAI API キー | 使ったトークン分が **OpenAI API に請求** される。Plus の枠は使わない | `OPENAI_API_KEY` と `DEVHUB_ALLOW_PAID=1` |
 
-どの方法でも、Vercel Sandbox（作業場所）と Vercel・Redis の利用分は別です。無料枠と単価は、契約前に各社の料金表で確認してください。
+どの方法でも、Vercel Sandbox（作業場所）と Vercel・Redis の利用分は別です。Vercel の料金表（2026年12月に確認）では、Hobby は月 5 CPU時間・420 GB時間まで無料で、超えると作成が止まります。Pro は CPU 1時間 $0.128、メモリ 1GB時間 $0.0212（iad1）です。契約前に[最新の料金表](https://vercel.com/docs/sandbox/pricing)を確認してください。
 画面の金額は見積もりです。1回の上限は1手ごとに確かめるため、最後の1手ぶんは超えることがあります。確実な上限は、AI Gateway や OpenAI 側の予算設定も併用してください。
 `CODEX_AUTH_JSON` は本人のログイン情報そのものです。本人専用の使い方が OpenAI の規約に合うかを、使う前に確認してください。
 

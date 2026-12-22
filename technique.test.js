@@ -4,7 +4,19 @@ import { detect, bonus } from "./technique.js";
 const dt = 0.04;
 const make = (sec, f, t0 = 0) => Array.from({ length: Math.round(sec / dt) }, (_, i) => ({ t: t0 + i * dt, p: f(i * dt) }));
 const count = (ev, type) => ev.filter((e) => e.type === type).length;
-const jitter = (p) => p + (Math.random() - 0.5) * 0.06;
+// 毎回同じ乱数で、500通りの声の震えを試す
+let seed = 1;
+const jitter = (p) => p + ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.06;
+for (let i = 0; i < 500; i++) {
+  const e = detect(make(1.5, (t) => (Math.abs(t - 0.72) < 0.05 ? 60.9 : jitter(60))));
+  assert.deepEqual(e.map((x) => x.type), ["kobushi"], i + JSON.stringify(e));
+  assert.equal(detect(make(2, () => jitter(60))).length, 0);
+}
+// いろいろな速さ・深さのビブラートは、震えがあっても検出する
+for (const rate of [4.6, 5.5, 6.5, 7.5]) for (const depth of [0.25, 0.5, 1]) for (let i = 0; i < 20; i++) {
+  const e = detect(make(2, (t) => jitter(60) + depth * Math.sin(2 * Math.PI * rate * t + i))).filter((x) => x.type === "vibrato");
+  assert(e.reduce((s, x) => s + x.dur, 0) > 1, [rate, depth, i, JSON.stringify(e)].join(" "));
+}
 // まっすぐ
 let ev = detect(make(2, () => jitter(60)));
 assert.equal(ev.length, 0, JSON.stringify(ev));

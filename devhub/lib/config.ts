@@ -37,7 +37,7 @@ export const env = {
   turnCap: () => num("DEVHUB_TURN_USD", 1),
   taskCap: () => num("DEVHUB_TASK_USD", 5),
   monthCap: () => num("DEVHUB_MONTH_USD", 20),
-  sandboxUsdHour: () => num("DEVHUB_SANDBOX_USD_HOUR", 0.3),
+  sandboxUsdHour: () => num("DEVHUB_SANDBOX_USD_HOUR", 0.35),
   extraHosts: () => list("DEVHUB_ALLOWED_HOSTS").filter((h) => /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)),
   models: (d: string[]) => (list("DEVHUB_MODELS").length ? list("DEVHUB_MODELS") : d),
   gatewayKey: () => process.env.AI_GATEWAY_API_KEY || "",

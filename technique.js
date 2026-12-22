@@ -51,11 +51,18 @@ function vibratoIn(run) {
     }
     const slope = num / (den || 1),
       d = w.map((x) => x.p - mp - slope * (x.t - mt));
-    let cross = 0;
-    for (let k = 1; k < n; k++) if (Math.sign(d[k]) !== Math.sign(d[k - 1]) && d[k] !== 0) cross++;
+    // 揺れの幅の2割より小さい動きは数えない（細かな声の震えと1回のこぶしを、ビブラートと間違えないため）
+    const span = Math.max(...d) - Math.min(...d);
+    let cross = 0,
+      side = 0;
+    for (const v of d) {
+      if (Math.abs(v) < span * 0.2) continue;
+      if (side && Math.sign(v) !== side) cross++;
+      side = Math.sign(v);
+    }
     const dur = w[n - 1].t - w[0].t,
       rate = cross / 2 / dur,
-      depth = (Math.max(...d) - Math.min(...d)) * 100;
+      depth = span * 100;
     if (rate >= 4 && rate <= 8.5 && depth >= 30 && depth <= 260)
       found.push({ t: w[0].t, end: w[n - 1].t, rate, depth });
     const step = run.findIndex((x, k) => k > i && x.t - t0 >= 0.1);
