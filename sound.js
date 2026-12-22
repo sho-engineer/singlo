@@ -31,7 +31,7 @@ export function score(frames, song) {
   let hit = (f) => unit(1 - Math.abs(f.e) / 180);
   let group = song.notes.map((n) => valid.filter((f) => f.n === n));
   let parts = song.lines.map((_, i) =>
-    avg(frames.filter((f) => f.n.i === i).map((f) => hit(f))),
+    avg(frames.filter((f) => f.n.i === i).map((f) => (isFinite(f.e) ? hit(f) : 0))),
   );
   const attempted = song.lines.map((_, i) => frames.some((f) => f.n.i === i));
   let c = valid.length / (frames.length || 1),

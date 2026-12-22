@@ -1,4 +1,6 @@
-// 横スクロールのピッチバー。再生位置の線より左が歌い終えた部分、右がこれから歌う音符。
+import { pagesOf, pageAt } from "./phrase.js";
+import { orb, TECH_COLOR, TECH_PATH } from "./fx.js";
+// 横スクロールのピッチバー（設定の「流れるバー」）。再生位置の線より左が歌い終えた部分、右がこれから歌う音符。
 // 音符は角の丸いバー、合っていた区間はミント、外れた区間は実測位置に短い印、歌声は白い線でつなぐ。
 const cache = new WeakMap();
 function layout(s) {
@@ -12,7 +14,8 @@ function layout(s) {
   return cache.get(s);
 }
 export const MINT = "#45f0c2",
-  LAVENDER = "#b7a4ff";
+  LAVENDER = "#b7a4ff",
+  GOLD = "#ffd42e";
 const PLAYHEAD = 0.42, // 再生位置の線（横幅に対する位置）
   BEATS = 8; // 画面に見える拍数
 
@@ -24,6 +27,7 @@ export function pitchBoard(canvas, s, pos, hits, plain) {
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   const g = canvas.getContext("2d");
+  g.setTransform?.(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, w, h);
   const { lo, hi } = layout(s);
   const beat = w / BEATS,
@@ -136,6 +140,147 @@ export function pitchBoard(canvas, s, pos, hits, plain) {
     g.fill();
     g.shadowBlur = 0;
   }
+  return { x: (t) => x(t) / scale, y: (p) => y(p) / scale, size: size / scale, w: w / scale };
+}
+
+// 金色のバー（歌った音）
+function gold(g, x, y, w, h) {
+  if (w <= 0) return;
+  g.beginPath();
+  g.roundRect(x, y, w, h, Math.min(h, w) / 2);
+  if (g.createLinearGradient) {
+    const f = g.createLinearGradient(0, y, 0, y + h);
+    f.addColorStop(0, "#fff7b8");
+    f.addColorStop(0.45, GOLD);
+    f.addColorStop(1, "#e08a00");
+    g.fillStyle = f;
+  } else g.fillStyle = GOLD;
+  g.fill();
+}
+// テクニックの印を音符の上に描く
+function mark(g, type, x, y, size) {
+  if (typeof Path2D === "undefined") return;
+  const p = new Path2D(TECH_PATH[type]);
+  g.save();
+  g.translate(x - size / 2, y - size / 2);
+  g.scale(size / 24, size / 24);
+  g.lineCap = g.lineJoin = "round";
+  g.lineWidth = 8;
+  g.strokeStyle = "rgba(8,4,36,0.9)";
+  g.stroke(p);
+  g.lineWidth = 4;
+  g.strokeStyle = TECH_COLOR[type];
+  g.stroke(p);
+  g.restore();
+}
+
+// 1フレーズを1画面に出すピッチバー（標準）。バーは止まっていて、黄色い線が左から右へ進む。
+// 歌った部分は金色に満ち、先端が光る。外した部分は、実際に歌った高さに細く出す。
+// 戻り値は画面上の座標（CSS px）。フレーズの終わりの演出が同じ位置から光るように使う
+export function pageLayout(page, w, h) {
+  const ps = page.notes.map((n) => n.p),
+    mid = (Math.min(...ps) + Math.max(...ps)) / 2,
+    half = Math.max(5, (Math.max(...ps) - Math.min(...ps)) / 2 + 2),
+    span = Math.max(4, page.b - page.a),
+    side = Math.max(14, w * 0.035),
+    top = 26, // 上の状態表示とテクニックの印の分をあける
+    step = (h - top - 10) / (half * 2);
+  return {
+    page,
+    w,
+    x: (t) => side + ((t - page.a) / span) * (w - side * 2),
+    y: (p) => top + (mid + half - p) * step,
+    size: Math.max(7, Math.min(24, w * 0.045, step * 1.2)),
+    side,
+  };
+}
+export const rectsOf = (geo, notes) =>
+  notes.map((n) => ({ x: geo.x(n.t) + 1, w: Math.max(2, geo.x(n.t + n.len) - geo.x(n.t) - 2), y: geo.y(n.p), h: geo.size })).filter((r) => r.x + r.w > 0 && r.x < geo.w);
+export function pageBoard(canvas, s, pos, hits, { marks = [], plain = false } = {}) {
+  const scale = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 2)),
+    w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    pages = pagesOf(s);
+  if (!w || !h || !pages.length) return null;
+  if (canvas.width !== Math.round(w * scale)) canvas.width = Math.round(w * scale);
+  if (canvas.height !== Math.round(h * scale)) canvas.height = Math.round(h * scale);
+  const g = canvas.getContext("2d");
+  g.setTransform?.(scale, 0, 0, scale, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const page = pageAt(pages, pos),
+    geo = pageLayout(page, w, h),
+    { x, y, size } = geo,
+    head = Math.max(geo.side - 8, Math.min(x(page.b), x(pos)));
+  // 五線のような横線
+  g.fillStyle = "rgba(8,4,40,0.34)";
+  g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 6; k++) {
+    g.fillStyle = k % 5 ? "rgba(190,205,255,0.13)" : "rgba(190,205,255,0.3)";
+    g.fillRect(0, Math.round(26 + ((h - 36) * k) / 5), w, 1);
+  }
+  let tip = null;
+  for (const n of page.notes) {
+    const l = x(n.t) + 1,
+      r = x(n.t + n.len) - 1,
+      top = y(n.p) - size / 2;
+    // お手本: 暗いバーに明るい縁
+    g.beginPath();
+    g.roundRect(l, top, r - l, size, Math.min(size, r - l) / 2);
+    g.fillStyle = LAVENDER;
+    g.fill();
+    g.beginPath();
+    g.roundRect(l + 1.5, top + 1.5, Math.max(1, r - l - 3), size - 3, Math.min(size - 3, Math.max(1, r - l - 3)) / 2);
+    g.fillStyle = "#1a0f52";
+    g.fill();
+    const segs = [];
+    for (const m of hits.get(n) || []) {
+      const a = Math.max(l, x(m.t) - 1),
+        b = Math.min(r, x(m.t + m.duration) + 1, Math.max(head, l)),
+        v = Math.max(8, Math.min(h - 6, y(n.p + m.error / 100)));
+      if (!tip || m.t > tip.t) tip = { t: m.t, y: m.hit ? y(n.p) : v, hit: m.hit };
+      if (b <= a) continue;
+      const last = segs.at(-1);
+      if (last && last.hit === m.hit && a <= last.b + 4 && Math.abs(last.v - v) < (m.hit ? Infinity : 4)) last.b = Math.max(last.b, b);
+      else segs.push({ a, b, v, hit: m.hit });
+    }
+    for (const q of segs) {
+      if (!q.hit) {
+        g.globalAlpha = 0.75;
+        g.fillStyle = "#ff9d6b";
+        g.beginPath();
+        g.roundRect(q.a, q.v - 2.5, q.b - q.a, 5, 2.5);
+        g.fill();
+        g.globalAlpha = 1;
+        continue;
+      }
+      g.shadowColor = GOLD;
+      g.shadowBlur = plain ? 0 : 10 * scale;
+      gold(g, q.a, top, q.b - q.a, size);
+      g.shadowBlur = 0;
+    }
+  }
+  for (const m of marks) if (m.pos >= page.a - 0.5 && m.pos <= page.b + 0.2) mark(g, m.type, x(m.pos) + 6, Math.max(12, y(m.p) - size / 2 - 11), 17);
+  // 進む線
+  if (pos > page.a - 4) {
+    g.shadowColor = "#fff04d";
+    g.shadowBlur = plain ? 0 : 8 * scale;
+    g.fillStyle = "#fff04d";
+    g.fillRect(head - 1.5, 4, 3, h - 8);
+    g.shadowBlur = 0;
+  }
+  if (tip && pos - tip.t < 0.35) {
+    if (!plain) {
+      g.globalCompositeOperation = "lighter";
+      orb(g, head, tip.y, 30, tip.hit ? "#7fe9ff" : "#ff9d6b", 0.9);
+      orb(g, head, tip.y, 15, "#ffffff");
+      g.globalCompositeOperation = "source-over";
+    }
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc?.(head, tip.y, 4.5, 0, Math.PI * 2);
+    g.fill();
+  }
+  return { ...geo, head, tip: tip?.y ?? null };
 }
 
 // YouTube用: お手本のメロディがない曲の横スクロール。歌った音を半音ごとのバーにして左へ流す。

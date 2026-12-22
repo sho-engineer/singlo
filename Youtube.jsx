@@ -350,7 +350,14 @@ function Voice({ id, title, frame, onSing }) {
       )}
       {result && result !== "short" && (
         <div className="free-score">
-          <Reveal total={result.total} best={result.prev}>
+          <Reveal
+            scroll
+            total={result.total}
+            base={result.base}
+            bonus={result.bonus.total}
+            best={result.prev}
+            axes={result.parts.map((p) => [p.name, p.value / p.max])}
+          >
             <small className="score-split">
               素点 {result.base.toFixed(3)} ＋ 加点{" "}
               <b>{result.bonus.total.toFixed(3)}</b>

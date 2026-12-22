@@ -158,7 +158,7 @@ export function Radar({ values }) {
   );
 }
 // 5項目レーダー（0〜1の値）
-export function Radar5({ items }) {
+export function Radar5({ items, prev }) {
   const n = items.length,
     cx = 130,
     cy = 112,
@@ -173,6 +173,7 @@ export function Radar5({ items }) {
       {[1, 0.75, 0.5, 0.25].map((r) => (
         <polygon key={r} points={poly(Array(n).fill(r))} className="grid" />
       ))}
+      {prev && <polygon points={poly(prev.map(([, v]) => Math.max(0.03, Math.min(1, v))))} className="prev" />}
       <polygon points={poly(items.map(([, v]) => Math.max(0.03, Math.min(1, v))))} className="shape" />
       {items.map(([label, v], i) => {
         const [x, y] = at(1.28, i);

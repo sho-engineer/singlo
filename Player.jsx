@@ -1,4 +1,7 @@
-import { pitchBoard } from "./pitch";
+import { pitchBoard, pageBoard, pageLayout, rectsOf } from "./pitch";
+import { pagesOf, phraseAccuracy, gradeOf, Feeling, TechCounter } from "./phrase";
+import { Fx, centerIn, TECH_COLOR } from "./fx";
+import { TechRow, Sections, PhraseTag } from "./Gauges";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Mic,
@@ -15,7 +18,7 @@ import {
 } from "lucide-react";
 import { set } from "idb-keyval";
 import { yin, score, arrange } from "./sound";
-import { detect, bonus, NAMES } from "./technique";
+import { detect, bonus } from "./technique";
 export async function microphone() {
   let stream = await navigator.mediaDevices.getUserMedia({
     audio: {
@@ -73,6 +76,8 @@ export function ComboBurst({ combo }) {
 export function Player({ run, finish }) {
   let { s, mode, ctx, stream, record, part } = run;
   let canvas = useRef(),
+    fxCanvas = useRef(),
+    lane = useRef(),
     [ui, update] = useState({}),
     [settings, show] = useState(false),
     [dim, setDim] = useState(false),
@@ -103,13 +108,25 @@ export function Player({ run, finish }) {
       counted = 0,
       flash = 0,
       combo = 0,
+      reached = 0,
       best = 0,
       hp = 100,
       judgment = "",
-      tech = "",
-      techUntil = 0,
-      techSeen = 0,
       techCheck = 0,
+      // 演出用（どれも実測値から。点数の計算には入らない）
+      counter = new TechCounter(),
+      feeling = new Feeling(),
+      sense = null, // 画面のメーター（光が届いてから動く）
+      surge = 0,
+      hot = {},
+      marks = [],
+      phrase = null,
+      phraseTechs = 0,
+      pages = pagesOf(s),
+      nextPage = 0,
+      from = 0, // 今の区間を歌い始めた拍と、そのときの frames の数
+      fromFrame = 0,
+      scrolling = localStorage.barStyle === "scroll",
       last = -1,
       engine,
       raf,
@@ -119,6 +136,9 @@ export function Player({ run, finish }) {
       meter = 0,
       plain = false,
       tolerance = 50;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const fx = fxCanvas.current ? new Fx(fxCanvas.current) : null;
+    const target = (sel, at) => centerIn(fxCanvas.current, lane.current?.querySelector(sel), at);
     let analyser = ctx.createAnalyser(),
       buf = new Float32Array(2048);
     analyser.fftSize = 2048;
@@ -133,7 +153,10 @@ export function Player({ run, finish }) {
       if (!lastNote || !stream) return;
       combo = counted > 0 && matched / counted >= 0.65 ? combo + 1 : 0;
       best = Math.max(combo, best);
-      if ([5, 10, 20, 30, 50].includes(combo)) flash = ctx.currentTime + 1.2;
+      if ([5, 10, 20, 30, 50].includes(combo)) {
+        flash = ctx.currentTime + 1.2;
+        reached = combo; // 表示中に次の音へ進んでも、達成した数のまま出す
+      }
       lastNote = null;
       counted = matched = 0;
     }
@@ -145,6 +168,14 @@ export function Player({ run, finish }) {
       engine = arrange(ctx, s, pos, key, speed, back, guide);
       last = -1;
       hits = new Map();
+      counter.restart();
+      marks = [];
+      phraseTechs = 0;
+      from = pos;
+      fromFrame = frames.length;
+      nextPage = pages.findIndex((p) => p.b > pos);
+      if (nextPage < 0) nextPage = pages.length;
+      fx?.clear();
     }
     start(pos);
     function seek(b) {
@@ -166,6 +197,8 @@ export function Player({ run, finish }) {
       if (done) return;
       completeNote();
       done = true;
+      // 最後のフレーズも集計に入れる
+      if (stream && mode !== "ライブ" && nextPage < pages.length && pos >= pages[nextPage].b - 0.5) endPhrase(pages[nextPage++], null);
       const base = score(frames, s),
         samples = samplesOf(frames),
         voiced = samples.filter((x) => Number.isFinite(x.p)).length * 0.045,
@@ -183,6 +216,9 @@ export function Player({ run, finish }) {
           speed,
           best,
           mode,
+          // 表示用（点数には入らない）。抑揚が測れない環境では感性も測定不能にする
+          sense: feeling.value == null || base.values[3] == null ? null : Math.round(feeling.value * 100),
+          phrases: feeling.phrases,
           practice: practice || pos < s.end - 4,
           mic: !!stream,
         };
@@ -200,7 +236,47 @@ export function Player({ run, finish }) {
       } else close();
       finish(result);
     }
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    // 新しく見つかったテクニック: 音符の上に印を出し、光がカウンターへ飛ぶ
+    function techniques(geo, now) {
+      for (const e of counter.update(samplesOf(frames.slice(fromFrame)))) {
+        const at = (e.t * speed * s.bpm) / 60,
+          note = s.notes.find((x) => at >= x.t && at < x.t + x.len) || s.notes.find((x) => x.t >= at) || s.notes.at(-1);
+        marks.push({ type: e.type, pos: at, p: note.p });
+        phraseTechs++;
+        const lit = () => (hot = { ...hot, [e.type]: performance.now() + 700 }),
+          to = target(`[data-tech="${e.type}"]`);
+        if (!geo || !to || !fx || reduce.matches || plain) lit();
+        else {
+          const x = Math.max(8, Math.min(geo.w - 8, geo.x(at))),
+            y = geo.y(note.p);
+          fx.burst(x, y, TECH_COLOR[e.type], 16);
+          fx.trail({ x, y }, to, TECH_COLOR[e.type], { done: lit });
+        }
+      }
+    }
+    // フレーズの終わり: 正確さを測り、その色でバーを光らせ、感性メーターを動かす
+    function endPhrase(page, geo) {
+      const notes = page.notes.filter((n) => n.t >= from - 0.01);
+      if (!notes.length) return;
+      const acc = phraseAccuracy(notes, hits),
+        set = new Set(notes),
+        levels = frames.slice(fromFrame).filter((f) => set.has(f.n) && Number.isFinite(f.e)).map((f) => f.rms),
+        value = feeling.add({ acc, levels, techs: phraseTechs });
+      phraseTechs = 0;
+      phrase = acc == null ? null : { id: page.k + ":" + from, acc, grade: gradeOf(acc) };
+      if (acc == null) return;
+      const apply = () => {
+          if (value != null) sense = value;
+          surge = performance.now() + 700;
+        },
+        to = target(".sense i", value ?? 0);
+      if (!geo || !to || !fx || reduce.matches || plain) return apply();
+      const place = scrolling ? geo : pageLayout(page, canvas.current.clientWidth, canvas.current.clientHeight),
+        rects = rectsOf(place, notes);
+      fx.flash(rects, phrase.grade);
+      const mid = rects[Math.floor(rects.length / 2)] || { x: geo.w / 2, w: 0, y: 60 };
+      fx.ribbon({ x: mid.x + mid.w / 2, y: mid.y, spread: geo.w / 3 }, to, "#ff7be0", apply);
+    }
     let lastRender = -Infinity;
     function draw(now) {
       if (done) return;
@@ -253,27 +329,22 @@ export function Player({ run, finish }) {
           if (mode === "サバイバル" && !(d <= tolerance)) hp -= 0.4;
         }
       }
-      // 歌いながらテクニックを見つけたら一瞬表示する
-      if (stream && !paused && now - techCheck > 300 && frames.length > 10) {
-        techCheck = now;
-        const recent = samplesOf(frames.slice(-45));
-        const edge = recent.at(-1).t;
-        // 途中の区間はまだ終わっていないので、フォールは区間が切れてから数える
-        const found = detect(recent).filter(
-          (e) =>
-            e.t > techSeen &&
-            (e.type !== "fall" || !Number.isFinite(recent.at(-1).p)) &&
-            e.t < edge - 0.05,
-        );
-        if (found.length) {
-          const e = found.at(-1);
-          techSeen = e.t + (e.dur || 0);
-          tech = NAMES[e.type];
-          techUntil = ctx.currentTime + 0.9;
-        }
+      let geo = null;
+      if (!["ブラインド", "ライブ"].includes(mode)) {
+        geo = scrolling
+          ? pitchBoard(canvas.current, s, pos, hits, plain || reduce.matches)
+          : pageBoard(canvas.current, s, pos, hits, { marks, plain: plain || reduce.matches });
       }
-      if (!["ブラインド", "ライブ"].includes(mode))
-        pitchBoard(canvas.current, s, pos, hits, plain || reduce.matches);
+      if (stream && !paused && mode !== "ライブ") {
+        if (now - techCheck > 300 && frames.length - fromFrame > 10) {
+          techCheck = now;
+          techniques(geo, now);
+        }
+        // マイク遅延ぶん待ってから、フレーズの正確さを決める
+        const lag = (0.08 * s.bpm * speed) / 60;
+        while (nextPage < pages.length && pos > pages[nextPage].b + lag) endPhrase(pages[nextPage++], geo);
+      }
+      fx?.frame(now);
       if (now - lastRender < 33) {
         raf = requestAnimationFrame(draw);
         return;
@@ -292,9 +363,14 @@ export function Player({ run, finish }) {
         meter,
         hp,
         judgment,
-        tech: techUntil > ctx.currentTime ? tech : "",
+        counts: { ...counter.counts },
+        hot: Object.fromEntries(Object.entries(hot).map(([k, v]) => [k, v > now])),
+        sense,
+        surge: surge > now,
+        phrase,
+        scrolling,
         milestone: flash > ctx.currentTime && combo > 0,
-        combo,
+        combo: reached,
         seek,
         stop,
         toggle: () => {
@@ -328,6 +404,10 @@ export function Player({ run, finish }) {
           if (i === 3) engine.mel.gain.value = guide = v;
           if (i === 4) tolerance = v;
           if (i === 5) plain = !plain;
+          if (i === 6) {
+            scrolling = !scrolling;
+            localStorage.barStyle = scrolling ? "scroll" : "page";
+          }
         },
       });
       raf = requestAnimationFrame(draw);
@@ -446,25 +526,20 @@ export function Player({ run, finish }) {
           {stream ? <Mic /> : <MicOff />}
         </div>
       </header>
-      <div className="lane">
+      <div className="lane" ref={lane}>
         {mode !== "ライブ" && stream && (
           <div className="k-status">
             <span className="judge">{ui.judgment}</span>
-            {ui.tech && (
-              <span key={ui.tech + Math.floor(ui.pos)} className="tech-pop">
-                {ui.tech}
-              </span>
-            )}
-            <span>
-              {mode === "サバイバル"
-                ? "HP " + Math.ceil(ui.hp)
-                : ui.combo + " COMBO"}
-            </span>
+            {mode === "サバイバル" && <span>HP {Math.ceil(ui.hp)}</span>}
+            <PhraseTag phrase={ui.phrase} />
             <meter value={ui.meter || 0} aria-label="入力レベル" />
             {ui.meter > 0.97 && <b>入力過大</b>}
+            <Sections at={Math.max(0, Math.min(4, Math.floor((pos / s.end) * 5)))} />
           </div>
         )}
         <canvas ref={canvas} />
+        {mode !== "ライブ" && stream && ui.counts && <TechRow counts={ui.counts} hot={ui.hot} sense={ui.sense} surge={ui.surge} />}
+        <canvas ref={fxCanvas} className="fx" aria-hidden="true" />
         {mode !== "ライブ" && stream && ui.milestone && (
           <ComboBurst key={ui.combo} combo={ui.combo} />
         )}
@@ -548,6 +623,7 @@ export function Player({ run, finish }) {
           <button onClick={() => ui.seek(0)}>最初へ</button>
           <button onClick={() => ui.seek(s.chorus ?? 52)}>サビ</button>
           <button onClick={() => change(5)}>背景切替</button>
+          <button onClick={() => change(6)}>バー: {ui.scrolling ? "流れる" : "1画面ずつ"}</button>
           {document.fullscreenEnabled && (
             <button
               onClick={() =>
