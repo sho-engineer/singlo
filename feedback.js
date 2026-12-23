@@ -1,31 +1,23 @@
-// ご意見箱: だれでも匿名で送れる。読めるのは FEEDBACK_KEY を知っている運営だけ。名前・メール・IPは残さない
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+// ご意見箱: だれでも匿名で送れる。読めるのは運営の部屋（office.js）に入った端末だけ。名前・メール・IPは残さない
+import { createHash, randomBytes } from "node:crypto";
 // 質問(ask)には控えの番号を返し、その番号を持つ端末だけが返事を読める。words = ことばの赤ペン（翻訳の確認）
 export const KINDS = ["good", "bug", "wish", "ask"], KEEP = 1000, WORDS = 3000;
 const ID = /^[0-9a-f]{24}$/, KEY = /^[a-zA-Z0-9.]{1,60}$/;
 const hash = (x) => createHash("sha256").update(x).digest(), clean = (x, n) => (typeof x === "string" ? [...x.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").trim()].slice(0, n).join("") : "");
-// 運営の鍵を確かめる。0 = 合っている、ほかは返す状態番号
-export async function isOwner(headers, who, count, env) {
-  const key = env.FEEDBACK_KEY?.trim();
-  if (!key || key.length < 16) return 503;
-  if ((await count("fbread:" + who, 900)) > 20) return 429;
-  return timingSafeEqual(hash(headers.authorization), hash("Bearer " + key)) ? 0 : 401;
-}
 // store: { add(JSON文字列), list() → JSON文字列[], addWords, words（同じ形）, reply(番号, 文), replies(番号[]) → (文|null)[] }、count(tag, 秒) → 回数（listen.js と同じ仕組み）
-export function feedbackHandler(store, count, env = process.env) {
+export function feedbackHandler(store, count, owner) {
   return async ({ method, headers, ip, body, query }) => {
-    if (!store || !count) return { status: method === "GET" && !headers.authorization ? 200 : 503, json: { enabled: false } };
+    if (!store || !count) return { status: method === "GET" && !headers["x-office"] ? 200 : 503, json: { enabled: false } };
     const who = hash("fb:" + new Date().toISOString().slice(0, 10) + ":" + ip).toString("hex");
-    const owner = () => isOwner(headers, who, count, env);
     if (method === "GET") {
-      if (!headers.authorization) {
+      if (!headers["x-office"]) {
         if (!query?.q) return { status: 200, json: { enabled: true } };
         const ids = String(query.q).split(",").slice(0, 10).filter((x) => ID.test(x));
         if ((await count("fbq:" + who, 3600)) > 120) return { status: 429 };
         const got = ids.length ? await store.replies(ids) : [];
         return { status: 200, json: { answers: Object.fromEntries(ids.map((x, i) => [x, got[i]]).filter((x) => x[1])) } };
       }
-      const no = await owner();
+      const no = await owner(headers);
       if (no) return { status: no };
       const [items, words] = await Promise.all([store.list(), store.words()]), all = items.map((x) => JSON.parse(x)), ids = all.filter((x) => x.id).map((x) => x.id), got = ids.length ? await store.replies(ids) : [];
       for (const x of all) if (x.id) x.reply = got[ids.indexOf(x.id)] || "";
@@ -33,8 +25,8 @@ export function feedbackHandler(store, count, env = process.env) {
     }
     if (method !== "POST") return { status: 405 };
     if (headers["sec-fetch-site"] !== "same-origin") return { status: 403 };
-    if (headers.authorization) {
-      const no = await owner(), text = clean(body?.text, 1000);
+    if (headers["x-office"]) {
+      const no = await owner(headers), text = clean(body?.text, 1000);
       if (no) return { status: no };
       if (!ID.test(body?.reply) || !text) return { status: 400 };
       await store.reply(body.reply, text);

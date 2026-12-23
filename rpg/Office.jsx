@@ -1,5 +1,5 @@
-// 運営の部屋（/#stats と /#feedback）: アクセスの集計と、届いた声。鍵はこの画面を閉じると消える（どこにも保存しない）
-import React, { useState } from "react";
+// 運営の部屋（/office/）: アクセスの集計と、届いた声。入れるのは登録した端末だけ（office.js）
+import React, { useEffect, useState } from "react";
 import { Inbox } from "./Feedback";
 import "./office.css";
 const LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", ms: "マレー語" }, DEV = { phone: "スマホ", tablet: "タブレット", pc: "PC" }, SEEN = { first: "はじめて", again: "2回目以降" };
@@ -45,12 +45,32 @@ function Stats({ all, span, setSpan }) {
     <section className="about"><h2>この数字について</h2><p>数えているのは第0話（/zero/）の「開いた回数」です。同じ人が2回開けば2回です。人数ではありません。日付は日本時間です。</p><p>名前・IPアドレス・訪問者の番号は保存しません。追跡しない設定のブラウザ、検索ロボットは数えません。スキップや目次で飛んだ場面は「進んだ」に入れません。</p><button aria-pressed={own} onClick={mine}>{own ? "この端末は数えていません（数えるに戻す）" : "この端末を数えないようにする"}</button></section>
   </>;
 }
-export function Office({ onBack, start }) {
-  const [tab, setTab] = useState(start), [key, setKey] = useState(""), [open, setOpen] = useState(false), [msg, setMsg] = useState(""), [days, setDays] = useState([]), [box, setBox] = useState({ items: [], words: [] }), [span, setSpan] = useState(7);
-  const load = async (e) => { e?.preventDefault(); setMsg(""); try { const h = { headers: { Authorization: "Bearer " + key } }, [a, b] = await Promise.all([fetch("/api/stats?days=180", h), fetch("/api/feedback", h)]), bad = [a, b].find((r) => !r.ok); if (bad) return setMsg(MSG[bad.status] || "FEEDBACK_KEY（16文字以上）か保存先が設定されていません。"); setDays((await a.json()).days); setBox(await b.json()); setOpen(true); } catch { setMsg("つながりませんでした。"); } };
-  const go = (t) => { setTab(t); history.replaceState(null, "", "#" + t); };
-  return <div className="office"><header><button onClick={onBack}>もどる</button><h1>運営の部屋</h1>{open && <button onClick={load}>更新</button>}</header>
-    {!open ? <form onSubmit={load}><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label>{msg && <p className="error" role="alert">{msg}</p>}<button className="go" disabled={!key}>ひらく</button></form> :
-      <main><nav aria-label="表示">{[["stats", "集計"], ["feedback", `届いた声 ${box.items.length + box.words.length}`]].map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} span={span} setSpan={setSpan} /> : <Inbox box={box} auth={key} />}</main>}
+const post = (body) => fetch("/api/office", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), OUT = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), IN = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const device = () => (/iPhone/.test(navigator.userAgent) ? "iPhone" : /iPad/.test(navigator.userAgent) ? "iPad" : /Android/.test(navigator.userAgent) ? "Android" : /Mac/.test(navigator.userAgent) ? "Mac" : /Windows/.test(navigator.userAgent) ? "Windows" : "端末"), when = (t) => new Date(t).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+// 入口の管理: 登録した端末、追加の受付、最近入った記録
+function Doors({ onOut }) {
+  const [d, setD] = useState(null), [msg, setMsg] = useState(""), ask = async (b) => { const r = await post(b).catch(() => null); if (r?.ok) { setD(await r.json()); setMsg(""); } else setMsg("できませんでした。もう一度入り直してください。"); };
+  useEffect(() => { ask({ do: "devices" }); }, []);
+  return <div className="doors">{msg && <p className="error" role="alert">{msg}</p>}{d && <><section><h2>入れる端末</h2><ul className="mails">{d.devices.map((x) => <li key={x.id}><div><b>{x.name}</b>{x.me && <em>この端末</em>}<br /><small>最後に入った {when(x.last || x.at)}</small></div>{!x.me && <button onClick={() => confirm(`${x.name} を外しますか？　すぐに入れなくなります。`) && ask({ do: "remove", id: x.id })}>外す</button>}</li>)}</ul>
+      {d.until ? <p role="status"><b>受付中</b>（{when(d.until)} まで）。追加する端末でこのページを開き、鍵を入れて登録してください。1台登録すると閉まります。</p> : <><p className="sub">ふだんは、鍵を知っていても新しい端末は登録できません。</p><button onClick={() => ask({ do: "allow" })}>端末を追加できるようにする（10分だけ）</button></>}</section>
+    <section><h2>最近入った記録</h2><p className="sub">身に覚えのない記録があったら、その端末を外し、Vercel の FEEDBACK_KEY を変えてください。登録はすべて消えます。</p><ul>{d.log.map((x, i) => <li key={i}>{when(x.at)}　{x.name}</li>)}</ul></section></>}<button onClick={async () => { await post({ do: "leave" }).catch(() => 0); onOut(); }}>出る</button></div>;
+}
+export function Office({ start }) {
+  const [tab, setTab] = useState(start), [key, setKey] = useState(""), [open, setOpen] = useState(false), [ready, setReady] = useState(null), [first, setFirst] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [days, setDays] = useState([]), [box, setBox] = useState({ items: [], words: [] }), [span, setSpan] = useState(7);
+  const load = async () => { setMsg(""); try { const h = { headers: { "x-office": "1" } }, [a, b] = await Promise.all([fetch("/api/stats?days=180", h), fetch("/api/feedback", h)]), bad = [a, b].find((r) => !r.ok); if (bad) { if (bad.status === 401) setOpen(false); return setMsg(bad.status === 401 ? "時間がたったので、もう一度入ってください。" : MSG[bad.status] || "読めませんでした。"); } setDays((await a.json()).days); setBox(await b.json()); setOpen(true); } catch { setMsg("つながりませんでした。"); } };
+  useEffect(() => { (async () => { try { const r = await post({ do: "state" }); if (!r.ok) return setReady("off"); const s = await r.json(); setReady(true); setFirst(!s.ready); if (s.open) load(); } catch { setMsg("つながりませんでした。"); } })(); }, []);
+  const go = (t) => { setTab(t); if (t !== "doors") history.replaceState(null, "", "#" + t); };
+  const pass = async (adding) => { setMsg(""); setBusy(true); try {
+    const q = await post({ do: "challenge", ...(adding && { key }) }); if (q.status === 403) return setMsg("いまは端末を追加できません。登録済みの端末で「入口」を開き、追加の受付を始めてください。"); if (!q.ok) return setMsg(MSG[q.status] || "いまは入れません。"); const { c, rp, ids } = await q.json(), challenge = IN(c); let r;
+    if (adding) { const k = await navigator.credentials.create({ publicKey: { challenge, rp: { id: rp, name: "サビどろぼう 運営の部屋" }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "運営", displayName: "運営" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { residentKey: "required", userVerification: "required" }, timeout: 120000 } }); r = await post({ do: "add", key, name: device(), id: OUT(k.rawId), pk: OUT(k.response.getPublicKey()), client: OUT(k.response.clientDataJSON) }); }
+    else { const k = await navigator.credentials.get({ publicKey: { challenge, rpId: rp, allowCredentials: ids.map((id) => ({ type: "public-key", id: IN(id) })), userVerification: "required", timeout: 120000 } }); r = await post({ do: "enter", id: OUT(k.rawId), client: OUT(k.response.clientDataJSON), auth: OUT(k.response.authenticatorData), sig: OUT(k.response.signature) }); if (r.status === 401) return setMsg("この端末は登録されていません。"); }
+    if (!r.ok) return setMsg(MSG[r.status] || "登録できませんでした。もう一度試してください。"); setKey(""); setFirst(false); await load();
+  } catch (e) { setMsg(e?.name === "NotAllowedError" ? "取り消されたか、時間切れです。もう一度試してください。" : "このブラウザでは使えません。Safari か Chrome の新しい版で開いてください。"); } finally { setBusy(false); } };
+  const TABS = [["stats", "集計"], ["feedback", `届いた声 ${box.items.length + box.words.length}`], ["doors", "入口"]];
+  return <div className="office"><header><h1>運営の部屋</h1>{open && <button onClick={load}>更新</button>}</header>
+    {!open ? <form onSubmit={(e) => { e.preventDefault(); pass(true); }}>{msg && <p className="error" role="alert">{msg}</p>}
+      {ready === "off" ? <p>まだ使えません。Vercel に FEEDBACK_KEY（16文字以上）と、保存先の Redis を設定してください。</p> : ready && <>{!first && <button type="button" className="go" disabled={busy} onClick={() => pass(false)}>Face ID・指紋で入る</button>}
+        <details open={first}><summary>{first ? "最初の端末を登録する" : "この端末をはじめて使う"}</summary><p className="sub">鍵を入れると、この端末の Face ID・指紋・暗証番号で入れるようになります。{first && "最初に登録した端末が、この部屋の持ち主になります。"}</p><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label><button className={first ? "go" : ""} disabled={!key || busy}>この端末を登録する</button></details></>}</form> :
+      <main><nav aria-label="表示">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} span={span} setSpan={setSpan} /> : tab === "doors" ? <Doors onOut={() => { setOpen(false); go("stats"); }} /> : <Inbox box={box} />}</main>}
   </div>;
 }

@@ -48,7 +48,6 @@ import {
 import { get, del } from "idb-keyval";
 import { songs, LocalMusicProvider } from "./music";
 import { Player, microphone } from "./Player";
-const Office = React.lazy(() => import("./rpg/Office").then((m) => ({ default: m.Office })));
 import "@fontsource-variable/noto-sans-jp";
 import "./style.css";
 const brand = "SINGLO",
@@ -228,7 +227,6 @@ function App() {
   };
   let remote = useHost(queue, U);
   if (location.hash.startsWith("#remote=")) return <Remote />;
-  if (/^#(stats|feedback)$/.test(location.hash)) return <React.Suspense fallback={null}><Office start={location.hash.slice(1)} onBack={() => location.replace("/")} /></React.Suspense>;
   if (rpg) return <Rpg exit={() => openRpg(false)} />;
   if (run) return <Player {...{ run, finish }} />;
   let icons = [
@@ -921,6 +919,7 @@ function App() {
     </>
   );
 }
+if (/^#(stats|feedback)$/.test(location.hash)) location.replace("/office/" + location.hash); // 運営の部屋は別ページ
 createRoot(document.getElementById("root")).render(<App />);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 

@@ -1,4 +1,4 @@
-// ご意見箱（送る画面）と、運営が読む画面（/#feedback）
+// ご意見箱（送る画面）と、運営が読む画面（/office/）
 import React, { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { Room } from "./Places";
@@ -31,12 +31,12 @@ export function Feedback({ step, onBack }) {
 }
 const WHERE = { zero: "第0話サイト" };
 // 届いた声（運営の部屋の中。rpg/Office.jsx）
-export function Inbox({ box, auth }) {
+export function Inbox({ box }) {
   const [list, setList] = useState(box.items), [msg, setMsg] = useState(""), words = box.words;
   useEffect(() => setList(box.items), [box]);
   async function reply(e, x) {
     e.preventDefault(); const text = e.target.elements.text.value.trim(); if (!text) return;
-    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + auth }, body: JSON.stringify({ reply: x.id, text }) }).catch(() => null);
+    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json", "x-office": "1" }, body: JSON.stringify({ reply: x.id, text }) }).catch(() => null);
     if (r?.ok) setList((l) => l.map((y) => (y.id === x.id ? { ...y, reply: text } : y))); setMsg(r?.ok ? "返事を届けました。" : "返事を送れませんでした。");
   }
   return <>{msg && <p role="status">{msg}</p>}{list.length ? <ul className="mails">{list.map((x, i) => <li key={x.id || x.at + "-" + i}><small>{KIND_ALL[x.kind]}　{new Date(x.at).toLocaleString("ja-JP")}　{WHERE[x.step] || "ゲーム " + x.step}　{x.lang}</small><p>{x.text}</p>{x.id && <form onSubmit={(e) => reply(e, x)}><label>返事<textarea name="text" rows={2} maxLength={1000} defaultValue={x.reply} /></label><button>返事を届ける</button></form>}</li>)}</ul> : <p>まだ届いていません。</p>}

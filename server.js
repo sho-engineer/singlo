@@ -3,6 +3,7 @@ import express from "express";
 import { auth } from "./auth.js";
 import { rankHandler, sqliteRank } from "./rank.js";
 import { feedbackHandler, sqliteBox } from "./feedback.js";
+import { officeGate, sqliteGate } from "./office.js";
 import { statsHandler, sqliteStats } from "./stats.js";
 import { listenHandler, memoryCount, MAX } from "./listen.js";
 import { spawn } from "node:child_process";
@@ -31,7 +32,18 @@ app.all("/api/rank", express.json({ limit: "2kb" }), async (req, res, next) => {
     next(e);
   }
 });
-const feedback = feedbackHandler(sqliteBox(db), memoryCount());
+const office = officeGate(sqliteGate(db), memoryCount());
+app.all("/api/office", express.json({ limit: "8kb" }), async (req, res, next) => {
+  try {
+    const out = await office.handler({ method: req.method, headers: req.headers, ip: req.ip, body: req.body });
+    res.set("Cache-Control", "no-store").status(out.status);
+    if (out.cookie) res.set("Set-Cookie", out.cookie);
+    out.json ? res.json(out.json) : res.end();
+  } catch (e) {
+    next(e);
+  }
+});
+const feedback = feedbackHandler(sqliteBox(db), memoryCount(), office.owner);
 app.all("/api/feedback", express.json({ limit: "8kb" }), async (req, res, next) => {
   try {
     const out = await feedback({ method: req.method, headers: req.headers, ip: req.ip, body: req.body, query: req.query });
@@ -41,7 +53,7 @@ app.all("/api/feedback", express.json({ limit: "8kb" }), async (req, res, next) 
     next(e);
   }
 });
-const stats = statsHandler(sqliteStats(db), memoryCount());
+const stats = statsHandler(sqliteStats(db), memoryCount(), office.owner);
 app.all("/api/stats", express.json({ limit: "4kb" }), async (req, res, next) => {
   try {
     const out = await stats({ method: req.method, headers: req.headers, ip: req.ip, body: req.body, query: req.query });

@@ -36,14 +36,15 @@ try {
   await page.getByText("届きました").waitFor();
   if (process.env.FEEDBACK_KEY) {
     const p2 = await browser.newPage({ viewport: { width: W, height: H } });
-    await p2.goto(BASE + "/#feedback");
-    await p2.getByLabel("運営の鍵").fill("wrong");
-    await p2.getByRole("button", { name: "ひらく" }).click();
-    await p2.getByText("鍵がちがいます").waitFor();
-    await p2.getByLabel("運営の鍵").fill(process.env.FEEDBACK_KEY);
-    await p2.getByRole("button", { name: "ひらく" }).click();
+    await p2.goto(BASE + "/office/");
+    const cdp = await p2.context().newCDPSession(p2); await cdp.send("WebAuthn.enable"); await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+    const add = async (key) => { await p2.getByLabel("運営の鍵").fill(key); await p2.getByRole("button", { name: "この端末を登録する" }).click(); };
+    await add("wrong"); await p2.getByText("鍵がちがいます").waitFor(); await add(process.env.FEEDBACK_KEY); await p2.getByText("どこまで進んだか").waitFor();
+    await p2.reload(); await p2.getByText("どこまで進んだか").waitFor(); // 入ったまま
+    await p2.getByRole("button", { name: "入口" }).click(); await p2.getByText("この端末", { exact: true }).waitFor(); await p2.getByRole("button", { name: "端末を追加できるようにする" }).click(); await p2.getByText("受付中").waitFor(); assert(await p2.evaluate(() => document.querySelector(".office").scrollWidth <= innerWidth));
+    await p2.getByRole("button", { name: "出る" }).click(); await p2.getByRole("button", { name: "Face ID・指紋で入る" }).click(); await p2.getByText("どこまで進んだか").waitFor(); assert.equal(await p2.evaluate(async (k) => (await fetch("/api/stats", { credentials: "omit", headers: { "x-office": "1", Authorization: "Bearer " + k } })).status, process.env.FEEDBACK_KEY), 401, "鍵だけでは読めない"); await p2.getByRole("button", { name: /届いた声/ }).click();
     await p2.getByText("第2話が待ち遠しい").first().waitFor();
-    await p2.getByRole("button", { name: "集計" }).click(); await p2.getByText("どこまで進んだか").waitFor();
+    await p2.getByRole("button", { name: "集計", exact: true }).click(); await p2.getByText("どこまで進んだか").waitFor();
     for (const n of ["今日", "90日", "7日"]) await p2.getByRole("button", { name: n, exact: true }).click();
     assert(await p2.evaluate(() => { const o = document.querySelector(".office"); return o.scrollWidth <= o.clientWidth; }), "横にはみ出さない");
   }

@@ -1,6 +1,5 @@
 // アクセスの集計（第0話サイト）。残すのは「日ごとの数」だけ。だれが何をしたかの記録、IP、ブラウザの情報、訪問者の番号は残さない
 import { createHash } from "node:crypto";
-import { isOwner } from "./feedback.js";
 export const ITEMS = ["tag", "clock", "deck", "tv", "photo", "window", "remote", "dojo", "note", "lolo"];
 export const STAY = ["s10", "s30", "s60", "s180", "s999"];
 export const EVENTS = ["view", "move", "town", "room", "item", "voice", "end", "skip", "lit", "lit:mic", "lit:hold", "lit:tap", "note", "note:say", "note:ask", "note:words", "mute", "tune", ...ITEMS.map((x) => "item:" + x), ...STAY.map((x) => "stay:" + x)];
@@ -8,13 +7,13 @@ const DIM = { lang: ["ja", "en", "zh", "tl", "ms"], dev: ["phone", "tablet", "pc
 export const day = (at = Date.now()) => new Date(at + 9 * 3600e3).toISOString().slice(0, 10); // 日本時間の日付
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|curl|wget|python/i;
 // store: { add(日付, [項目]), read([日付]) → [{項目: 数}] }
-export function statsHandler(store, count, env = process.env, now = Date.now) {
+export function statsHandler(store, count, owner, env = process.env, now = Date.now) {
   return async ({ method, headers, ip, body, query }) => {
-    if (!store || !count) return { status: method === "GET" && !headers.authorization ? 200 : 503, json: { enabled: false } };
+    if (!store || !count) return { status: method === "GET" && !headers["x-office"] ? 200 : 503, json: { enabled: false } };
     const who = createHash("sha256").update("st:" + day(now()) + ":" + ip).digest("hex");
     if (method === "GET") {
-      if (!headers.authorization) return { status: 200, json: { enabled: true } };
-      const no = await isOwner(headers, who, count, env); if (no) return { status: no };
+      if (!headers["x-office"]) return { status: 200, json: { enabled: true } };
+      const no = await owner(headers); if (no) return { status: no };
       const n = Math.min(180, Math.max(1, Math.floor(Number(query?.days)) || 30)), days = Array.from({ length: n }, (_, i) => day(now() - (n - 1 - i) * 864e5)), got = await store.read(days);
       return { status: 200, json: { days: days.map((d, i) => ({ day: d, n: got[i] })) } };
     }
