@@ -15,7 +15,7 @@ const END = 18, ROOM = [8.9, 13.6], TITLE = 17.4;
 
 // ---- 見つけたものは、カメラの位置とは別に、この端末の中だけに残す
 const KEY = "sabi-zero", blank = () => ({ found: [], tapes: [], lit: false, met: false, again: false, guided: false, quiet: false, hero: "f" });
-const ask = new URLSearchParams(location.search), LK = "sabi-zero-lang"; let kept = null; try { kept = localStorage.getItem(LK); } catch { /* 同上 */ } setLang(fit(ask.get("lang")) || fit(kept) || (navigator.languages || [navigator.language]).map(fit).find(Boolean) || "en");
+const ask = new URLSearchParams(location.search), LK = "sabi-zero-lang"; let kept = null; try { kept = localStorage.getItem(LK); } catch { /* 同上 */ } const WEB = /^http/.test(location.protocol), PATH = /^\/(?:([a-z]{2})(?:\/(?:index\.html)?)?)?$/, inUrl = WEB && location.pathname.match(PATH)?.[1]; setLang(fit(ask.get("lang")) || fit(inUrl) || fit(kept) || (navigator.languages || [navigator.language]).map(fit).find(Boolean) || "en");
 let mem = blank(); try { mem = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { /* 保存できない端末でも遊べる */ }
 if (mem.lit || mem.met) mem.again = true;
 if (/^[mf]$/.test(ask.get("hero"))) mem.hero = ask.get("hero");
@@ -70,14 +70,14 @@ function bar() { if (/^TEXTAREA$/.test(document.activeElement?.tagName)) return;
 for (const k of ["resize", "scroll"]) window.visualViewport?.addEventListener(k, bar); addEventListener("scroll", bar, { passive: true });
 const locked = () => s.stack.length > 0;
 addEventListener("resize", () => size()); addEventListener("scroll", () => { if (locked() || s.closing) { if (Math.abs(scrollY - saved) > 1) scrollTo(0, saved); return; } s.p = clamp(scrollY / U, 0, END); s.idle = 0; if (s.p > .25 && !mem.guided) { mem.guided = true; save(); } }, { passive: true });
-if ("scrollRestoration" in history) history.scrollRestoration = "manual"; history.replaceState({ z: 0 }, "");
+if ("scrollRestoration" in history) history.scrollRestoration = "manual"; history.replaceState({ z: 0 }, "", address());
 let veiling = 0;
 function goTo(p, then) { const v = $("#load"), id = ++veiling; v.classList.add("cut"); v.classList.remove("off"); setTimeout(() => { if (id !== veiling) return; s.item = null; s.a = s.f = 0; s.closing = false; s.look = s.look2 = 0; scrollTo(0, p * U); s.p = s.q = p; C.hop(); setTimeout(() => { v.classList.add("off"); then?.(); }, 80); }, calm ? 30 : 420); }
 
 // ---- 調べる / 一つ前へ戻る。深さは stack だけが持ち、ブラウザの履歴と1対1にする
 function open(kind, id, from) { if (s.closing) return; if (!locked()) { saved = scrollY; s.keep = { look: s.look, el: from }; } else s.stack.at(-1).el = from; s.stack.push({ kind, id }); history.pushState({ z: s.stack.length }, ""); document.documentElement.classList.add("locked"); $("#spots").inert = true; enter(kind, id); }
 const back = () => { if (locked()) history.back(); };
-addEventListener("popstate", (e) => { const z = e.state?.z || 0; if (z > s.stack.length) return history.back(); while (s.stack.length > z) leave(s.stack.pop()); });
+addEventListener("popstate", () => history.replaceState(history.state, "", address())); addEventListener("popstate", (e) => { const z = e.state?.z || 0; if (z > s.stack.length) return history.back(); while (s.stack.length > z) leave(s.stack.pop()); });
 function enter(kind, id) {
   if (kind === "menu") return menu();
   if (kind === "tape") { s.tape = TAPES.find((x) => x[0] === id); s.slotTo = 1; sound.hit("tape"); if (!mem.tapes.includes(id)) { mem.tapes.push(id); save(); } return panel("deck"); }
@@ -207,6 +207,8 @@ const title = $("#title");
 function titleView() { const own = LANG === "ja"; title.innerHTML = `<h1>${T.name}</h1>${own ? "" : '<p class="orig" lang="ja">サビどろぼう</p>'}<p class="tag">${T.tagline}</p>`; const r = el("div", "row"); for (const [n, f] of [[T.end.shop, () => goTo(10.4)], [T.end.again, () => goTo(0)], [T.end.memo, (e) => open("menu", "memo", e.currentTarget)], [T.end.note, () => write(0)]]) { const b = el("button", "btn", n); b.onclick = f; r.append(b); } title.append(r, el("small", "", mem.lit ? T.end.lit : T.end.dark), el("small", "", T.end.about)); }
 const write = (tab) => { setTab(tab); goTo(10.4, () => open("item", "note", spots.note)); };
 
+// ことばごとに住所を分ける（/ が日本語、/en/ など）。アドレス欄をそのまま送れば、その言葉の画像と題名が出る
+function address() { if (!WEB || !PATH.test(location.pathname)) return location.href; const q = new URLSearchParams(location.search); q.delete("lang"); const t = String(q).replace(/=(?=&|$)/g, ""); return (LANG === "ja" ? "/" : `/${LANG}/`) + (t && "?" + t) + location.hash; }
 // ---- 主人公の姿。冒頭・目次・主人公のテープのどこで変えても、全部の場面に効く
 function heroPick() { const d = el("div", "hpick"); d.setAttribute("role", "group"); d.append(el("small")); for (const h of ["m", "f"]) { const b = el("button", "btn"); b.dataset.pick = h; b.onclick = () => { mem.hero = h; save(); sound.hit("click"); paintHero(); }; d.append(b); } fillHero(d); return d; }
 function fillHero(d) { d.setAttribute("aria-label", T.hero.pick); d.firstChild.textContent = T.hero.pick; for (const b of d.querySelectorAll("button")) { b.textContent = T.hero[b.dataset.pick]; b.setAttribute("aria-pressed", b.dataset.pick === mem.hero); } }
@@ -235,7 +237,7 @@ function speak() {
   for (const id in spots) { const [n, tag] = T.items[id]; spots[id].firstChild.textContent = tag; spots[id].setAttribute("aria-label", id === "lolo" ? tag : fill(T.ui.look, { x: n, y: tag })); } turn[0].setAttribute("aria-label", T.ui.left); turn[1].setAttribute("aria-label", T.ui.right); stage.setAttribute("aria-label", T.meta.title); tools.setAttribute("aria-label", T.ui.index); radio.setAttribute("aria-label", T.dial.label);
   bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = talkT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); paintHero(); measure(); document.fonts?.ready.then(measure);
 }
-let tuning = 0; function tune(l) { setLang(l); C.hit("tune"); try { localStorage.setItem(LK, LANG); } catch { /* 同上 */ } sound.hit("tune"); speak(); document.documentElement.classList.add("tuning"); clearTimeout(tuning); tuning = setTimeout(() => document.documentElement.classList.remove("tuning"), 420); if (!$("#menu").hidden) { menu(); $("#menu .dial [aria-pressed=true]").focus({ preventScroll: true }); } }
+let tuning = 0; function tune(l) { setLang(l); history.replaceState(history.state, "", address()); C.hit("tune"); try { localStorage.setItem(LK, LANG); } catch { /* 同上 */ } sound.hit("tune"); speak(); document.documentElement.classList.add("tuning"); clearTimeout(tuning); tuning = setTimeout(() => document.documentElement.classList.remove("tuning"), 420); if (!$("#menu").hidden) { menu(); $("#menu .dial [aria-pressed=true]").focus({ preventScroll: true }); } }
 // 音は、はじめから鳴らす。ブラウザの決まりで、最初に触れるまでは鳴らせない
 const wake = () => sound.wake(); for (const k of ["pointerup", "touchend", "keydown", "click"]) addEventListener(k, wake, { passive: true, capture: true });
 
