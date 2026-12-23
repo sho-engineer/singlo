@@ -12,7 +12,7 @@ void main(){ uv=q; vec4 t=textureLod(D,q,0.); float d=back>.5?t.g:t.r; vd=d; flo
  float w=Z-cam.z; gl_Position=vec4((cam.w*(p*Z-cam.xy)-look*w)*fit, w-(back>.5?.0985:.1), w); }`;
 const F = `#version 300 es
 precision highp float; in vec2 uv; in float vd; uniform sampler2D T, D; uniform float moved, back, alpha, warm, dim; out vec4 o;
-void main(){ vec3 c=texture(T,uv).rgb; float e=back>.5?0.:texture(D,uv).b; float a=1.-e*moved; if(a<.4) discard; a=1.;
+void main(){ vec3 c=texture(T,uv).rgb; float e=back>.5?0.:texture(D,uv).b; float a=1.-e*moved; if(a<.22) discard; a=smoothstep(.22,.6,a);
  float w=smoothstep(.10,.34,c.r-c.b); c*=mix(1.,warm,w); o=vec4(c*dim,1.)*a*alpha; }`;
 const SV = `#version 300 es
 in vec2 q; uniform vec4 cam, box; uniform vec2 look, fit; uniform float Z, rot; uniform vec4 clip; out vec2 uv;
