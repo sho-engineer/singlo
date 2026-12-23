@@ -33,7 +33,7 @@ try {
   const melody = (from, times) => Array.from({ length: times }, (_, k) => [55, 57, 59, 62, 60].map((p, i) => [from + k * 3.6 + i * 0.45, i === 4 ? 1.1 : 0.44, p])).flat();
   const set = (o) => page.evaluate((x) => Object.assign(window, x), o);
   const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));
-  await page.goto((process.env.BASE || "http://localhost:3000") + "/#rpg");
+  await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   await page.getByRole("button", { name: "好きな曲で戦う" }).click();
   await shot("open-setup0");
   // 1) 伴奏が大きすぎる → 測定不能

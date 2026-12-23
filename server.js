@@ -149,6 +149,7 @@ app.post("/api/coach", (req, res) => {
   });
 });
 youtubeSearch(app);
+app.get("/zero", (req, res) => res.redirect("/" + (req.originalUrl.match(/\?.*/)?.[0] || ""))); // 前のURL
 app.use(express.static("dist"));
 const server = app.listen(process.env.PORT || 3000, "0.0.0.0");
 import { WebSocketServer } from "ws";

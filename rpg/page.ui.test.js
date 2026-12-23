@@ -10,7 +10,7 @@ try {
   const shot = async (n) => { if (SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOT}-${n}.png` }); } };
   const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".sheet, .desk")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "横にはみ出さない: " + n);
   const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));
-  await page.goto(BASE + "/#rpg");
+  await page.goto(BASE + "/app/#rpg");
   assert.equal(await page.locator(".soon").count(), 5, "第2〜6話は Coming soon");
   assert.equal(await page.locator(".episodes button, .episodes a").count(), 0);
   await page.locator(".episodes").scrollIntoViewIfNeeded();

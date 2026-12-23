@@ -2,5 +2,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "redirects": [
+    { "source": "/zero", "destination": "/", "permanent": false },
+    { "source": "/zero/", "destination": "/", "permanent": false }
+  ],
   "rewrites": [{ "source": "/api/auth/:path*", "destination": "/api/auth?path=:path*" }]
 }

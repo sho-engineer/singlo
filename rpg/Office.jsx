@@ -42,7 +42,7 @@ function Stats({ all, span, setSpan }) {
       <Bars title="見ていた時間" note="開いてから、最初に画面を離れるまで。" rows={STAY.map(([k, t]) => [t, v(k), ""])} />
       <Bars title="そのほか" rows={[["声・ハミングで届けた", v("lit:mic"), ""], ["長押しで届けた", v("lit:hold"), ""], ["1タップで届けた", v("lit:tap"), ""], ["感想を書いた", v("note:say"), ""], ["質問した", v("note:ask"), ""], ["赤ペンを送った", v("note:words"), ""], ["言葉を変えた", v("tune"), ""], ["音を消した", v("mute"), ""], ["スキップした", v("skip"), ""]]} />
     </div>
-    <section className="about"><h2>この数字について</h2><p>数えているのは第0話（/zero/）の「開いた回数」です。同じ人が2回開けば2回です。人数ではありません。日付は日本時間です。</p><p>名前・IPアドレス・訪問者の番号は保存しません。追跡しない設定のブラウザ、検索ロボットは数えません。スキップや目次で飛んだ場面は「進んだ」に入れません。</p><button aria-pressed={own} onClick={mine}>{own ? "この端末は数えていません（数えるに戻す）" : "この端末を数えないようにする"}</button></section>
+    <section className="about"><h2>この数字について</h2><p>数えているのはサイト（第0話）の「開いた回数」です。同じ人が2回開けば2回です。人数ではありません。日付は日本時間です。</p><p>名前・IPアドレス・訪問者の番号は保存しません。追跡しない設定のブラウザ、検索ロボットは数えません。スキップや目次で飛んだ場面は「進んだ」に入れません。</p><button aria-pressed={own} onClick={mine}>{own ? "この端末は数えていません（数えるに戻す）" : "この端末を数えないようにする"}</button></section>
   </>;
 }
 const post = (body) => fetch("/api/office", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), OUT = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), IN = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));

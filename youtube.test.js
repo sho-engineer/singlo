@@ -37,7 +37,7 @@ try {
     navigator.mediaDevices.getUserMedia = async (opts) =>
       (window.testStream = await get(opts));
   });
-  await page.goto("http://localhost:3000");
+  await page.goto("http://localhost:3000/app/");
   assert.equal(
     (await (await page.request.get("http://localhost:3000/api/youtube")).json())
       .enabled,

@@ -33,7 +33,7 @@ export function useHost(queue, U) {
       {id && (
         <>
           <QRCodeSVG
-            value={location.origin + "/#remote=" + id}
+            value={location.origin + "/app/#remote=" + id}
             size={180}
             marginSize={4}
           />

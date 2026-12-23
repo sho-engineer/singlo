@@ -20,7 +20,7 @@ assert.equal(await count(), once);
 const b = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
   const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
-  await p.goto(url);
+  await p.goto(url + "/app/");
   await p.getByRole("navigation").getByText("探す").first().click().catch(() => p.locator("aside").getByText("探す").click());
   await p.getByRole("tab", { name: "歌詞" }).click();
   await p.getByLabel("歌詞で探す").fill("diamond");

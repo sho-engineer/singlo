@@ -99,7 +99,7 @@ function classic(
     aliases,
     id: songs.length,
     bpm,
-    cover: cover + ".webp",
+    cover: "/" + cover + ".webp",
     genre: "定番",
     lang: base === 64 ? "日本語" : "English",
     lines,
@@ -332,4 +332,4 @@ classic(
   ],
   ["CCCC", "GGCC", "FFCC", "FFCC", "GGCC", "CCGC"],
 );
-songs[0].cover = "live/11.webp";
+songs[0].cover = "/live/11.webp";

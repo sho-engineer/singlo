@@ -2,11 +2,14 @@
 
 ## 起動
 - いちばん簡単: `sabi-zero.html` をブラウザで開く（絵・書体・コードが1つに入っている。通信しない。ノートは「送る」の代わりに「コピーする」になる）
-- ソースから: `npm install` → `npx vite build` → `dist/` を配信して `/zero/` を開く。開発中は `npx vite` で `/zero/`
+- ソースから: `npm install` → `npx vite build` → `dist/` を配信して `/` を開く。開発中は `npx vite` で `/`
 - マイクは https か localhost、または単体HTMLを開いたときの許可が要る。使えなくても長押し・1タップで同じ演出に参加できる
 - 単体HTMLを作る: `npx vite build -c zero/single.config.js` → `zero/out/sabi-zero.html`
 - 試験結果: 360×800、390×844、844×390、1440×900 の Chromium（画面サイズを合わせた自動テスト。指・ホイール・キー・合成した声のマイク入力）で全項目通過（5つの言葉、ノート、音の初期設定を含む）。`node zero/lang.test.js` で、5言語の項目の過不足と差しこみ記号も確認
 - 試験: `URL=… SING_WAV=歌声.wav SILENT_WAV=無音.wav W=390 H=844 node zero/zero.ui.test.js`（Chromium が要る）
+
+## URL
+サイト = `/`、アプリ = `/app/`、運営の部屋 = `/office/`。前の `/zero/` は `/` へ、前の `/#rpg` は `/app/#rpg` へ送る。サイトからアプリへのリンクは置いていない。
 
 ## 操作
 下へスクロール / 上へはらう = 前進、逆で後退。物を押す = 調べる。上への動作・戻る・Esc・ブラウザの戻る = 一つ前へ。調べている物の一番下まで来て、さらに下へ = 店へ戻る（時計は、記憶の終わりで少し待っても戻る）。左右のドラッグ・左右キー = 視線（5番ルームと窓）。

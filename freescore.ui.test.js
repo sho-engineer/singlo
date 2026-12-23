@@ -30,7 +30,7 @@ try {
   });
   // 動画の代わりに明るい画面を出す（明るい映像の上でも音程が読めるかを画像で確かめるため）
   await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: PLAYER }));
-  await page.goto(process.env.BASE || "http://localhost:3000");
+  await page.goto((process.env.BASE || "http://localhost:3000") + "/app/");
   await page.locator(".video-link").click();
   await page.locator("#yt-query").fill("https://youtu.be/M7lc1UVf-VE");
   await page.locator(".yt form button").click();

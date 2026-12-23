@@ -483,7 +483,7 @@ function App() {
             <Bell />
           </button>
           <button className="row profile" onClick={() => go(4)}>
-            <img className="portrait" src="live/3.webp" alt="プロフィール" />
+            <img className="portrait" src="/live/3.webp" alt="プロフィール" />
             <b>
               {name}
               <small>{account.user === null ? "ログイン" : "Lv. " + lv}</small>
@@ -647,7 +647,7 @@ function App() {
                 <>
                   <section>
                     <div className="profile-card">
-                      <img src="live/3.webp" alt="" />
+                      <img src="/live/3.webp" alt="" />
                       <input
                         aria-label="表示名"
                         value={name}
@@ -749,7 +749,7 @@ function App() {
                     <img
                       width="98"
                       style={{ borderRadius: "50%" }}
-                      src="192.png"
+                      src="/192.png"
                     />
                   )}
                   {history.length ? (
@@ -919,7 +919,6 @@ function App() {
     </>
   );
 }
-if (/^#(stats|feedback)$/.test(location.hash)) location.replace("/office/" + location.hash); // 運営の部屋は別ページ
 createRoot(document.getElementById("root")).render(<App />);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 

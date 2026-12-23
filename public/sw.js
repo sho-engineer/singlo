@@ -1,12 +1,12 @@
-const key = "singlo-v31";
+const key = "singlo-v32";
 self.oninstall = (e) =>
   e.waitUntil(
     (async () => {
       let c = await caches.open(key),
-        r = await fetch("/"),
+        r = await fetch("/app/"),
         html = await r.text();
       await c.addAll([
-        "/",
+        "/app/",
         ...html.match(/\/assets\/[^"]+/g),
         "hero.webp",
         ...Array.from({ length: 16 }, (_, i) => "live/" + i + ".webp"),

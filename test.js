@@ -52,7 +52,7 @@ try {
   let p = await browser.newPage({ permissions: ["microphone"] });
   p.setDefaultTimeout(7500);
   p.on("pageerror", (e) => console.log(e));
-  await p.goto("http://localhost:3000");
+  await p.goto("http://localhost:3000/app/");
   let click = (t) => p.getByText(t, { exact: true }).first().click();
   for (let [width, height] of [
     [320, 568],

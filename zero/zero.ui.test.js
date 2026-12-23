@@ -1,8 +1,8 @@
 // 第0話サイトを、ほんもののホイール・指・キー・マイク入力で確かめる。先に npx vite build と配信が要る。
-// URL=http://localhost:3000/zero/ SING_WAV=声.wav W=390 H=844 node zero/zero.ui.test.js
+// URL=http://localhost:3000/ SING_WAV=声.wav W=390 H=844 node zero/zero.ui.test.js
 import { createRequire } from "module"; import assert from "node:assert/strict";
 import { enterOffice } from "../office.fake.js"; const inside = process.env.FEEDBACK_KEY ? await enterOffice(process.env.URL, process.env.FEEDBACK_KEY) : null;
-const { chromium } = createRequire(import.meta.url)("playwright-core"); const W = +(process.env.W || 390), H = +(process.env.H || 844), URL0 = process.env.URL || "http://localhost:3000/zero/", touch = W < 1000, wav = process.env.SING_WAV;
+const { chromium } = createRequire(import.meta.url)("playwright-core"); const W = +(process.env.W || 390), H = +(process.env.H || 844), URL0 = process.env.URL || "http://localhost:3000/", touch = W < 1000, wav = process.env.SING_WAV;
 const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], exe = process.env.CHROME || "/opt/pw-browsers/chromium";
 const errors = [], log = []; const open = async (extra = [], perms = [], lang = "ja") => { const b = await chromium.launch({ executablePath: exe, args: [...args, ...extra] }); const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: touch, isMobile: touch, permissions: perms }); const p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => m.type() === "error" && errors.push(m.text())); const u = new URL(URL0); u.searchParams.set("check", "1"); if (lang) u.searchParams.set("lang", lang); await p.goto(u.href); await p.waitForFunction(() => window.__zero?.ready(), null, { timeout: 60000 }); return { b, c, p }; };
 const ok = (n) => log.push(n); const wait = (p, ms) => p.waitForTimeout(ms);

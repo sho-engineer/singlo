@@ -26,7 +26,7 @@ try {
       return out.stream;
     };
   });
-  await page.goto((process.env.BASE || "http://localhost:3000") + "/#rpg");
+  await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` });
   const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg")].every((e) => e.scrollWidth <= innerWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
   // まだ文字が出ている途中のときだけEnterを送り、全文にする（判定と送信の間に文字が出きって、次へ進んでしまうのを防ぐ）
