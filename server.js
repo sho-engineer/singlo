@@ -33,7 +33,7 @@ app.all("/api/rank", express.json({ limit: "2kb" }), async (req, res, next) => {
 const feedback = feedbackHandler(sqliteBox(db), memoryCount());
 app.all("/api/feedback", express.json({ limit: "8kb" }), async (req, res, next) => {
   try {
-    const out = await feedback({ method: req.method, headers: req.headers, ip: req.ip, body: req.body });
+    const out = await feedback({ method: req.method, headers: req.headers, ip: req.ip, body: req.body, query: req.query });
     res.set("Cache-Control", "no-store").status(out.status);
     out.json ? res.json(out.json) : res.end();
   } catch (e) {

@@ -18,7 +18,7 @@ export default async function (req, res) {
       if (!text) for await (const c of req) if ((text += c).length > 8192) return send({ status: 413 });
       try { body = JSON.parse(text); } catch { return send({ status: 400 }); }
     }
-    send(await feedbackHandler(pipe && redisBox(pipe), pipe && redisCount(pipe))({ method: req.method, headers: req.headers, ip: String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim(), body }));
+    send(await feedbackHandler(pipe && redisBox(pipe), pipe && redisCount(pipe))({ method: req.method, headers: req.headers, ip: String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || "").split(",")[0].trim(), body, query: req.query }));
   } catch {
     send({ status: 502 });
   }
