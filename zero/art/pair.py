@@ -1,0 +1,2 @@
+exec(open("props2.py").read().split("# --- 道場")[0])
+s=o.InferenceSession("../models/isnet-anime.onnx",providers=["CPUExecutionProvider"]); im=Image.open("pairx4.png").convert("RGB"); r=im.resize((1024,1024),Image.LANCZOS); t=(np.asarray(r)/255-[.485,.456,.406]).astype(np.float32).transpose(2,0,1)[None]; m=s.run(None,{s.get_inputs()[0].name:t})[0][0,0]; m=(m-m.min())/(m.max()-m.min()); m=Image.fromarray((m*255).astype(np.uint8)).resize(im.size,Image.LANCZOS); im.putalpha(m); im.save("pair-cut.png")

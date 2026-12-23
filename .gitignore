@@ -5,3 +5,4 @@ dist/
 .env
 SINGLO.zip
 screenshot-*.png
+zero/out
