@@ -135,7 +135,8 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 | Phase 3: Song Battle Engine（曲から戦いを生成）とフリークエスト10曲 | 実装済み |
 | Phase 3: 好きな曲で戦う（外の音・YouTube） | 実装済み。本物のYouTube動画と実際の部屋では未確認 |
 | Phase 3: 正式契約の音源API（正解の音程つき） | 契約待ち |
-| Phase 4: 第2〜6話 | 未着手（予告のみ） |
+| Phase 4: 第2〜6話（ここまで第1章） | 未着手（予告のみ） |
+| 第7話から先（第2章〜）。話は増やしつづける方針 | 未着手（構想） |
 | Phase 5: オンラインRPG、Phase 6: 商用化 | 未着手 |
 | 実機・実際の歌声・スピーカーの音が入る部屋での確認 | 未確認 |
 
@@ -156,7 +157,7 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 - 歌への報酬と埋め込み動画の組み合わせ、楽曲のゲーム利用は、商用公開の前に規約と権利の確認が必要です。
 
 ### 紹介サイト（/sabi/）
-映画の予告編（53秒）が流れ、下のメニューで 予告編・物語・人物・遊び方・全6話 を選べます。
+映画の予告編（53秒）が流れ、下のメニューで 予告編・物語・人物・遊び方・各話 を選べます。
 - 映像は `sabi/film/film.js`、音は `sabi/film/sound.js`（どちらも素材を買わず自作）。書き出しは `npx vite --config sabi/film/vite.config.js .` を起動して `node sabi/film/make.mjs` と `node sabi/film/stills.mjs`（ffmpeg が必要）→ `public/sabi/`
 - 字幕と文言は `sabi/text.js`。映像には焼きこんでいません
 - 確認は `node sabi/site.ui.test.js`

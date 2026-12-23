@@ -145,6 +145,7 @@ export function Rpg({ exit }) {
             <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", save.name || "ハル")}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul>
           </details>
         )}
+        <h2 className="chapter">第1章</h2>
         <ol className="episodes">
           {EPISODES.map(([t, d, who, color], i) => (
             <li key={t} style={{ "--c": color }} className={"e-" + who[0] + (i ? " later" : "")}>
@@ -155,6 +156,7 @@ export function Rpg({ exit }) {
             </li>
           ))}
         </ol>
+        <p className="onward">物語は、第1章のあとも続きます。新しい話を増やしていく予定です。</p>
         <button className="letter" onClick={() => setView("feedback")}><MessageSquare size={18} />ご意見・ご感想を送る</button>
       </div>
     </div>

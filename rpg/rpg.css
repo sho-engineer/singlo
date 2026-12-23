@@ -453,3 +453,5 @@
 .gift { top: auto; bottom: max(118px, calc(env(safe-area-inset-bottom) + 118px)); border: 1px solid var(--line); }
 .battle.won .slip:has(.more[open]) > .acts:last-child { position: static; } .more { min-height: 0; }
 @media (orientation: landscape) { .gift { bottom: 12px; } .town .talkbox { margin-top: 14px; } }
+.chapter { align-self: flex-start; margin: 18px 0 0; font: 800 20px/1.4 var(--serif); }
+.onward { margin: 14px 0 4px; font-size: 14px; line-height: 1.7; text-align: center; word-break: auto-phrase; }

@@ -17,7 +17,7 @@ $("#app").innerHTML = `
   <section id="story" class="reel"><div class="track">${T.story.map(([h, p], i) => `<article>${bg("story" + i)}<div class="copy"><h2>${h}</h2><p>${p}</p></div></article>`).join("")}</div></section>
   <section id="cast">${bg("cast")}<div class="stage"></div><div class="faces">${CAST.map((w, i) => `<button data-c="${i}" aria-label="${T.cast[i][0]}">${art(w.slice(-1))}</button>`).join("")}</div></section>
   <section id="play" class="reel"><div class="track">${T.play.map(([h, p], i) => `<article>${bg("play")}<img class="phone" src="/sabi/how${i}.webp" alt=""><div class="copy"><h2>${h}</h2><p>${p}</p></div></article>`).join("")}</div></section>
-  <section id="episodes">${bg("episodes")}<ol>${EP.map((w, i) => `<li style="--c:${LIGHT[[0, 5, 6, 7, 8, 2][i]]}">${i ? "<div>" : `<a href="/app/#rpg">`}${art(w)}<span><small>${T.epn(i + 1)}</small><b>${T.eps[i]}</b><em>${i ? T.soon : T.now}</em></span>${i ? "</div>" : "</a>"}</li>`).join("")}</ol></section>
+  <section id="episodes">${bg("episodes")}<ol>${EP.map((w, i) => `<li style="--c:${LIGHT[[0, 5, 6, 7, 8, 2][i]]}">${i ? "<div>" : `<a href="/app/#rpg">`}${art(w)}<span><small>${T.epn(i + 1)}</small><b>${T.eps[i]}</b><em>${i ? T.soon : T.now}</em></span>${i ? "</div>" : "</a>"}</li>`).join("")}</ol><p class="onward">${T.onward}</p></section>
   <nav aria-label="${T.menu}">${TABS.map((k) => `<a href="#${k}">${T.nav[k]}</a>`).join("")}</nav>`;
 
 // 予告編: 映像に文字を重ねる（映像に焼きこまないので、言語を変えられる）
