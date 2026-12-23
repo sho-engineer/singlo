@@ -1,7 +1,7 @@
 // 場面を、奥行きのついた絵として WebGL2 で描く。背景・動く物・判定領域は、すべて place() と同じ座標で決まる。
 // 絵の座標は 1536×1024（u = 横、v = 縦）。cam = { x, y: 横と縦の移動, z: 前進, f: 望遠, vx, vy: 視線の向き }
 export const W = 1536, H = 1024;
-const far = { street: 5, room: 3.6, dawn: 9, rain: 9, dojo: 4 }, ROWS = 160, COLS = 240;
+const far = { street: 5, room: 3.6, dawn: 3, rain: 3, dojo: 4 }, ROWS = 160, COLS = 240;
 export const depth = (scene, d) => 1 / (1 / far[scene] + d * (1 - 1 / far[scene]));
 export const still = () => ({ x: 0, y: 0, z: 0, f: 1, vx: 0, vy: 0 });
 export const mixCam = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * t; return o; };

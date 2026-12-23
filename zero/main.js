@@ -32,11 +32,11 @@ const grid = {}; for (const k in DEPTHS) grid[k] = Uint8Array.from(atob(DEPTHS[k
 const Zat = (scene, x, y) => depth(scene, grid[scene][clamp(Math.floor(y / 16), 0, 63) * 96 + clamp(Math.floor(x / 16), 0, 95)] / 255);
 const CK = { x: 795.5, y: 192.5 }, Zc = Zat("room", 795, 192), Ztv = Zat("room", 738, 425), Zd = Zat("room", 760, 712), Zp = Zat("room", 1040, 60), Zs = Zat("room", 1235, 330), Zw = Zat("room", 560, 380);
 // [左, 上, 右, 下, 奥行き]。押せる範囲は、絵と同じ place() で毎フレーム置き直す
-const SPOT = { tag: [0, 0, 0, 0, 1], clock: [672, 48, 918, 316, Zc], window: [536, 185, 636, 490, Zw], tv: [668, 366, 826, 546, Ztv], photo: [972, 186, 1098, 280, Zp], lolo: [868, 296, 1030, 500, 2.3], deck: [555, 648, 1000, 930, Zd], note: [366, 768, 548, 872, Zat("room", 455, 822)], remote: [1040, 716, 1156, 782, Zat("room", 1098, 748)], dojo: [1150, 118, 1322, 530, Zs] };
+const SPOT = { tag: [0, 0, 0, 0, 1], clock: [672, 48, 918, 316, Zc], window: [536, 185, 636, 490, Zw], tv: [668, 366, 826, 546, Ztv], photo: [972, 186, 1098, 280, Zp], lolo: [868, 296, 1030, 500, 2.3], deck: [555, 648, 1000, 930, Zd], note: [366, 768, 548, 872, Zat("room", 455, 822)], remote: [1040, 716, 1156, 782, Zat("room", 1098, 748)], dojo: [1150, 118, 1322, 645, Zs] };
 
 // ---- カメラ
 function route(scene, p) {
-  if (scene === "dawn" || scene === "rain") { if (p > 16) return { ...still(), z: .06 + .05 * smooth(16.9, 18, p) }; return { ...still(), z: smooth(0, 5.2, p) * .56 + p * .012, y: -.02 * p }; }
+  if (scene === "dawn" || scene === "rain") { if (p > 16) return { ...still(), z: .04, f: 1 + .05 * smooth(16.9, 18, p) }; const k = smooth(-.6, 5.6, p); return { ...still(), z: .1 * k, f: 1 + .24 * k }; } // 絵ぜんたいが、そろって近づく（手前の水面だけが迫らないように、前進はわずか）
   if (scene === "street") {
     const [vw] = vis(), sign = world.aim(674, 350, Zat("street", 700, 330), 1.5, 0, .12, .62), door = world.aim(712, 540, Zat("street", 712, 540), Math.max(4, vw * 2.4), 0, 0, .5); let c = { ...still(), z: -.04 };
     c = mixCam(c, sign, smooth(4.9, 6.7, p)); c = mixCam(c, door, smooth(6.5, 8.0, p) ** 1.3); return c;
