@@ -44,15 +44,17 @@ function route(scene, p) {
   const lolo = world.aim(952, 400, 2.3, 1.42, 0, portrait() ? .16 : .1, .5); let c = { ...still(), z: lerp(-.22, portrait() ? .1 : -.06, smooth(7.8, 9.9, p)) + .05 * smooth(9.9, 11.9, p) }; c = mixCam(c, lolo, smooth(11.8, 12.6, p) * (1 - smooth(13.7, 14.6, p))); return c;
 }
 const LOOK = () => { const [vw] = vis(); return clamp(1.34 - vw / 2, .06, .82); };
+// 物に寄るときは、立ち位置を正面にそろえて、望遠だけで寄る。前へ進むと、手前のランプや窓わくの裏（描いていない所）が見えて、絵が裂ける。絵の外も映さない
+const front = (x, y, Z, k, ox = 0, oy = 0) => { const c = world.gaze(still(), x, y, Z, k, ox, oy), [vw, vh] = vis(), mx = Math.max(0, 1.5 * c.f - vw / 2 - .02), my = Math.max(0, c.f - vh / 2 - .02); return { ...c, vx: clamp(c.vx, -mx, mx), vy: clamp(c.vy, -my, my) }; };
 function focus(id, from = still()) {
   const [vw, vh] = vis(), up = portrait(), side = up ? 0 : -vw * .2, m = Math.min(vw, vh);
-  if (id === "clock") { const k = .8 * m / .47 * (1 + smooth(.25, .5, s.f) * 1.5); return world.aim(CK.x, CK.y, Zc, k, 0, Math.max(0, vh / 2 - .35 * k), .45); }
-  if (id === "tv" || id === "remote") return world.aim(738, 428, Ztv, (up ? vw * .94 : Math.min(vw * .5, vh * .95)) / .3, up ? 0 : -vw * .23, up ? vh * .2 : 0, .4);
+  if (id === "clock") { const k = .8 * m / .47 * (1 + smooth(.25, .5, s.f) * 1.5); return front(CK.x, CK.y, Zc, k, 0, Math.max(0, vh / 2 - .35 * k)); }
+  if (id === "tv" || id === "remote") return front(738, 428, Ztv, (up ? vw * .94 : Math.min(vw * .5, vh * .95)) / .3, up ? 0 : -vw * .23, up ? vh * .2 : 0);
   if (id === "deck") return s.tape ? world.gaze(from, 756, 706, Zd, (up ? vw * .96 : vw * .46) / .42, side, up ? vh * .16 : 0) : world.gaze(from, 778, 780, Zd, (up ? vw * .97 : Math.min(vw * .5, vh)) / .88, side, up ? vh * .2 : 0);
   if (id === "note") return world.gaze(from, 455, 818, SPOT.note[4], (up ? vw * .96 : vw * .44) / .52, side, up ? vh * .3 : 0);
-  if (id === "photo") return world.aim(1035, 233, Zp, 2.2, side, up ? .18 : 0, .5);
-  if (id === "window") return world.aim(556, 330, Zw, 2 + s.a * 1.2, 0, 0, .5);
-  if (id === "dojo") return world.aim(1236, 330 + 120 * s.f, Zs, lerp(vh / .92, vh / .2, s.f), 0, 0, .6);
+  if (id === "photo") return front(1035, 233, Zp, 2.2, side, up ? .18 : 0);
+  if (id === "window") return front(556, 330, Zw, 2 + s.a * 1.2);
+  if (id === "dojo") return front(1236, 330 + 120 * s.f, Zs, lerp(vh / .92, vh / .2, s.f));
   return still();
 }
 
@@ -107,7 +109,7 @@ function panel(id) {
     const w = el("div", "shot"), d = el("div"), m = new Image(); m.src = url("photo"); m.alt = T.photo.alt; m.draggable = false; d.append(m); const who = [[13, -60], [28, -35], [43, -12], [57, 12], [72, 34], [86, 58]].map(([x, a], i) => { const z = el("span", "", T.photo.names[i]); z.style.left = x + "%"; z.style.bottom = "8%"; z.a = a; d.append(z); return z; }); w.append(d); w.tabIndex = 0; w.setAttribute("role", "slider"); w.setAttribute("aria-label", T.photo.tilt); w.setAttribute("aria-valuemin", -70); w.setAttribute("aria-valuemax", 70);
     let a = -70; const tilt = (v, y = 0) => { a = clamp(v, -70, 70); d.style.setProperty("--ry", a * .24 + "deg"); d.style.setProperty("--rx", clamp(y, -30, 30) * -.2 + "deg"); d.style.setProperty("--g", -a); w.setAttribute("aria-valuenow", Math.round(a)); who.forEach((z) => z.classList.toggle("on", Math.abs(z.a - a) < 17)); }; tilt(-70); w.onpointerdown = (e) => { w.setPointerCapture(e.pointerId); const x = e.clientX, y = e.clientY, a0 = a; w.onpointermove = (v) => tilt(a0 + (v.clientX - x) * .55, v.clientY - y); }; w.onpointerup = w.onpointercancel = () => (w.onpointermove = null); w.onkeydown = (e) => { const k = { ArrowLeft: -12, ArrowRight: 12 }[e.key]; if (k) { tilt(a + k); e.preventDefault(); } };
     card.append(el("p", "kick", T.items.photo[0]), el("h2", "", T.photo.head), el("p", "", T.photo.help), el("p", "sub", T.photo.text)); box.append(w, card);
-  } else if (id === "window") { card.style.background = "none"; card.style.pointerEvents = "none"; const p = el("p", "seen", "<span></span>"); p.firstChild.textContent = s.lit > .5 ? T.window.lit : T.window.dark; card.append(p); box.append(card); }
+  } else if (id === "window") { card.classList.add("sea"); card.style.background = "none"; card.style.pointerEvents = "none"; const p = el("p", "seen", "<span></span>"); p.firstChild.textContent = s.lit > .5 ? T.window.lit : T.window.dark; card.append(p); box.append(card); }
   else if (id === "note") { notebook(card); box.append(card); }
   else if (id === "dojo") {
     const m = el("div", "who"); const i = new Image(); i.src = url("shihan"); i.alt = T.tapes.shihan[1]; m.append(i); box.append(m); card.append(el("p", "kick", T.dojo.kick), el("h2", "", T.dojo.head), el("p", "line", T.tapes.shihan[4])); const k = el("div", "skills"); for (const [i, f] of SKILLS.entries()) { const [n, d] = T.skills[i]; let q = ""; for (let x = 0; x <= 100; x += 2) q += `${x ? "L" : "M"}${x * 1.3 + 2} ${15 - f(x / 100) * 11}`; k.append(el("div", "", `<b>${n}</b><svg viewBox="0 0 136 30" preserveAspectRatio="none" aria-hidden="true"><path d="${q}"/></svg>${d}`)); } card.append(k); box.append(card);
@@ -117,7 +119,7 @@ function panel(id) {
 
 // ---- 調査中の指・ホイール。1回の動作につき1つだけ戻る。残りの勢いは飲みこむ
 const G = { end: 0, live: false, used: false, up: 0, top: true, hold: false };
-const holds = (e) => { const c = e.target.closest?.(".card,#menu"); return c && c.scrollHeight > c.clientHeight + 2 ? c : null; };
+const holds = (e) => { const c = e.target.closest?.(".sheet,.card,#menu"); return c && c.scrollHeight > c.clientHeight + 2 ? c : null; };
 const progress = () => !!s.item && (s.item === "clock" || s.item === "dojo") && s.stack.at(-1)?.kind === "item";
 function begin(e) { G.live = true; G.used = !locked(); G.up = G.down = 0; const c = holds(e); G.low = (!c || c.scrollTop + c.clientHeight >= c.scrollHeight - 2) && (!progress() || s.f >= 1); G.top = (!c || c.scrollTop <= 0) && (!progress() || s.f <= .001 || s.item === "dojo" && s.f >= .999 && false); }
 function push(d, e) { // d > 0 = 先へ、d < 0 = 戻る
@@ -134,7 +136,7 @@ addEventListener("touchstart", (e) => { if (e.touches.length > 1) return; begin(
 addEventListener("touchmove", (e) => { if (e.touches.length > 1 || e.target.closest?.(".shot")) return; const y = e.touches[0].clientY, d = ty - y; ty = y; if (!G.began && !s.closing) return; if (!locked() || push(d * 1.5, e)) e.cancelable && e.preventDefault(); }, { passive: false });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && locked()) { e.preventDefault(); return back(); } if (e.target.closest?.("textarea")) return; const v = { ArrowDown: 1, ArrowUp: -1, PageDown: 2.4, PageUp: -2.4 }[e.key] ?? (e.key === " " && !e.target.closest?.("button,a,summary,.shot") ? (e.shiftKey ? -2.4 : 2.4) : 0);
-  if (v && locked()) { const c = $("#menu").hidden ? $(".card") : $("#menu"); if (progress()) { s.auto = null; if (v < 0 && s.f <= 0 || v > 0 && s.f >= 1) { if (!e.repeat) back(); } else s.f = clamp(s.f + v * .07); } else if (c && c.scrollHeight > c.clientHeight + 2 && (v > 0 || c.scrollTop > 0)) c.scrollBy(0, v * 60); else if (v < 0 && !e.repeat) back(); return e.preventDefault(); }
+  if (v && locked()) { const c = $("#menu").hidden ? $(".sheet") || $(".card") : $("#menu"); if (progress()) { s.auto = null; if (v < 0 && s.f <= 0 || v > 0 && s.f >= 1) { if (!e.repeat) back(); } else s.f = clamp(s.f + v * .07); } else if (c && c.scrollHeight > c.clientHeight + 2 && (v > 0 || c.scrollTop > 0)) c.scrollBy(0, v * 60); else if (v < 0 && !e.repeat) back(); return e.preventDefault(); }
   if (v) { e.preventDefault(); return scrollBy({ top: v * U * .22, behavior: calm ? "auto" : "smooth" }); }
   const x = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (x && !e.target.closest?.(".shot")) { if (locked()) { if (s.item === "window") s.pan = clamp(s.pan + x * .16, -.8, .8); } else if (inRoom()) s.look = clamp(s.look + x * .2, -LOOK(), LOOK()); s.idle = 0; }
 });
@@ -286,7 +288,7 @@ function draw(now) {
   if (s.item && A === "room") {
     const f = focus(s.item, camA); camA = mixCam(camA, f, a); camA.vx += s.look2 * (1 - a);
     if (s.item === "clock" && s.f > .05) { const c = world.place(camA, CK.x, CK.y, Zc), grow = 1 + smooth(.34, .52, s.f) * 3.4; hole = { x: c.x, y: c.y, r: 104 * c.k * grow, a: smooth(.1, .32, s.f) }; world.scene(2, "dawn", { ...still(), z: .5 - .56 * smooth(.2, 1, s.f), y: -.05 }, pair(1), { warm: 1 }); vig = .6; sat = lerp(1, .84, smooth(.5, .9, s.f)); flash += smooth(.88, 1, s.f) * .34; }
-    if (s.item === "window") { B = "rain"; mix = smooth(.55, 1, s.a); camB = { ...still(), z: .1, vx: s.pan, f: 1.12 }; sb = []; }
+    if (s.item === "window") { B = "rain"; mix = smooth(.55, 1, s.a); const m = Math.max(0, 1.12 * 1.5 - vis()[0] / 2 - .04); camB = { ...still(), z: .1, vx: clamp(s.pan, -m, m), f: 1.12 }; sb = []; }
     if (s.item === "dojo") { B = "dojo"; mix = smooth(.42, .72, s.f); const st = calm ? 0 : Math.abs(Math.sin(s.f * 21)) * .03 * (1 - s.f); camA.y += st; camB = { ...still(), z: -.1 + .26 * s.f, y: st }; sb = []; }
   } else if (A === "room") camA.vx = s.look2;
   if (!world.has(A) || (B && !world.has(B))) $("#load").classList.remove("off"); else if (wait && !$("#load").classList.contains("cut")) { $("#load").classList.add("off"); wait = false; }

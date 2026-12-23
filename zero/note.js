@@ -13,7 +13,7 @@ export function lines(t) { const out = {}; const walk = (o, k) => { if (typeof o
 export function setTab(i) { draft.tab = i; }
 export function notebook(card) {
   const N = T.note; card.classList.add("paper"); card.replaceChildren(); const tabs = el("div", "tabs"), body = el("div", "sheet"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", N.head);
-  N.tabs.forEach((n, i) => { const b = el("button", "", n); b.setAttribute("aria-pressed", draft.tab === i); b.onclick = () => { draft.tab = i; notebook(card); card.scrollTop = 0; card.querySelectorAll(".tabs button")[i].focus({ preventScroll: true }); }; tabs.append(b); });
+  N.tabs.forEach((n, i) => { const b = el("button", "", n); b.setAttribute("aria-pressed", draft.tab === i); b.onclick = () => { draft.tab = i; notebook(card); card.querySelectorAll(".tabs button")[i].focus({ preventScroll: true }); }; tabs.append(b); });
   card.append(tabs, body); body.append(el("h2", "", N.head)); [say, ask, pen][draft.tab](body, () => notebook(card));
 }
 function writing(key, label, rows) { const l = el("label", "ink"), a = el("textarea"); l.append(el("span", "", label), a); a.rows = rows; a.maxLength = 1000; a.value = draft[key]; a.oninput = () => (draft[key] = a.value); return [l, a]; }
