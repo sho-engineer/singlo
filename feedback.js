@@ -4,17 +4,19 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 export const KINDS = ["good", "bug", "wish", "ask"], KEEP = 1000, WORDS = 3000;
 const ID = /^[0-9a-f]{24}$/, KEY = /^[a-zA-Z0-9.]{1,60}$/;
 const hash = (x) => createHash("sha256").update(x).digest(), clean = (x, n) => (typeof x === "string" ? [...x.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").trim()].slice(0, n).join("") : "");
+// 運営の鍵を確かめる。0 = 合っている、ほかは返す状態番号
+export async function isOwner(headers, who, count, env) {
+  const key = env.FEEDBACK_KEY?.trim();
+  if (!key || key.length < 16) return 503;
+  if ((await count("fbread:" + who, 900)) > 20) return 429;
+  return timingSafeEqual(hash(headers.authorization), hash("Bearer " + key)) ? 0 : 401;
+}
 // store: { add(JSON文字列), list() → JSON文字列[], addWords, words（同じ形）, reply(番号, 文), replies(番号[]) → (文|null)[] }、count(tag, 秒) → 回数（listen.js と同じ仕組み）
 export function feedbackHandler(store, count, env = process.env) {
   return async ({ method, headers, ip, body, query }) => {
     if (!store || !count) return { status: method === "GET" && !headers.authorization ? 200 : 503, json: { enabled: false } };
     const who = hash("fb:" + new Date().toISOString().slice(0, 10) + ":" + ip).toString("hex");
-    const owner = async () => {
-      const key = env.FEEDBACK_KEY?.trim();
-      if (!key || key.length < 16) return 503;
-      if ((await count("fbread:" + who, 900)) > 20) return 429;
-      return timingSafeEqual(hash(headers.authorization), hash("Bearer " + key)) ? 0 : 401;
-    };
+    const owner = () => isOwner(headers, who, count, env);
     if (method === "GET") {
       if (!headers.authorization) {
         if (!query?.q) return { status: 200, json: { enabled: true } };

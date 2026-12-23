@@ -29,27 +29,16 @@ export function Feedback({ step, onBack }) {
     </Room>
   );
 }
-// 鍵はこの画面を閉じると消える（どこにも保存しない）
-export function FeedbackBox({ onBack }) {
-  const [key, setKey] = useState(""), [list, setList] = useState(null), [msg, setMsg] = useState(""), [words, setWords] = useState([]);
+const WHERE = { zero: "第0話サイト" };
+// 届いた声（運営の部屋の中。rpg/Office.jsx）
+export function Inbox({ box, auth }) {
+  const [list, setList] = useState(box.items), [msg, setMsg] = useState(""), words = box.words;
+  useEffect(() => setList(box.items), [box]);
   async function reply(e, x) {
     e.preventDefault(); const text = e.target.elements.text.value.trim(); if (!text) return;
-    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify({ reply: x.id, text }) }).catch(() => null);
+    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + auth }, body: JSON.stringify({ reply: x.id, text }) }).catch(() => null);
     if (r?.ok) setList((l) => l.map((y) => (y.id === x.id ? { ...y, reply: text } : y))); setMsg(r?.ok ? "返事を届けました。" : "返事を送れませんでした。");
   }
-  async function open(e) {
-    e.preventDefault();
-    setMsg("");
-    try {
-      const r = await fetch("/api/feedback", { headers: { Authorization: "Bearer " + key } });
-      if (!r.ok) return setMsg({ 401: "鍵がちがいます。", 429: "しばらくしてから試してください。" }[r.status] || "FEEDBACK_KEY（16文字以上）か保存先が設定されていません。");
-      const d = await r.json(); setList(d.items); setWords(d.words || []);
-    } catch { setMsg("つながりませんでした。"); }
-  }
-  return (
-    <Room bg="room" title="届いた意見" onBack={onBack} backLabel="もどる">
-      {!list ? <form className="opinion" onSubmit={open}><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label>{msg && <p className="error" role="alert">{msg}</p>}<div className="acts"><button className="go" disabled={!key}>ひらく</button></div></form> :
-        <>{msg && <p role="status">{msg}</p>}{list.length ? <ul className="mails">{list.map((x, i) => <li key={i}><small>{KIND_ALL[x.kind]}　{new Date(x.at).toLocaleString("ja-JP")}　{x.step} {x.lang}</small><p>{x.text}</p>{x.id && <form className="opinion" onSubmit={(e) => reply(e, x)}><label>返事<textarea name="text" rows={2} maxLength={1000} defaultValue={x.reply} /></label><div className="acts"><button className="go">返事を届ける</button></div></form>}</li>)}</ul> : <p>まだ届いていません。</p>}{words.length > 0 && <><h2>ことばの赤ペン（第0話）</h2><ul className="mails">{words.map((x, i) => <li key={i}><small>{x.lang}　{new Date(x.at).toLocaleString("ja-JP")}　自然 {x.ok.length}件</small>{x.fix.map((f, k) => <p key={k}><small>{f.key}</small><br /><del>{f.was}</del><br />{f.text}</p>)}</li>)}</ul></>}</>}
-    </Room>
-  );
+  return <>{msg && <p role="status">{msg}</p>}{list.length ? <ul className="mails">{list.map((x, i) => <li key={x.id || x.at + "-" + i}><small>{KIND_ALL[x.kind]}　{new Date(x.at).toLocaleString("ja-JP")}　{WHERE[x.step] || "ゲーム " + x.step}　{x.lang}</small><p>{x.text}</p>{x.id && <form onSubmit={(e) => reply(e, x)}><label>返事<textarea name="text" rows={2} maxLength={1000} defaultValue={x.reply} /></label><button>返事を届ける</button></form>}</li>)}</ul> : <p>まだ届いていません。</p>}
+    {words.length > 0 && <><h2>ことばの赤ペン（第0話）</h2><ul className="mails">{words.map((x, i) => <li key={i}><small>{x.lang}　{new Date(x.at).toLocaleString("ja-JP")}　自然 {x.ok.length}件</small>{x.fix.map((f, k) => <p key={k}><small>{f.key}</small><br /><del>{f.was}</del><br />{f.text}</p>)}</li>)}</ul></>}</>;
 }

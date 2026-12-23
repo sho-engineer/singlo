@@ -1,10 +1,10 @@
 // 5番ルームの「ひとことノート」: 感想・質問・ことばの赤ペン。書きかけは消えない。送れない環境では、写して渡せる
-import { T, LANG, TEXT, fill } from "./content.js";
+import { T, LANG, TEXT, fill } from "./content.js"; import { hit } from "./count.js";
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 残せない端末でも書ける */ } };
 const draft = { say: "", ask: "", kind: 0, tab: 0, open: "story" }, KINDS = ["good", "bug", "wish"], API = "/api/feedback"; let up = null;
 const ready = async () => { if (up !== null) return up; if (!/^http/.test(location.protocol)) return (up = false); try { up = (await (await fetch(API)).json()).enabled === true; } catch { return false; } return up; };
-const post = async (body) => { try { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang: LANG, step: "zero" }) }); return r.ok ? await r.json() : { bad: r.status === 429 ? T.note.many : r.status === 503 ? T.note.off : T.note.fail }; } catch { return { bad: T.note.fail }; } };
+const post = async (body) => { try { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, lang: LANG, step: "zero" }) }); if (r.ok) { hit("note"); hit("note:" + (body.kind === "ask" || body.kind === "words" ? body.kind : "say")); } return r.ok ? await r.json() : { bad: r.status === 429 ? T.note.many : r.status === 503 ? T.note.off : T.note.fail }; } catch { return { bad: T.note.fail }; } };
 async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch { const a = el("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand("copy"); } catch { /* 下で伝える */ } a.remove(); return ok; } }
 // どの文を、どの見出しに入れるか
 const GROUP = { story: ["meta", "name", "tagline", "ep0", "caps", "clock", "window", "lolo", "loloAgain", "loloLit", "call"], people: ["tapes"], game: ["ch", "eps", "skills"], screen: ["items", "dial", "cue", "ui", "deck", "tv", "remote", "photo", "dojo", "lend", "end", "menu"], note: ["note"] };

@@ -43,6 +43,9 @@ try {
     await p2.getByLabel("運営の鍵").fill(process.env.FEEDBACK_KEY);
     await p2.getByRole("button", { name: "ひらく" }).click();
     await p2.getByText("第2話が待ち遠しい").first().waitFor();
+    await p2.getByRole("button", { name: "集計" }).click(); await p2.getByText("どこまで進んだか").waitFor();
+    for (const n of ["今日", "90日", "7日"]) await p2.getByRole("button", { name: n, exact: true }).click();
+    assert(await p2.evaluate(() => { const o = document.querySelector(".office"); return o.scrollWidth <= o.clientWidth; }), "横にはみ出さない");
   }
   assert.deepEqual(errors, []);
   console.log("page ui: ok", W + "x" + H);

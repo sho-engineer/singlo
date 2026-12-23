@@ -3,7 +3,7 @@ import { World, depth, still, mixCam } from "./world.js";
 import DEPTHS from "./depths.js";
 import * as P from "./paint.js";
 import { T, LANG, TEXT, STATIONS, setLang, fit, fill, CAPTIONS, ITEMS, CLOCK, TAPES, SKILLS } from "./content.js";
-import { dial } from "./dial.js"; import { notebook, setTab } from "./note.js";
+import * as C from "./count.js"; import { dial } from "./dial.js"; import { notebook, setTab } from "./note.js";
 import { Voice } from "./voice.js";
 import { Sound } from "./sound.js";
 
@@ -18,7 +18,7 @@ const ask = new URLSearchParams(location.search), LK = "sabi-zero-lang"; let kep
 let mem = blank(); try { mem = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { /* 保存できない端末でも遊べる */ }
 if (mem.lit || mem.met) mem.again = true;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* 同上 */ } };
-const find = (id) => { if (!mem.found.includes(id)) { mem.found.push(id); save(); } };
+const find = (id) => { C.hit("item"); C.hit("item:" + id); if (!mem.found.includes(id)) { mem.found.push(id); save(); } };
 
 const gl = $("#gl"), ink = $("#ink"), g = ink.getContext("2d"), world = new World(gl), sound = new Sound(), still0 = matchMedia("(prefers-reduced-motion: reduce)");
 const s = { p: 0, q: 0, look: 0, look2: 0, a: 0, item: null, f: 0, auto: null, stack: [], ch: -1, tv: { on: false, ch: -1, ep: 0, at: 0 }, tape: null, slot: 0, flip: 0, flipTo: 0, lit: mem.lit ? 1 : 0, g: 0, level: 0, awake: mem.met ? 1 : 0, idle: 0, call: null, pan: 0 };
@@ -68,7 +68,7 @@ const locked = () => s.stack.length > 0;
 addEventListener("resize", () => size()); addEventListener("scroll", () => { if (locked() || s.closing) { if (Math.abs(scrollY - saved) > 1) scrollTo(0, saved); return; } s.p = clamp(scrollY / U, 0, END); s.idle = 0; if (s.p > .25 && !mem.guided) { mem.guided = true; save(); } }, { passive: true });
 if ("scrollRestoration" in history) history.scrollRestoration = "manual"; history.replaceState({ z: 0 }, "");
 let veiling = 0;
-function goTo(p, then) { const v = $("#load"), id = ++veiling; v.classList.add("cut"); v.classList.remove("off"); setTimeout(() => { if (id !== veiling) return; s.item = null; s.a = s.f = 0; s.closing = false; s.look = s.look2 = 0; scrollTo(0, p * U); s.p = s.q = p; setTimeout(() => { v.classList.add("off"); then?.(); }, 80); }, calm ? 30 : 420); }
+function goTo(p, then) { const v = $("#load"), id = ++veiling; v.classList.add("cut"); v.classList.remove("off"); setTimeout(() => { if (id !== veiling) return; s.item = null; s.a = s.f = 0; s.closing = false; s.look = s.look2 = 0; scrollTo(0, p * U); s.p = s.q = p; C.hop(); setTimeout(() => { v.classList.add("off"); then?.(); }, 80); }, calm ? 30 : 420); }
 
 // ---- 調べる / 一つ前へ戻る。深さは stack だけが持ち、ブラウザの履歴と1対1にする
 function open(kind, id, from) { if (s.closing) return; if (!locked()) { saved = scrollY; s.keep = { look: s.look, el: from }; } else s.stack.at(-1).el = from; s.stack.push({ kind, id }); history.pushState({ z: s.stack.length }, ""); document.documentElement.classList.add("locked"); $("#spots").inert = true; enter(kind, id); }
@@ -105,7 +105,7 @@ function panel(id) {
     const w = el("div", "shot"), d = el("div"), m = new Image(); m.src = url("photo"); m.alt = T.photo.alt; m.draggable = false; d.append(m); const who = [[13, -60], [28, -35], [43, -12], [57, 12], [72, 34], [86, 58]].map(([x, a], i) => { const z = el("span", "", T.photo.names[i]); z.style.left = x + "%"; z.style.bottom = "8%"; z.a = a; d.append(z); return z; }); w.append(d); w.tabIndex = 0; w.setAttribute("role", "slider"); w.setAttribute("aria-label", T.photo.tilt); w.setAttribute("aria-valuemin", -70); w.setAttribute("aria-valuemax", 70);
     let a = -70; const tilt = (v, y = 0) => { a = clamp(v, -70, 70); d.style.setProperty("--ry", a * .24 + "deg"); d.style.setProperty("--rx", clamp(y, -30, 30) * -.2 + "deg"); d.style.setProperty("--g", -a); w.setAttribute("aria-valuenow", Math.round(a)); who.forEach((z) => z.classList.toggle("on", Math.abs(z.a - a) < 17)); }; tilt(-70); w.onpointerdown = (e) => { w.setPointerCapture(e.pointerId); const x = e.clientX, y = e.clientY, a0 = a; w.onpointermove = (v) => tilt(a0 + (v.clientX - x) * .55, v.clientY - y); }; w.onpointerup = w.onpointercancel = () => (w.onpointermove = null); w.onkeydown = (e) => { const k = { ArrowLeft: -12, ArrowRight: 12 }[e.key]; if (k) { tilt(a + k); e.preventDefault(); } };
     card.append(el("p", "kick", T.items.photo[0]), el("h2", "", T.photo.head), el("p", "", T.photo.help), el("p", "sub", T.photo.text)); box.append(w, card);
-  } else if (id === "window") { card.style.background = "none"; card.style.pointerEvents = "none"; const p = el("p", "", s.lit > .5 ? T.window.lit : T.window.dark); p.style.cssText = "white-space:pre-line;text-align:center;font-size:19px;text-shadow:0 0 14px #000,0 0 4px #000;margin-top:auto"; card.append(p); box.append(card); }
+  } else if (id === "window") { card.style.background = "none"; card.style.pointerEvents = "none"; const p = el("p", "seen", "<span></span>"); p.firstChild.textContent = s.lit > .5 ? T.window.lit : T.window.dark; card.append(p); box.append(card); }
   else if (id === "note") { notebook(card); box.append(card); }
   else if (id === "dojo") {
     const m = el("div", "who"); const i = new Image(); i.src = url("shihan"); i.alt = T.tapes.shihan[1]; m.append(i); box.append(m); card.append(el("p", "kick", T.dojo.kick), el("h2", "", T.dojo.head), el("p", "line", T.tapes.shihan[4])); const k = el("div", "skills"); for (const [i, f] of SKILLS.entries()) { const [n, d] = T.skills[i]; let q = ""; for (let x = 0; x <= 100; x += 2) q += `${x ? "L" : "M"}${x * 1.3 + 2} ${15 - f(x / 100) * 11}`; k.append(el("div", "", `<b>${n}</b><svg viewBox="0 0 136 30" preserveAspectRatio="none" aria-hidden="true"><path d="${q}"/></svg>${d}`)); } card.append(k); box.append(card);
@@ -147,7 +147,7 @@ stage.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.pre
 const spots = {}; let lines = 0;
 for (const id of ["tag", "clock", "window", "tv", "photo", "lolo", "deck", "note", "remote", "dojo"]) {
   const b = el("button", id === "tag" ? "under" : ["remote", "deck", "note"].includes(id) ? "over" : "", "<i></i>"); b.dataset.id = id; b.style.visibility = "hidden"; $("#spots").append(b); spots[id] = b;
-  b.onclick = () => { s.idle = 0; if (id === "tag") { s.flipTo = s.flipTo ? 0 : 1; b.setAttribute("aria-label", `${T.items.tag[0]}: ${s.flipTo ? T.ui.shut : T.ui.open}`); sound.hit("click"); if (LANG !== "ja") say(s.flipTo ? T.ui.shut : T.ui.open, 2.4); return find("tag"); } if (id === "lolo") { s.awake = 1; mem.met = true; save(); s.poke = t; return say(mem.lit && !lines ? T.loloLit : mem.again && !lines ? T.loloAgain : T.lolo[(lines - (mem.again || mem.lit ? 1 : 0) + T.lolo.length) % T.lolo.length], 3.6, lines++); } open("item", id, b); };
+  b.onclick = () => { s.idle = 0; if (id === "tag") { s.flipTo = s.flipTo ? 0 : 1; b.setAttribute("aria-label", `${T.items.tag[0]}: ${s.flipTo ? T.ui.shut : T.ui.open}`); sound.hit("click"); if (LANG !== "ja") say(s.flipTo ? T.ui.shut : T.ui.open, 2.4); return find("tag"); } if (id === "lolo") { s.awake = 1; C.hit("item"); C.hit("item:lolo"); mem.met = true; save(); s.poke = t; return talk(mem.lit && !lines ? T.loloLit : mem.again && !lines ? T.loloAgain : T.lolo[(lines - (mem.again || mem.lit ? 1 : 0) + T.lolo.length) % T.lolo.length], lines++); } open("item", id, b); };
   b.onfocus = () => { if (id !== "tag" && !locked() && b.matches(":focus-visible")) s.look = clamp(((SPOT[id][0] + SPOT[id][2]) / 2 / 512 - 1.5) * .8, -LOOK(), LOOK()); };
 }
 // 画面の外にも物があるときだけ、左右に矢印を出す
@@ -160,10 +160,32 @@ function guide(q, on, room) {
   else if (s.item || hintT > 0) x = "";
   else if (q < .3) { x = T.cue.start; c = "big"; }
   else if (room) { if (mem.found.some((i) => i !== "tag")) x = s.idle > 1.5 ? T.cue.next : ""; else { x = T.cue.tap; c = "tap"; } }
-  else if (q < 15.6 && s.idle > 2) x = T.cue.walk;
-  cue.classList.toggle("on", !!x); if (x) { if (cueText.textContent !== x) cueText.textContent = x; cue.classList.toggle("big", c === "big"); cue.classList.toggle("tap", c === "tap"); }
+  else if (q < 2.4 || (q < 15.6 && s.idle > 2)) { x = T.cue.walk; c = "both"; }
+  cue.classList.toggle("on", !!x); if (x) { if (cueText.textContent !== x) cueText.textContent = x; cue.classList.toggle("big", c === "big"); cue.classList.toggle("tap", c === "tap"); cue.classList.toggle("both", c === "both"); }
 }
 let hintT = 0; const hint = $("#hint"); function say(text, sec = 3.4) { if (hint.textContent !== text) hint.textContent = text; hint.classList.add("on"); hintT = sec; }
+
+// 名札の置き場所: 台詞・案内・矢印・ほかの名札と重なるときは上下にずらし、空きが無ければしまう
+const ORDER = ["tag", "lolo", "clock", "deck", "note", "tv", "window", "photo", "remote", "dojo"];
+function tidy() {
+  const vis = ORDER.map((id) => spots[id]).filter((b) => b.style.visibility === "visible"); if (!vis.length) return; const used = [[W - (tools.offsetWidth + 16), 0, W, 50]], put = (e, c) => { const r = e.getBoundingClientRect(); if (r.width) used.push([r.left - c, r.top - c, r.right + c, r.bottom + c]); };
+  for (const t of turn) if (!t.hidden) put(t, 3); if (box.on) used.push([box.x - 4, box.y - 16, box.x + box.w + 4, box.y + box.h + 12]); for (const c of caps) if (c.p.o > .05) put(c.p.firstChild, 0); if (cue.classList.contains("on")) put(cueText, 3); if (hintT > 0) put(hint, 3); if (spots.lolo.body && vis.includes(spots.lolo)) used.push(spots.lolo.body);
+  for (const b of vis) { if (b.classList.contains("cut")) continue; const half = b.half || 60, [cx, y] = b.at, free = (dx, dy) => { const l = cx + dx - half, r = cx + dx + half, t = y + dy, d = t + 34; return l > 2 && r < W - 2 && t > 2 && d < H - 2 && !used.some((u) => l < u[2] && r > u[0] && t < u[3] && d > u[1]); }; let go = null;
+    for (const dy of [0, b.dy || 0, -22, 22, -40, 40, -58, 58]) { for (const dx of [0, b.ddx || 0, 24, -24, 52, -52]) if (free(dx, dy)) { go = [dx, dy]; break; } if (go) break; }
+    b.classList.toggle("hush", !go); if (!go) continue; [b.ddx, b.dy] = go; used.push([cx + go[0] - half - 3, y + go[1] - 3, cx + go[0] + half + 3, y + go[1] + 37]); b.style.setProperty("--dx", (cx - b.mid).toFixed(1) + "px"); b.firstChild.style.translate = `${go[0]}px ${go[1]}px`; }
+}
+// ロロの吹き出し。しっぽはいつもロロを指し、視線を動かすとついてくる
+const bub = $("#bubble"), box = { on: false }; let talkT = 0, talkS = "";
+function talk(text) { talkS = text; talkT = Math.max(4.2, text.length * (/ja|zh/.test(LANG) ? .16 : .075)); hintT = 0; hint.classList.remove("on"); }
+function speech(cam, q, room, dt) {
+  if (!cam) return;
+  if (talkT > 0) talkT -= dt; if (s.item || !room || s.stack.length) talkT = 0;
+  const c = s.item ? null : caps.find((c) => c.talk && q > c.a && q < c.b), text = talkT > 0 ? talkS : c ? c.text : "", r = SPOT.lolo, a = world.place(cam, r[0], r[1], r[4], W, H), b = world.place(cam, r[2], r[3], r[4], W, H), x = (a.x + b.x) / 2; box.on = !!text && x > 8 && x < W - 8;
+  bub.classList.toggle("on", box.on); if (!box.on) return; const words = text.replace(/^[「“"]|[」”"]$/g, ""), key = words + LANG + W;
+  if (box.key !== key) { box.key = key; bub.firstChild.textContent = T.tapes.lolo[2]; bub.lastChild.textContent = words; bub.classList.remove("pop"); box.w = bub.offsetWidth; box.h = bub.offsetHeight; bub.classList.add("pop"); }
+  const top = a.y - box.h - 12, up = top > 54, left = !up && x > W * .62; box.x = up ? clamp(x - box.w * .5, 10, W - box.w - 10) : left ? Math.max(10, a.x - box.w - 16) : Math.min(W - box.w - 10, b.x + 16); box.y = up ? top : clamp(a.y + (b.y - a.y) * .35 - box.h / 2, 54, H - box.h - 60);
+  bub.dataset.tail = up ? "down" : left ? "right" : "left"; bub.style.setProperty("--tail", (up ? clamp(x - box.x, 26, box.w - 26) : clamp(a.y + (b.y - a.y) * .35 - box.y, 24, box.h - 20)).toFixed(1) + "px"); bub.style.translate = `${box.x.toFixed(1)}px ${box.y.toFixed(1)}px`;
+}
 
 // ---- 声を貸す
 const lend = $("#lend"); let mode = "idle", heard = 0, spent = 0, holding = 0;
@@ -173,7 +195,7 @@ function lendView(msg = "") { lend.innerHTML = ""; const ready = mode === "idle"
 async function mic() { if (mode !== "idle") return; mode = "mic"; heard = spent = 0; lendView(T.lend.wait); try { if ((await voice.start()) && mode === "mic") lend.querySelector(".msg").textContent = T.lend.hear; } catch (e) { if (mode === "mic") stopVoice(e.name === "NotAllowedError" ? T.lend.denied : T.lend.none); } }
 function stopVoice(msg = "") { voice.stop(); if (mode === "done") return; mode = "idle"; heard = 0; lendView(msg); }
 function hold(b) { const on = (e) => { if (e.type === "keydown" && (e.repeat || !/^( |Enter)$/.test(e.key))) return; e.preventDefault(); if (e.pointerId) b.setPointerCapture?.(e.pointerId); mode = "hold"; heard = 0; holding = 1; }, off = () => { if (mode !== "hold") return; holding = 0; mode = "idle"; heard = 0; lend.querySelector(".msg").textContent = T.lend.moreHold; }; b.addEventListener("pointerdown", on); b.addEventListener("keydown", on); for (const k of ["pointerup", "pointercancel", "keyup", "blur"]) b.addEventListener(k, off); b.oncontextmenu = (e) => e.preventDefault(); }
-function done() { voice.stop(); mode = "done"; heard = 2; holding = 0; s.level = 0; s.flash = 1; mem.lit = true; save(); sound.hit("tape"); lendView(); titleView(); }
+function done() { C.hit("lit"); C.hit("lit:" + (mode === "mic" ? "mic" : mode === "auto" ? "tap" : "hold"), "how"); voice.stop(); mode = "done"; heard = 2; holding = 0; s.level = 0; s.flash = 1; mem.lit = true; save(); sound.hit("tape"); lendView(); titleView(); }
 function resetLend() { if (mode === "mic") stopVoice(); if (mode !== "idle" || heard) { voice.stop(); mode = "idle"; heard = 0; holding = 0; lendView(); } }
 
 // ---- 題名
@@ -186,24 +208,24 @@ const CH = [.6, 3.0, 4.3, 6.8, 8.25, 10.4, 12.6, 15.2, 16.2, 18];
 function menu() {
   const m = $("#menu"); m.hidden = false; m.innerHTML = ""; const b = el("button", "back", ICON.back + "<span>" + T.ui.close + "</span>"); b.style.position = "fixed"; b.onclick = back; m.append(b); const go = (p, f) => { back(); setTimeout(() => goTo(p, f), 60); }; const list = (h, rows) => { const u = el("ul"); for (const [n, note, f] of rows) { const l = el("li"), k = el("button", "", `<span>${n}</span><small>${note}</small>`); k.onclick = f; l.append(k); u.append(l); } m.append(el("h2", "", h), u); };
   const D = dial(tune); m.append(D); const M = T.menu; list(T.note.head, T.note.tabs.map((n, i) => [n, "", () => { back(); setTimeout(() => write(i), 60); }])); list(M.found, [...ITEMS.filter((id) => id !== "note").map((id) => [T.items[id][0], mem.found.includes(id) ? M.got : T.items[id][2], () => go(id === "tag" ? 8.25 : 10.4, () => { if (id !== "tag") open("item", id, spots[id]); })]), [M.tapes, fill(M.count, { n: mem.tapes.length, m: TAPES.length }), () => go(10.4, () => open("item", "deck", spots.deck))], [M.light, mem.lit ? M.lit : M.not, () => go(16.2)]]); list(M.scenes, CH.map((p, i) => [M.ch[i], "", () => go(p)]));
-  const o = [[calm ? M.calmOff : M.calm, calm ? M.calmOn : "", () => { calm = !calm; menu(); }], [M.wipe, "", () => { if (confirm(M.wipeAsk)) { mem = { ...blank(), quiet: mem.quiet }; save(); s.lit = 0; s.awake = 0; lines = 0; resetLend(); titleView(); menu(); } }]]; list(M.set, o); m.scrollTop = 0; b.focus({ preventScroll: true });
+  const o = [[calm ? M.calmOff : M.calm, calm ? M.calmOn : "", () => { calm = !calm; menu(); }], [M.wipe, "", () => { if (confirm(M.wipeAsk)) { mem = { ...blank(), quiet: mem.quiet }; save(); s.lit = 0; s.awake = 0; lines = 0; resetLend(); titleView(); menu(); } }]]; list(M.set, o); m.append(el("p", "fine", M.privacy)); m.scrollTop = 0; b.focus({ preventScroll: true });
 }
-const tools = $("#tools"), bs = el("button"), bm = el("button", "", ICON.list), bk = el("button"); const setS = () => { bs.innerHTML = sound.on ? ICON.on : ICON.off; bs.setAttribute("aria-label", sound.on ? T.ui.soundOff : T.ui.soundOn); bs.setAttribute("aria-pressed", sound.on); }; sound.on = !mem.quiet; bs.onclick = () => { sound.toggle(); mem.quiet = !sound.on; save(); setS(); }; bm.onclick = () => { if (!locked()) open("menu", "menu", bm); }; bk.onclick = () => { if (locked()) { history.go(-s.stack.length); setTimeout(() => goTo(END), 120); } else goTo(END); }; tools.append(bk, bs, bm);
+const tools = $("#tools"), bs = el("button"), bm = el("button", "", ICON.list), bk = el("button"); const setS = () => { bs.innerHTML = sound.on ? ICON.on : ICON.off; bs.setAttribute("aria-label", sound.on ? T.ui.soundOff : T.ui.soundOn); bs.setAttribute("aria-pressed", sound.on); }; sound.on = !mem.quiet; bs.onclick = () => { sound.toggle(); mem.quiet = !sound.on; if (mem.quiet) C.hit("mute"); save(); setS(); }; bm.onclick = () => { if (!locked()) open("menu", "menu", bm); }; bk.onclick = () => { C.hit("skip"); if (locked()) { history.go(-s.stack.length); setTimeout(() => goTo(END), 120); } else goTo(END); }; tools.append(bk, bs, bm);
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (mode !== "done") stopVoice(); sound.hide(); } else { sound.show(); last = performance.now(); } }); addEventListener("pagehide", () => voice.stop());
 
 // ---- 字幕
-const caps = CAPTIONS.map(([a, b, c]) => { const p = el("p", c); $("#caps").append(p); return { a, b, p }; }), memo = CLOCK.map((a, i) => { const p = el("p", "clock"); $("#caps").append(p); return { a, b: CLOCK[i + 1] ?? 1.2, p }; });
+const caps = CAPTIONS.map(([a, b, c]) => { const p = el("p", c, "<span></span>"); $("#caps").append(p); return { a, b, p, talk: c === "talk" }; }), memo = CLOCK.map((a, i) => { const p = el("p", "clock", "<span></span>"); $("#caps").append(p); return { a, b: CLOCK[i + 1] ?? 1.2, p }; });
 const fade = (p, o) => { const v = o < .01 ? 0 : o; if (p.o !== v) { p.style.opacity = v; p.style.visibility = v ? "visible" : "hidden"; p.o = v; } };
 
 // ---- 言葉。ラジオの針を動かすと、画面の言葉がその場で入れかわる
 const radio = $("#radio"), first = dial(tune); radio.append(first);
 const measure = () => { for (const id in spots) spots[id].half = spots[id].firstChild.offsetWidth / 2; };
 function speak() {
-  document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((c, i) => (c.p.textContent = T.caps[i])); memo.forEach((c, i) => (c.p.textContent = T.clock[i]));
+  document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((c, i) => (c.p.firstChild.textContent = c.talk ? "" : T.caps[i], c.text = T.caps[i])); memo.forEach((c, i) => (c.p.firstChild.textContent = T.clock[i]));
   for (const id in spots) { const [n, tag] = T.items[id]; spots[id].firstChild.textContent = tag; spots[id].setAttribute("aria-label", id === "lolo" ? tag : fill(T.ui.look, { x: n, y: tag })); } turn[0].setAttribute("aria-label", T.ui.left); turn[1].setAttribute("aria-label", T.ui.right); stage.setAttribute("aria-label", T.meta.title); tools.setAttribute("aria-label", T.ui.index); radio.setAttribute("aria-label", T.dial.label);
-  bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); measure(); document.fonts?.ready.then(measure);
+  bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = talkT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); measure(); document.fonts?.ready.then(measure);
 }
-let tuning = 0; function tune(l) { setLang(l); try { localStorage.setItem(LK, LANG); } catch { /* 同上 */ } sound.hit("tune"); speak(); document.documentElement.classList.add("tuning"); clearTimeout(tuning); tuning = setTimeout(() => document.documentElement.classList.remove("tuning"), 420); if (!$("#menu").hidden) { menu(); $("#menu .dial [aria-pressed=true]").focus({ preventScroll: true }); } }
+let tuning = 0; function tune(l) { setLang(l); C.hit("tune"); try { localStorage.setItem(LK, LANG); } catch { /* 同上 */ } sound.hit("tune"); speak(); document.documentElement.classList.add("tuning"); clearTimeout(tuning); tuning = setTimeout(() => document.documentElement.classList.remove("tuning"), 420); if (!$("#menu").hidden) { menu(); $("#menu .dial [aria-pressed=true]").focus({ preventScroll: true }); } }
 // 音は、はじめから鳴らす。ブラウザの決まりで、最初に触れるまでは鳴らせない
 const wake = () => sound.wake(); for (const k of ["pointerup", "touchend", "keydown", "click"]) addEventListener(k, wake, { passive: true, capture: true });
 
@@ -268,15 +290,16 @@ function draw(now) {
   // 押せる範囲
   const room = q > ROOM[0] + .5 && q < ROOM[1] && !s.item, cam = A === "room" ? camA : null;
   for (const id in spots) { const b = spots[id]; let r = SPOT[id], ok = !!cam && (id === "tag" ? q > 7.95 && q < 9.1 && !s.item : room && (id !== "remote" || true)); if (id === "tag") { const x = TAGX() - openD() * DOOR() / 2 * 1.08, w = portrait() ? 75 : 88; r = [x - w, 380, x + w, 545, 1]; }
-    if (ok) { const p1 = world.place(cam, r[0], r[1], r[4], W, H), p2 = world.place(cam, r[2], r[3], r[4], W, H); let w = p2.x - p1.x, h = p2.y - p1.y, x = p1.x, y = p1.y; if (w < 44) { x -= (44 - w) / 2; w = 44; } if (h < 44) { y -= (44 - h) / 2; h = 44; } b.style.cssText = `visibility:visible;transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`; b.mid = x + w / 2; const l = Math.max(x, 0), rr = Math.min(x + w, W), half = b.half || 60; b.classList.toggle("cut", rr - l < 26); b.classList.toggle("hush", caps.some((c) => c.p.o > .05 && y + h > c.p.offsetTop - 34 && y - 40 < c.p.offsetTop + c.p.offsetHeight && (b.className.includes("over") ? y < c.p.offsetTop + c.p.offsetHeight + 34 : y + h > c.p.offsetTop - 14))); b.classList.toggle("got", mem.found.includes(id) || (id === "lolo" && lines > 0)); b.style.setProperty("--dx", `${(clamp((l + rr) / 2, half + 6, W - half - 6) - b.mid).toFixed(1)}px`); } else if (b.style.visibility !== "hidden") b.style.visibility = "hidden"; }
+    if (ok) { const p1 = world.place(cam, r[0], r[1], r[4], W, H), p2 = world.place(cam, r[2], r[3], r[4], W, H); let w = p2.x - p1.x, h = p2.y - p1.y, x = p1.x, y = p1.y; if (w < 44) { x -= (44 - w) / 2; w = 44; } if (h < 44) { y -= (44 - h) / 2; h = 44; } b.style.cssText = `visibility:visible;transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`; b.mid = x + w / 2; if (id === "lolo") b.body = [x + w * .16, y, x + w * .84, y + h * .8]; const l = Math.max(x, 0), rr = Math.min(x + w, W), half = b.half || 60; b.classList.toggle("cut", rr - l < 26); b.classList.toggle("got", mem.found.includes(id) || (id === "lolo" && lines > 0)); b.at = [clamp((l + rr) / 2, half + 6, W - half - 6), b.className.includes("over") ? y - 34 : y + h - 40]; } else if (b.style.visibility !== "hidden") b.style.visibility = "hidden"; }
   turn[0].hidden = !(room && !locked() && s.look > -LOOK() * .9 && Object.values(spots).some((b) => b.mid < 20 && b !== spots.tag)); turn[1].hidden = !(room && !locked() && s.look < LOOK() * .9 && Object.values(spots).some((b) => b.mid > W - 20 && b !== spots.tag));
+  tidy();
   if (s.refocus && !s.item && !locked()) { const e = s.refocus; s.refocus = null; if (e.isConnected && e.style.visibility !== "hidden") e.focus({ preventScroll: true }); }
   // ヒント: 数秒止まったら、まだ見ていない物を1つだけ光らせる
   s.idle += dt; if (room && !locked() && s.idle > 4.2) { if (!s.call) { const c = ["clock", "deck", "note", "photo", "tv", "window", "dojo", "remote"].find((i) => !mem.found.includes(i) && spots[i].mid > 24 && spots[i].mid < W - 24); if (c) { s.call = c; spots[c].classList.add("call"); say(T.call[c], 4.5); callT = 6; } } } else if (s.idle < 1 && s.call) { spots[s.call].classList.remove("call"); s.call = null; } if (s.call && (callT -= dt) < 0) { spots[s.call].classList.remove("call"); s.call = null; s.idle = -4; }
   if (hintT > 0 && (hintT -= dt) <= 0) hint.classList.remove("on"); if (hintT > .01 && ((q > .3 && q < 1) || q > ROOM[1] || on)) hintT = .01;
   radio.style.opacity = 1 - smooth(.1, .3, q); radio.style.visibility = q < .3 && !on ? "visible" : "hidden";
-  guide(q, on, room);
-  caps.forEach((c) => fade(c.p, s.item ? 0 : smooth(c.a, c.a + .22, q) * (1 - smooth(c.b - .22, c.b, q)))); const inM = s.item === "clock" && on; memo.forEach((c) => fade(c.p, inM ? smooth(c.a - .05, c.a + .02, s.f) * (1 - smooth(c.b - .07, c.b - .03, s.f)) : 0)); if (inM && s.f > .9) find("clock");
+  C.walk(q, dt); guide(q, on, room); speech(cam, q, room, dt);
+  caps.forEach((c) => fade(c.p, s.item || c.talk ? 0 : smooth(c.a, c.a + .22, q) * (1 - smooth(c.b - .22, c.b, q)))); const inM = s.item === "clock" && on; memo.forEach((c) => fade(c.p, inM ? smooth(c.a - .05, c.a + .02, s.f) * (1 - smooth(c.b - .07, c.b - .03, s.f)) : 0)); if (inM && s.f > .9) find("clock");
   const show = on && s.a > .86 && (s.item !== "dojo" || s.f > .8); $("#panel").classList.toggle("on", show || (on && s.item === "clock" && s.a > .5)); const lv = q > 15.75 && q < 16.95 && !s.item; if (lend.hidden === lv) { lend.hidden = !lv; if (lv) { if (mem.lit && mode === "idle" && !heard) lendView(T.lend.again); else lendView(); } } const bar = lend.querySelector(".bar i"); if (bar) bar.style.transform = `scaleX(${clamp(heard / 2)})`;
   const tl = q > TITLE - .15; if (title.hidden === tl) { title.hidden = !tl; if (tl) titleView(); } title.style.opacity = smooth(TITLE - .15, TITLE + .3, q); bk.hidden = q > TITLE - .2; stage.classList.toggle("look", inRoom() && !locked());
   sound.frame({ song: q < 2.12 && !on ? .5 : inM && s.f > .4 && s.f < .86 ? .4 : mode === "done" || (q > 16.9 && mem.lit) ? .5 : 0, rain: q < 2.3 ? 0 : (q > 16.9 && mem.lit) || (inM && s.f > .4) ? .02 : .13 * (q > 2.3 && q < 3 ? smooth(2.3, 3, q) : 1), muffle: q > 8 && q < 16.9 && s.item !== "window" });
@@ -286,7 +309,7 @@ function draw(now) {
 let wait = true; const load = (n) => new Promise((r) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => { pics[n] = i; world.put(n, i); r(); }); i.onerror = () => r(); i.src = url(n); });
 async function start() {
   size(); scrollTo(0, 0); speak(); const need = ["dawn-d", "rain-d", "dawn", "rain", "pair", "wall"]; let n = 0; await Promise.all([...need.map((x) => load(x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...["Yuji Zero", "Shippori Zero", ...(LANG === "zh" ? ["Mashan Zero", "Song Zero"] : [])].map((f) => document.fonts?.load(`500 20px "${f}"`, LANG === "zh" ? "副" : "Aサ").catch(() => 0))]);
-  requestAnimationFrame(draw); for (const k of [["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_f"]]) await Promise.all(k.map(load)); ready = true; if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
+  requestAnimationFrame(draw); for (const k of [["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_f"]]) await Promise.all(k.map(load)); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
 }
 let ready = false; start();
 // 動作確認用（?check のときだけ）
