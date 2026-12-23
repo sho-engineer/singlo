@@ -1,6 +1,6 @@
 // 第0話の、言葉いがいのデータ。言葉は lang/ の中（日本語が元）。物語の答え（最終話の真相、ミュートの正体）は、どこにも書かない
-import ja from "./lang/ja.js"; import en from "./lang/en.js"; import zh from "./lang/zh.js"; import tl from "./lang/tl.js"; import ms from "./lang/ms.js";
-export const TEXT = { ja, en, zh, tl, ms }, STATIONS = [["ja", "日本語", "ja"], ["en", "English", "en"], ["zh", "中文", "zh-Hans"], ["tl", "Tagalog", "tl"], ["ms", "Melayu", "ms"]];
+import ja from "./lang/ja.js"; import en from "./lang/en.js"; import zh from "./lang/zh.js"; import tl from "./lang/tl.js"; import th from "./lang/th.js"; import ms from "./lang/ms.js";
+export const TEXT = { ja, en, zh, tl, th, ms }, STATIONS = [["ja", "日本語", "ja"], ["en", "English", "en"], ["zh", "中文", "zh-Hans"], ["tl", "Tagalog", "tl"], ["th", "ไทย", "th"], ["ms", "Melayu", "ms"]];
 export let T = ja, LANG = "ja"; export const setLang = (l) => { LANG = Object.hasOwn(TEXT, l) ? l : "ja"; T = TEXT[LANG]; };
 export const fit = (l) => { const c = String(l || "").toLowerCase().split("-")[0]; return c === "fil" ? "tl" : Object.hasOwn(TEXT, c) ? c : null; };
 export const fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);

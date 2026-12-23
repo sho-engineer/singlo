@@ -19,7 +19,7 @@
 音は、はじめから出る（ブラウザの決まりで、鳴り始めるのは最初に触れたとき）。消すと、次に開いたときも消えたまま。
 
 ## 言葉
-日本語・英語・中国語（簡体字）・タガログ語・マレー語。冒頭と目次の「港のラジオ」で針を合わせると、その場で変わる。初回は端末の言語に合わせる。`?lang=ja|en|zh|tl|ms` で指定、`?lang=tl&note=pen` で赤ペンを直接開ける。
+日本語・英語・中国語（簡体字）・タガログ語・タイ語・マレー語。冒頭と目次の「港のラジオ」で針を合わせると、その場で変わる。初回は端末の言語に合わせる。`?lang=ja|en|zh|tl|ms` で指定、`?lang=tl&note=pen` で赤ペンを直接開ける。
 **日本語以外は下書き。母語の人の確認はまだ。** カセットのラベルや看板など、絵の中の日本語はそのまま残している。
 
 ## ひとことノート（`/api/feedback`）
@@ -69,12 +69,13 @@
 | 登場人物、ロロ、ノイズ | 依頼者から受け取ったキャラクター画像 |
 | 道場、扉、札、リモコン、ノート、針、テープ、雨 | この作品のために作成 |
 | 音・旋律 | その場で合成。旋律は自作の「夜明けのうた」 |
-| 書体 Yuji Boku、Shippori Mincho B1、Ma Shan Zheng、Noto Serif SC | SIL Open Font License 1.1（使う字だけを抜き出し） |
+| 書体 Yuji Boku、Shippori Mincho B1、Ma Shan Zheng、Noto Serif SC、Charm、Noto Serif Thai | SIL Open Font License 1.1（使う字だけを抜き出し） |
+| 日本語・中国語の改行の切れ目データ（zero/phrase/） | Google BudouX 0.11.0、Apache License 2.0 |
 
 絵の加工に使った道具（配布物には含まない）: Real-ESRGAN（BSD-3-Clause）、LaMa（Apache-2.0）、Depth Anything（Apache-2.0）、ISNet anime-seg（Apache-2.0）。
 
 ## まだ無いもの・未確認
-- 英語・中国語・タガログ語・マレー語の、母語の人による確認
+- 英語・中国語・タガログ語・タイ語・マレー語の、母語の人による確認
 - 5本の隠しテープ、手紙、公衆電話は未実装（画面にも出していない）
 - WebGL2 の無い端末は、奥行きなしの簡易表示になる（動作未確認）
 - スマホ・PCの実機、実際の声、Safari と Firefox は未確認

@@ -4,6 +4,7 @@ import DEPTHS from "./depths.js";
 import * as P from "./paint.js";
 import { T, LANG, TEXT, STATIONS, setLang, fit, fill, CAPTIONS, ITEMS, CLOCK, TAPES, SKILLS } from "./content.js";
 import * as C from "./count.js"; import { dial } from "./dial.js"; import { notebook, setTab } from "./note.js";
+import { watch, phrase, even } from "./wrap.js";
 import { Voice } from "./voice.js";
 import { Sound } from "./sound.js";
 
@@ -182,7 +183,7 @@ function speech(cam, q, room, dt) {
   if (talkT > 0) talkT -= dt; if (s.item || !room || s.stack.length) talkT = 0;
   const c = s.item ? null : caps.find((c) => c.talk && q > c.a && q < c.b), text = talkT > 0 ? talkS : c ? c.text : "", r = SPOT.lolo, a = world.place(cam, r[0], r[1], r[4], W, H), b = world.place(cam, r[2], r[3], r[4], W, H), x = (a.x + b.x) / 2; box.on = !!text && x > 8 && x < W - 8;
   bub.classList.toggle("on", box.on); if (!box.on) return; const words = text.replace(/^[「“"]|[」”"]$/g, ""), key = words + LANG + W;
-  if (box.key !== key) { box.key = key; bub.firstChild.textContent = T.tapes.lolo[2]; bub.lastChild.textContent = words; bub.classList.remove("pop"); box.w = bub.offsetWidth; box.h = bub.offsetHeight; bub.classList.add("pop"); }
+  if (box.key !== key) { box.key = key; bub.firstChild.textContent = T.tapes.lolo[2]; bub.lastChild.textContent = words; phrase(bub.lastChild); even(bub.lastChild); bub.classList.remove("pop"); box.w = bub.offsetWidth; box.h = bub.offsetHeight; bub.classList.add("pop"); }
   const top = a.y - box.h - 12, up = top > 54, left = !up && x > W * .62; box.x = up ? clamp(x - box.w * .5, 10, W - box.w - 10) : left ? Math.max(10, a.x - box.w - 16) : Math.min(W - box.w - 10, b.x + 16); box.y = up ? top : clamp(a.y + (b.y - a.y) * .35 - box.h / 2, 54, H - box.h - 60);
   bub.dataset.tail = up ? "down" : left ? "right" : "left"; bub.style.setProperty("--tail", (up ? clamp(x - box.x, 26, box.w - 26) : clamp(a.y + (b.y - a.y) * .35 - box.y, 24, box.h - 20)).toFixed(1) + "px"); bub.style.translate = `${box.x.toFixed(1)}px ${box.y.toFixed(1)}px`;
 }
@@ -221,7 +222,7 @@ const fade = (p, o) => { const v = o < .01 ? 0 : o; if (p.o !== v) { p.style.opa
 const radio = $("#radio"), first = dial(tune); radio.append(first);
 const measure = () => { for (const id in spots) spots[id].half = spots[id].firstChild.offsetWidth / 2; };
 function speak() {
-  document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((c, i) => (c.p.firstChild.textContent = c.talk ? "" : T.caps[i], c.text = T.caps[i])); memo.forEach((c, i) => (c.p.firstChild.textContent = T.clock[i]));
+  document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((c, i) => { const [a, ...z] = T.caps[i].split("\n"); c.text = T.caps[i]; if (c.p.className === "place") c.p.firstChild.replaceChildren(el("b", "", a), z.join("\n")); else c.p.firstChild.textContent = c.talk ? "" : c.text; }); memo.forEach((c, i) => (c.p.firstChild.textContent = T.clock[i]));
   for (const id in spots) { const [n, tag] = T.items[id]; spots[id].firstChild.textContent = tag; spots[id].setAttribute("aria-label", id === "lolo" ? tag : fill(T.ui.look, { x: n, y: tag })); } turn[0].setAttribute("aria-label", T.ui.left); turn[1].setAttribute("aria-label", T.ui.right); stage.setAttribute("aria-label", T.meta.title); tools.setAttribute("aria-label", T.ui.index); radio.setAttribute("aria-label", T.dial.label);
   bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = talkT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); measure(); document.fonts?.ready.then(measure);
 }
@@ -308,7 +309,7 @@ function draw(now) {
 // ---- 読みこみ: はじめの場面 → 町 → 店 の順に先読みする
 let wait = true; const load = (n) => new Promise((r) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => { pics[n] = i; world.put(n, i); r(); }); i.onerror = () => r(); i.src = url(n); });
 async function start() {
-  size(); scrollTo(0, 0); speak(); const need = ["dawn-d", "rain-d", "dawn", "rain", "pair", "wall"]; let n = 0; await Promise.all([...need.map((x) => load(x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...["Yuji Zero", "Shippori Zero", ...(LANG === "zh" ? ["Mashan Zero", "Song Zero"] : [])].map((f) => document.fonts?.load(`500 20px "${f}"`, LANG === "zh" ? "副" : "Aサ").catch(() => 0))]);
+  size(); scrollTo(0, 0); speak(); watch(); const need = ["dawn-d", "rain-d", "dawn", "rain", "pair", "wall"]; let n = 0; await Promise.all([...need.map((x) => load(x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...["Yuji Zero", "Shippori Zero", ...({ zh: ["Mashan Zero", "Song Zero"], th: ["Charm Zero", "Thai Zero"] }[LANG] || [])].map((f) => document.fonts?.load(`500 20px "${f}"`, { zh: "副", th: "ก" }[LANG] || "Aサ").catch(() => 0))]);
   requestAnimationFrame(draw); for (const k of [["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_f"]]) await Promise.all(k.map(load)); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
 }
 let ready = false; start();

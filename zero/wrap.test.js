@@ -1,0 +1,5 @@
+// node zero/wrap.test.js: 言葉の途中で切らない
+import assert from "node:assert/strict"; import { cut } from "./wrap.js"; import { TEXT } from "./content.js";
+for (const l of ["ja", "zh"]) { const all = []; const walk = (o) => (typeof o === "string" ? all.push(o) : Object.values(o).forEach(walk)); walk(TEXT[l]); let long = []; for (const t of all) for (const line of t.split("\n")) { const p = cut(line, l === "zh"); assert.equal(p.join(""), line); long.push(...p.filter((x) => [...x].length > 11)); } if (process.env.SHOW) console.log(l, long.join(" | ")); assert(long.every((x) => [...x].length <= 22), "長すぎる塊: " + long); }
+assert.deepEqual(cut("どこまでも歌えると思っていた。").length > 2, true); assert(!cut("↓ 下にスクロール：進む").some((x) => /スクロ$/.test(x)));
+if (process.env.SHOW) for (const t of [...TEXT.ja.caps, ...TEXT.ja.clock, TEXT.ja.window.dark, TEXT.ja.lend.note]) console.log(cut(t).join("/").replace(/\n/g, "⏎")); if (process.env.SHOW) for (const t of TEXT.zh.caps) console.log(cut(t, true).join("/").replace(/\n/g, "⏎")); console.log("wrap: ok");

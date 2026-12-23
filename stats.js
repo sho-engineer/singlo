@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 export const ITEMS = ["tag", "clock", "deck", "tv", "photo", "window", "remote", "dojo", "note", "lolo"];
 export const STAY = ["s10", "s30", "s60", "s180", "s999"];
 export const EVENTS = ["view", "move", "town", "room", "item", "voice", "end", "skip", "lit", "lit:mic", "lit:hold", "lit:tap", "note", "note:say", "note:ask", "note:words", "mute", "tune", ...ITEMS.map((x) => "item:" + x), ...STAY.map((x) => "stay:" + x)];
-const DIM = { lang: ["ja", "en", "zh", "tl", "ms"], dev: ["phone", "tablet", "pc"], seen: ["first", "again"] }, SRC = /^[a-z0-9_-]{1,24}$/, KEEP = 400, MOST = 4000;
+const DIM = { lang: ["ja", "en", "zh", "tl", "th", "ms"], dev: ["phone", "tablet", "pc"], seen: ["first", "again"] }, SRC = /^[a-z0-9_-]{1,24}$/, KEEP = 400, MOST = 4000;
 export const day = (at = Date.now()) => new Date(at + 9 * 3600e3).toISOString().slice(0, 10); // 日本時間の日付
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor|curl|wget|python/i;
 // store: { add(日付, [項目]), read([日付]) → [{項目: 数}] }

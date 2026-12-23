@@ -29,5 +29,9 @@
     "react-dom": "^19.3.1",
     "vite": "^8.4.5",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@fontsource/charm": "^5.3.1",
+    "@fontsource/noto-serif-thai": "^5.3.1"
   }
 }

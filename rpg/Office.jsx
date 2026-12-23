@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Inbox } from "./Feedback";
 import "./office.css";
-const LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", ms: "マレー語" }, DEV = { phone: "スマホ", tablet: "タブレット", pc: "PC" }, SEEN = { first: "はじめて", again: "2回目以降" };
+const LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", th: "タイ語", ms: "マレー語" }, DEV = { phone: "スマホ", tablet: "タブレット", pc: "PC" }, SEEN = { first: "はじめて", again: "2回目以降" };
 const SRC = { direct: "直接・不明", x: "X", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", line: "LINE", facebook: "Facebook", google: "Google検索", yahoo: "Yahoo!検索", bing: "Bing", site: "サイト内", vercel: "Vercel（開発）", other: "その他のサイト" };
 const ITEM = { deck: "カセットデッキ（登場人物）", clock: "止まった時計", tv: "モニター（遊び方）", lolo: "ロロと話す", note: "ノートを開く", photo: "仲間の写真", window: "窓の外", remote: "全6話のあらすじ", dojo: "歌の道場", tag: "店の札" };
 const STEPS = [["view", "開いた"], ["move", "歩き出した"], ["town", "町に着いた"], ["room", "店に入った"], ["voice", "声を貸す場面"], ["end", "最後の題名まで"]], STAY = [["stay:s10", "10秒未満"], ["stay:s30", "10〜30秒"], ["stay:s60", "30秒〜1分"], ["stay:s180", "1〜3分"], ["stay:s999", "3分以上"]];
