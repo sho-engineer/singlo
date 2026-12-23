@@ -8,7 +8,7 @@ import { Battle } from "./Battle";
 import { Dojo } from "./Dojo";
 import { Town } from "./Town";
 import { TAPES } from "./townmap";
-import { ITEMS } from "./hero";
+import { ITEMS, nameOf, HERO_NAME } from "./hero";
 import { KEEP } from "./voice";
 import { OpenBattle } from "./OpenBattle";
 import { Feedback } from "./Feedback";
@@ -65,7 +65,7 @@ export function Rpg({ exit }) {
   if (view === "play" && step.type === "puzzle") page = <Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;
   else if (view === "dojo") page = <Dojo save={save} onPass={pass} start={lesson} onBack={() => (flags.includes("down") ? town() : back())} />;
   else if (view === "play" && step.type === "dojo") page = <Dojo key={save.at} save={save} onPass={pass} only={step.lesson} onBack={back} onNext={next} />;
-  else if (view === "play" && step.type === "story") page = <Story key={save.at} step={step} name={save.name || "ハル"} hero={save.hero} clues={save.clues} onClue={note} onDone={next} onExit={back} />;
+  else if (view === "play" && step.type === "story") page = <Story key={save.at} step={step} name={nameOf(save)} hero={save.hero} clues={save.clues} onClue={note} onDone={next} onExit={back} />;
   else if (view === "play")
     page = <Battle key={save.at} step={step} save={save} onExit={back}
       onEnd={(r) => {
@@ -116,11 +116,11 @@ export function Rpg({ exit }) {
                 <button key={h} aria-pressed={save.hero === h} aria-label={label} className={h} onClick={() => put({ hero: h })}><img src={art(h)} alt="" /></button>
               ))}
             </fieldset>
-            <label>名前<input value={name} maxLength={8} placeholder="ハル" onChange={(e) => setName(e.target.value)} /></label>
+            <label>名前<input value={name} maxLength={8} placeholder={HERO_NAME[save.hero]} onChange={(e) => setName(e.target.value)} /></label>
           </div>
         )}
         <div className="acts">
-          <button className="go" onClick={() => { if (!started) { put({ name: name.trim() || "ハル" }); goTo(0); } else resume(); }}>
+          <button className="go" onClick={() => { if (!started) { put({ name: name.trim() || HERO_NAME[save.hero] }); goTo(0); } else resume(); }}>
             <BookOpen size={20} />{!started ? "第1話をはじめる" : over ? "町を歩く" : "つづきから"}
           </button>
           <button onClick={() => setView("dojo")}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
@@ -142,7 +142,7 @@ export function Rpg({ exit }) {
         {save.clues.length > 0 && (
           <details className="notebook">
             <summary><NotebookPen size={18} />手帳（{save.clues.length} / {Object.keys(CLUES).length}）<ChevronDown size={17} /></summary>
-            <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", save.name || "ハル")}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul>
+            <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", nameOf(save))}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul>
           </details>
         )}
         <h2 className="chapter">第1章</h2>
@@ -165,7 +165,7 @@ export function Rpg({ exit }) {
 
 function Story({ step, name, hero, clues, onClue, onDone, onExit }) {
   const [i, setI] = useState(0), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null);
-  const line = step.lines[i], [who, raw, act = {}] = line, text = (reply || raw).replaceAll("{name}", name);
+  const line = step.lines[i], [who, raw, act = {}] = line, text = (reply || (hero === "hero_m" && act.m) || raw).replaceAll("{name}", name);
   // 選択肢の返事は、次の行の話し手が答える
   const speaker = reply ? step.lines[i + 1]?.[0] ?? who : who;
   const bg = step.lines.slice(0, i + 1).findLast((l) => l[2]?.bg)?.[2].bg || "street";
@@ -209,7 +209,7 @@ function Story({ step, name, hero, clues, onClue, onDone, onExit }) {
         <button aria-label="表紙へもどる" onClick={onExit}><X size={20} /></button>
       </div>
       {fresh && <p className="found" role="status"><NotebookPen size={17} />手帳に書きとめた「{CLUES[fresh][0]}」</p>}
-      {ask && <div className="asks">{act.ask.map(([a, b]) => <button key={a} onClick={() => setReply(b)}>{a}</button>)}</div>}
+      {ask && <div className="asks">{act.ask.map(([a, b, m]) => <button key={a} onClick={() => setReply(b)}>{(hero === "hero_m" && m) || a}</button>)}</div>}
       <div className={"talkbox" + (speaker ? "" : " narr")} onClick={tap}>
         {label && <b className={"nm " + speaker}>{label}</b>}
         <p aria-live="polite" aria-label={text}>{quiet ? text : <><span>{text.slice(0, shown)}</span><span className="rest" aria-hidden="true">{text.slice(shown)}</span></>}</p>

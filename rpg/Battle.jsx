@@ -11,7 +11,7 @@ import { SONGS, lyric } from "./songs";
 import { songs } from "../music";
 import { arrange } from "../sound";
 import { boostOf } from "../engine/songbattle";
-import { statsOf, levelOf, damageTaken, reward } from "./hero";
+import { statsOf, levelOf, damageTaken, reward, nameOf } from "./hero";
 import { measure, better } from "./voice";
 import { keepTake } from "./takes";
 import { band } from "./band";
@@ -274,7 +274,7 @@ export function Battle({ step, save, onEnd, onExit }) {
     raf = requestAnimationFrame(frame);
   }
 
-  const n = ui.note, you = save.name || "ハル", again = () => { quit.current(); setPaused(false); setUi({ hp: startHp, pos: 0 }); setPhase("ready"); };
+  const n = ui.note, you = nameOf(save), again = () => { quit.current(); setPaused(false); setUi({ hp: startHp, pos: 0 }); setPhase("ready"); };
   return (
     <div className={"rpg battle in-" + phase + (ui.hush ? " hush" : "") + (result?.won ? " won" : "")} ref={root}>
       <div className="enemy">

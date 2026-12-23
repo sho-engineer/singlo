@@ -5,7 +5,7 @@ import { ArrowLeft, Check, MessageSquare, Mic, Swords, Trash2, Play } from "luci
 import { songs } from "../music";
 import { Radar5 } from "../Coach";
 import { generateBattle, DIFFICULTY, FOES } from "../engine/songbattle";
-import { ITEMS, SLOTS, STAT, statsOf, levelOf } from "./hero";
+import { ITEMS, SLOTS, STAT, statsOf, levelOf, nameOf, HERO_NAME } from "./hero";
 import { current, compare, advise } from "./voice";
 import { CAST, known } from "./people";
 import { beltOf, BELTS } from "./core";
@@ -76,7 +76,7 @@ function Items({ save, ids, onEquip, onBuy }) {
 }
 
 export function Library({ save, onBack, onReplay }) {
-  const [takes, setTakes] = useState({}), name = save.name || "ハル";
+  const [takes, setTakes] = useState({}), name = nameOf(save);
   useEffect(() => { loadTakes().then(setTakes); }, []);
   const seen = new Set(save.foes);
   return (
@@ -105,10 +105,10 @@ function Take({ label, take }) {
 
 // 名前と見た目。物語の途中でも変えられる
 function Profile({ save, onProfile }) {
-  const [name, setName] = useState(save.name || "ハル");
+  const [name, setName] = useState(nameOf(save));
   return <div className="profile maker">
-    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => onProfile({ hero: h })}><img src={art(h)} alt="" /></button>)}</fieldset>
-    <label>名前<input value={name} maxLength={8} onChange={(e) => setName(e.target.value)} onBlur={() => { const n = name.trim() || "ハル"; setName(n); onProfile({ name: n }); }} /></label>
+    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => { const own = save.name && !Object.values(HERO_NAME).includes(save.name), n = own ? save.name : HERO_NAME[h]; setName(n); onProfile({ hero: h, name: n }); }}><img src={art(h)} alt="" /></button>)}</fieldset>
+    <label>名前<input value={name} maxLength={8} onChange={(e) => setName(e.target.value)} onBlur={() => { const n = name.trim() || HERO_NAME[save.hero]; setName(n); onProfile({ name: n }); }} /></label>
   </div>;
 }
 function Cast({ save }) {
@@ -124,7 +124,7 @@ export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, on
       <div className="levels tabs" role="group" aria-label="表示"><button aria-pressed={tab === "hero"} onClick={() => setTab("hero")}>キャラクター</button><button aria-pressed={tab === "voice"} onClick={() => setTab("voice")}>ほんとうの歌声</button><button aria-pressed={tab === "cast"} onClick={() => setTab("cast")}>出会った人</button></div>
       {tab === "cast" ? <Cast save={save} /> : tab === "hero" ? <>
         <div className="herocard"><img src={art(save.hero)} alt="" /><div>
-          <h2>{save.name || "ハル"}</h2><p className="lv">Lv.<b>{l.level}</b></p>
+          <h2>{nameOf(save)}</h2><p className="lv">Lv.<b>{l.level}</b></p>
           <div className="xpbar" role="meter" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax={l.next || 1} aria-valuenow={l.into}><i style={{ width: l.next ? (l.into / l.next) * 100 + "%" : "100%" }} /></div>
           <small>{l.next ? `次のレベルまで 経験値 ${l.next - l.into}` : "これ以上は上がりません"}</small>
           <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}</dd></div>)}</dl>
@@ -174,7 +174,7 @@ export function Ending({ save, onTown }) {
   return (
     <div className="rpg ending"><Backdrop name="dawn" />
       <div className="endcard"><small>第1話</small><h1>夜明け前の店　おわり</h1>
-        <ul><li><b>Lv.{l.level}</b>{save.name || "ハル"}</li><li><b>{save.clues.length} / {Object.keys(CLUES).length}</b>手がかり</li><li><b>{save.tapes.length} / {TAPES.length}</b>テープ</li>{log && <li><b>{Math.round(log.axes.acc * 100)}</b>最後に測った音程</li>}</ul></div>
+        <ul><li><b>Lv.{l.level}</b>{nameOf(save)}</li><li><b>{save.clues.length} / {Object.keys(CLUES).length}</b>手がかり</li><li><b>{save.tapes.length} / {TAPES.length}</b>テープ</li>{log && <li><b>{Math.round(log.axes.acc * 100)}</b>最後に測った音程</li>}</ul></div>
       <div className="nextup"><img src={art("riku")} alt="" /><div><small>次回　第2話（制作中）</small><h2>高架下の8ビート</h2><p>「数えるな。……止まるから」</p><p>拍を失くした太鼓打ちと、止まらない電車の音。</p><button className="go" onClick={onTown}>町を歩く</button></div></div>
     </div>
   );

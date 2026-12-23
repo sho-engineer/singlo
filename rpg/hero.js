@@ -1,4 +1,6 @@
 // キャラクターの成長（レベル・能力値・装備）。現実の歌唱力（voice.js）とは別に持ち、互いの数字を書きかえない
+// 主人公の初めの名前（自分で付けた名前があれば、そちら）
+export const HERO_NAME = { hero_m: "ソラ", hero_f: "ハル" }, nameOf = (s) => s.name || HERO_NAME[s.hero] || HERO_NAME.hero_f;
 export const MAX_LEVEL = 50;
 export const need = (level) => 60 + (level - 1) * 45; // 次のレベルまでの経験値
 export function levelOf(xp) {

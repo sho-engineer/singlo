@@ -10,7 +10,7 @@ import { microphone } from "../Player";
 import { videoId } from "../youtube";
 import { createPlayer } from "../ytplayer";
 import { strike, SPECIAL } from "./core";
-import { statsOf, levelOf, damageTaken } from "./hero";
+import { statsOf, levelOf, damageTaken, nameOf } from "./hero";
 import { calibrate, CALIBRATE, Phraser, LEVELS, waveAt, openReward } from "./open";
 import { AXES, PRAISE, FEELS, summary } from "./feel";
 import { Listener } from "./Listener";
@@ -184,7 +184,7 @@ export function OpenBattle({ save, onExit, onEnd }) {
             {phase === "sing" && <>
               <div className="foe"><b>{foe.name}</b><small>弱点　{foe.weak}</small><div className="hp" role="meter" aria-label="敵の残り" aria-valuemin="0" aria-valuemax={foe.hp} aria-valuenow={ui.hp ?? foe.hp}><i style={{ width: ((ui.hp ?? foe.hp) / foe.hp) * 100 + "%" }} /></div></div>
               {n && <p key={n.id} className={"strike " + n.grade} role="status">{n.text}<b>{n.power}</b></p>}
-              <div className={"vital" + (ui.down ? " down" : "")}><Face hero={save.hero} /><b>{save.name || "ハル"}<small>Lv.{hero}</small></b>
+              <div className={"vital" + (ui.down ? " down" : "")}><Face hero={save.hero} /><b>{nameOf(save)}<small>Lv.{hero}</small></b>
                 <span><small>HP<em>{ui.me ?? st.hp}/{st.hp}</em></small><i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={st.hp} aria-valuenow={ui.me ?? st.hp}><u style={{ width: ((ui.me ?? st.hp) / st.hp) * 100 + "%" }} /></i></span>
                 <span className="mp"><small>MP<em>{ui.mp ?? st.mp}/{st.mp}</em></small><i role="meter" aria-label="自分のMP" aria-valuemin="0" aria-valuemax={st.mp} aria-valuenow={ui.mp ?? st.mp}><u style={{ width: ((ui.mp ?? st.mp) / st.mp) * 100 + "%" }} /></i></span></div>
             </>}

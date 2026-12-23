@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Menu, Map, Backpack, Footprints, MessageCirc
 import { WIDTH, PLACES, PEOPLE, TAPES, LATER, DOORS, lineOf, place, revive } from "./townmap";
 import { puppet, sprite } from "./puppet";
 import { Face } from "./ui";
-import { levelOf, statsOf } from "./hero";
+import { levelOf, statsOf, nameOf } from "./hero";
 import { U, segment, view, ahead, back, doorway, isShop } from "./street";
 
 const INK = "#11162c", GOLD = "#f3cf86";
@@ -138,7 +138,7 @@ export function Town({ save, goal, hint, won, party = [], onReach, onEnter, onMe
       <canvas ref={c} onPointerDown={tap} role="img" aria-label="凪ヶ浦の町" />
       <div className="town-ui">
         <div className="town-top">
-          <button className="me-card" aria-label={`${save.name || "ハル"} レベル${level} マイページ`} onClick={() => onEnter("status")}><Face hero={save.hero} /><span><b>{save.name || "ハル"}<small>Lv.{level}</small></b><small>HP<em>{hp}/{hp}</em></small><i /></span></button>
+          <button className="me-card" aria-label={`${nameOf(save)} レベル${level} マイページ`} onClick={() => onEnter("status")}><Face hero={save.hero} /><span><b>{nameOf(save)}<small>Lv.{level}</small></b><small>HP<em>{hp}/{hp}</em></small><i /></span></button>
           <button className="ring" aria-label="メニュー" onClick={() => setMenu("menu")}><Menu /></button>
         </div>
         {hint && <p className="goal"><b aria-hidden="true">!</b>{hint}</p>}

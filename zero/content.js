@@ -4,6 +4,8 @@ export const TEXT = { ja, en, zh, tl, th, ms }, STATIONS = [["ja", "日本語", 
 export let T = ja, LANG = "ja"; export const setLang = (l) => { LANG = Object.hasOwn(TEXT, l) ? l : "ja"; T = TEXT[LANG]; };
 export const fit = (l) => { const c = String(l || "").toLowerCase().split("-")[0]; return c === "fil" ? "tl" : Object.hasOwn(TEXT, c) ? c : null; };
 export const fill = (s, o) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
+// 主人公が女の子のときの言い回し（元の文は男の子）。英語などは、同じ文で通じる
+export const SELF = { ja: { f: [["僕ら", "私たち"]] } }, wording = (s, hero) => (SELF[LANG]?.[hero] || []).reduce((a, [x, y]) => a.replaceAll(x, y), s), heroName = (hero) => T.hero[hero === "m" ? "nameM" : "nameF"];
 export const CAPTIONS = [[0.35, 1.75, "say dusk"], [2.55, 3.55, "say"], [3.95, 5.05, "place"], [6.35, 7.35, "say"], [9.3, 10.25, "say plate"], [12.35, 13.05, "talk"], [13.1, 13.95, "talk"], [14.75, 16.0, "mute"]]; // [出はじめ, 消えおわり, 種類]
 export const ITEMS = ["tag", "clock", "deck", "tv", "photo", "window", "remote", "dojo", "note"], CLOCK = [0.42, 0.58, 0.76, 0.92];
 // [id, 絵, テープの色]

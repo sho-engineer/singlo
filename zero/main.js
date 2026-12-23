@@ -2,7 +2,7 @@ import "./zero.css";
 import { World, depth, still, mixCam } from "./world.js";
 import DEPTHS from "./depths.js";
 import * as P from "./paint.js";
-import { T, LANG, TEXT, STATIONS, setLang, fit, fill, CAPTIONS, ITEMS, CLOCK, TAPES, SKILLS } from "./content.js";
+import { T, LANG, TEXT, STATIONS, setLang, fit, fill, wording, heroName, CAPTIONS, ITEMS, CLOCK, TAPES, SKILLS } from "./content.js";
 import * as C from "./count.js"; import { dial } from "./dial.js"; import { notebook, setTab } from "./note.js";
 import { watch, phrase, even } from "./wrap.js";
 import { Voice } from "./voice.js";
@@ -94,10 +94,10 @@ const FACE = { hero: [10, 0], lolo: [1], shihan: [2], riku: [3], ai: [4], twins:
 function panel(id) {
   const box = $("#panel"); box.innerHTML = ""; const b = el("button", "back", ICON.back + "<span>" + (s.tape && s.slotTo ? T.ui.eject : T.ui.back) + "</span>"); b.onclick = back; box.append(b); const card = el("div", "card"); card.tabIndex = -1;
   if (id === "deck" && s.slotTo && s.tape) {
-    const [tid, img] = s.tape, [, name, , role, line, text] = T.tapes[tid]; if (img) { const w = el("div", "who" + (tid === "lolo" ? " lolo" : img.includes(",") ? " two" : "")); for (const i of img.split(",")) { const m = new Image(); m.src = url(i); m.alt = name; if (tid === "hero") m.dataset.hero = i.slice(-1); w.append(m); } box.append(w); }
-    card.innerHTML = tid === "blank" ? `<h2>${name}</h2><p class="line">${line}</p><p>${text}</p>` : `<p class="kick">${T.deck.head}</p><h2>${name}</h2><p class="sub">${role}</p><p class="line">${line}</p><p>${text}</p>`; const r = el("div", "row"), e = el("button", "btn", T.deck.stop); e.onclick = back; r.append(e); if (tid === "hero") card.append(heroPick()); card.append(r); box.append(card); paintHero();
+    const [tid, img] = s.tape, [, raw, , role, line, text] = T.tapes[tid], name = fill(raw, { x: heroName(mem.hero) }); if (img) { const w = el("div", "who" + (tid === "lolo" ? " lolo" : img.includes(",") ? " two" : "")); for (const i of img.split(",")) { const m = new Image(); m.src = url(i); m.alt = name; if (tid === "hero") m.dataset.hero = i.slice(-1); w.append(m); } box.append(w); }
+    card.innerHTML = tid === "blank" ? `<h2>${name}</h2><p class="line">${line}</p><p>${text}</p>` : `<p class="kick">${T.deck.head}</p><h2${tid === "hero" ? " data-name" : ""}>${name}</h2><p class="sub">${role}</p><p class="line">${line}</p><p>${text}</p>`; const r = el("div", "row"), e = el("button", "btn", T.deck.stop); e.onclick = back; r.append(e); if (tid === "hero") card.append(heroPick()); card.append(r); box.append(card); paintHero();
   } else if (id === "deck") {
-    card.classList.add("cast"); card.append(el("p", "kick", T.items.deck[0]), el("h2", "", T.deck.head), el("p", "sub", T.deck.help)); const r = el("div", "rack"); for (const x of TAPES) { const got = mem.tapes.includes(x[0]), f = FACE[x[0]], w = T.tapes[x[0]], role = x[0] === "hero" ? T.deck.hero : w[3]; const k = el("button", "tape" + (got ? " got" : ""), `<span class="face">${f ? f.map((n) => `<i style="--n:${n}"></i>`).join("") : "？"}</span><span class="nm"><b>${w[2]}</b>${role && !/^[?？]/.test(role) ? `<small>${role}</small>` : ""}</span>`); k.style.setProperty("--c", x[2]); k.dataset.tape = x[0]; k.setAttribute("aria-label", `${w[2]}${got ? ` (${T.ui.heard})` : ""}`); k.onclick = () => { if (!s.slotTo) open("tape", x[0], k); }; r.append(k); } card.append(r); box.append(card);
+    card.classList.add("cast"); card.append(el("p", "kick", T.items.deck[0]), el("h2", "", T.deck.head), el("p", "sub", T.deck.help)); const r = el("div", "rack"); for (const x of TAPES) { const got = mem.tapes.includes(x[0]), f = FACE[x[0]], w = T.tapes[x[0]].map((v) => fill(v, { x: heroName(mem.hero) })), role = x[0] === "hero" ? T.deck.hero : w[3]; const k = el("button", "tape" + (got ? " got" : ""), `<span class="face">${f ? f.map((n) => `<i style="--n:${n}"></i>`).join("") : "？"}</span><span class="nm"><b>${w[2]}</b>${role && !/^[?？]/.test(role) ? `<small>${role}</small>` : ""}</span>`); k.style.setProperty("--c", x[2]); k.dataset.tape = x[0]; k.setAttribute("aria-label", `${w[2]}${got ? ` (${T.ui.heard})` : ""}`); k.onclick = () => { if (!s.slotTo) open("tape", x[0], k); }; r.append(k); } card.append(r); box.append(card);
   } else if (id === "tv") {
     const h = el("h2", "", T.ch[0][0]), p = el("p", "sub", T.ch[0][1]), r = el("div", "row"); const set = (i) => { s.tv = { on: true, ch: i, ep: 0, at: t }; sound.hit("power"); h.textContent = T.ch[i][0]; p.textContent = T.ch[i][1]; [...r.children].forEach((x, k) => x.setAttribute("aria-pressed", k === i)); }; T.ch.forEach((c, i) => { const q = el("button", "btn", c[0]); q.onclick = () => set(i); r.append(q); }); setTimeout(() => { if (s.item === "tv" && r.isConnected && !s.tv?.on) { s.tv = { on: true, ch: 0, ep: 0, at: t }; sound.hit("power"); } }, calm ? 30 : 700); [...r.children].forEach((x, k) => x.setAttribute("aria-pressed", k === 0)); h.setAttribute("aria-live", "polite"); card.append(el("p", "kick", T.tv.kick), h, p, r, el("p", "sub", T.tv.note)); box.append(card);
   } else if (id === "remote") {
@@ -208,7 +208,7 @@ const write = (tab) => { setTab(tab); goTo(10.4, () => open("item", "note", spot
 // ---- 主人公の姿。冒頭・目次・主人公のテープのどこで変えても、全部の場面に効く
 function heroPick() { const d = el("div", "hpick"); d.setAttribute("role", "group"); d.append(el("small")); for (const h of ["m", "f"]) { const b = el("button", "btn"); b.dataset.pick = h; b.onclick = () => { mem.hero = h; save(); sound.hit("click"); paintHero(); }; d.append(b); } fillHero(d); return d; }
 function fillHero(d) { d.setAttribute("aria-label", T.hero.pick); d.firstChild.textContent = T.hero.pick; for (const b of d.querySelectorAll("button")) { b.textContent = T.hero[b.dataset.pick]; b.setAttribute("aria-pressed", b.dataset.pick === mem.hero); } }
-function paintHero() { document.querySelectorAll(".hpick").forEach(fillHero); document.querySelectorAll("[data-hero]").forEach((i) => i.classList.toggle("off", i.dataset.hero !== mem.hero)); }
+function paintHero() { document.querySelectorAll(".hpick").forEach(fillHero); document.querySelectorAll("[data-hero]").forEach((i) => i.classList.toggle("off", i.dataset.hero !== mem.hero)); const h = $("#panel [data-name]"); if (h) h.textContent = fill(T.tapes.hero[1], { x: heroName(mem.hero) }); caption(0); }
 
 // ---- 目次（いつでも開ける）
 const CH = [.6, 3.0, 4.3, 6.8, 8.25, 10.4, 12.6, 15.2, 16.2, 18];
@@ -227,8 +227,9 @@ const fade = (p, o) => { const v = o < .01 ? 0 : o; if (p.o !== v) { p.style.opa
 // ---- 言葉。ラジオの針を動かすと、画面の言葉がその場で入れかわる
 const radio = $("#radio"), first = dial(tune); radio.append(first, heroPick());
 const measure = () => { for (const id in spots) spots[id].half = spots[id].firstChild.offsetWidth / 2; };
+function caption(i) { const c = caps[i]; c.text = wording(T.caps[i], mem.hero); const [a, ...z] = c.text.split("\n"); if (c.p.className === "place") c.p.firstChild.replaceChildren(el("b", "", a), z.join("\n")); else c.p.firstChild.textContent = c.talk ? "" : c.text; }
 function speak() {
-  document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((c, i) => { const [a, ...z] = T.caps[i].split("\n"); c.text = T.caps[i]; if (c.p.className === "place") c.p.firstChild.replaceChildren(el("b", "", a), z.join("\n")); else c.p.firstChild.textContent = c.talk ? "" : c.text; }); memo.forEach((c, i) => (c.p.firstChild.textContent = T.clock[i]));
+  document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((_, i) => caption(i)); memo.forEach((c, i) => (c.p.firstChild.textContent = T.clock[i]));
   for (const id in spots) { const [n, tag] = T.items[id]; spots[id].firstChild.textContent = tag; spots[id].setAttribute("aria-label", id === "lolo" ? tag : fill(T.ui.look, { x: n, y: tag })); } turn[0].setAttribute("aria-label", T.ui.left); turn[1].setAttribute("aria-label", T.ui.right); stage.setAttribute("aria-label", T.meta.title); tools.setAttribute("aria-label", T.ui.index); radio.setAttribute("aria-label", T.dial.label);
   bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = talkT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); paintHero(); measure(); document.fonts?.ready.then(measure);
 }
