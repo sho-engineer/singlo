@@ -19,7 +19,7 @@ try {
   await p.addInitScript(() => {
     window.open = (url) => (window.lastLink = url);
   });
-  await p.goto("http://localhost:3000/app/");
+  await p.goto("http://localhost:3000/app/#singlo");
   assert.equal(
     await p
       .locator(".screen")

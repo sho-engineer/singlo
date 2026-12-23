@@ -32,7 +32,7 @@ export function Karaoke({ save, onBack, onQuest, onNormal, onOpen }) {
   const [diff, setDiff] = useState("normal"), list = useMemo(() => songs.map((s) => [s, generateBattle(s, diff)]), [diff]), open = save.flags.includes("b1"), { level } = levelOf(save.xp);
   return (
     <Room bg="shop" title="カラオケ夜明け" onBack={onBack}>
-      <div className="acts"><button className="go" onClick={onOpen}><Swords size={19} />好きな曲で戦う</button><button onClick={onNormal}><Mic size={19} />ふつうに歌う</button></div>
+      <div className="acts"><button className="go" onClick={onOpen}><Swords size={19} />好きな曲で戦う</button>{onNormal && <button onClick={onNormal}><Mic size={19} />ふつうに歌う</button>}</div>
       <p>「好きな曲で戦う」は、テレビやYouTube、楽器の伴奏で歌えます。</p>
       <section>
         <h2>フリークエスト</h2>

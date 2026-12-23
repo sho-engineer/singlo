@@ -95,7 +95,7 @@ export function Rpg({ exit }) {
   return (
     <div className="rpg title">
       <Backdrop name="dawn" />
-      <button className="close" aria-label="SINGLOへもどる" onClick={exit}><X /></button>
+      {exit && <button className="close" aria-label="SINGLOへもどる" onClick={exit}><X /></button>}
       <div className="poster">
         <div className="sun" aria-hidden="true" />
         <div className="cast" aria-hidden="true">

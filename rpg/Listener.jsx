@@ -36,7 +36,7 @@ export function Listener({ blob, alone, best }) {
     <audio ref={audio} src={clip} onPlay={() => setOn(true)} onPause={() => setOn(false)} />
     <button onClick={() => (on ? audio.current.pause() : audio.current.play())}>{on ? <Pause size={18} /> : <Play size={18} />}いちばん心地よかったところ</button>
     {ai && !said && !ask && <button onClick={() => setAsk(true)}><Ear size={18} />AIに聴いてもらう</button>}
-    {ask && !said && <div className="asksend"><p>あなたの歌声を最長30秒、{ai} に送ります。SINGLOには保存しません。</p>
+    {ask && !said && <div className="asksend"><p>あなたの歌声を最長30秒、{ai} に送ります。このゲームには保存しません。</p>
       <label><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />18歳以上で、送ることに同意します</label>
       <button className="go" disabled={!ok || busy} onClick={send}>{busy ? "聴いています" : "送って聴いてもらう"}</button></div>}
     {msg && <p role="status">{msg}</p>}

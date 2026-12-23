@@ -223,8 +223,8 @@ try {
   await page.getByRole("button", { name: "もどる" }).click();
   await page.getByRole("button", { name: "メニュー" }).click();
   await page.getByRole("button", { name: "表紙へもどる" }).click();
-  await page.getByRole("button", { name: "SINGLOへもどる" }).click();
-  await page.locator(".rpg-door").waitFor();
+  assert.equal(await page.getByText("SINGLO").count(), 0); assert.equal(await page.getByRole("button", { name: "SINGLOへもどる" }).count(), 0);
+  await page.locator(".rpg.title").waitFor();
   await page.waitForTimeout(500);
   await shot("home");
   assert.deepEqual(errors, []);

@@ -220,14 +220,15 @@ function App() {
     if (queue[0] === r.sid && r.mic && !r.practice) U(queue.slice(1));
     M("result");
   }
-  const [rpg, setRpg] = useState(location.hash === "#rpg");
+  const [rpg, setRpg] = useState(!location.hash.startsWith("#singlo")), // 開くとサビどろぼう。前からある歌唱アプリは /app/#singlo だけに残す
+    [back] = useState(!rpg);
   const openRpg = (on) => {
-    window.history.replaceState(null, "", on ? "#rpg" : location.pathname);
+    window.history.replaceState(null, "", on ? "#rpg" : "#singlo");
     setRpg(on);
   };
   let remote = useHost(queue, U);
   if (location.hash.startsWith("#remote=")) return <Remote />;
-  if (rpg) return <Rpg exit={() => openRpg(false)} />;
+  if (rpg) return <Rpg exit={back ? () => openRpg(false) : undefined} />;
   if (run) return <Player {...{ run, finish }} />;
   let icons = [
     House,
