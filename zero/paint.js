@@ -26,7 +26,7 @@ export function tag(c, flip) { // flip 0 = 表, 1 = 裏
   g.fillStyle = back ? "#f0dcb4" : "#54231d"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${h * (back ? .2 : .25)}px "Yuji Zero"`; g.fillText(back ? "開店準備中" : "営業中", 0, -h * .005); g.restore();
 }
 const NOTES = [[0, 2], [1.1, 3], [1.8, 5], [2.6, 6], [3.6, 5], [4.2, 3], [5.1, 2], [6.6, 2], [7.7, 3], [8.5, 5], [9.1, 7], [9.8, 6], [10.6, 5]];
-export function tv(c, s, t, img) { // s = { on, ch, ep, at }
+export function tv(c, s, t, img, hero = "f") { // s = { on, ch, ep, at }
   const g = c.getContext("2d"), w = c.width, h = c.height, k = t - s.at; g.clearRect(0, 0, w, h); if (!s.on) return;
   g.save(); const o = clamp(k / .12), v = clamp((k - .1) / .28); g.beginPath(); g.roundRect(w / 2 - w / 2 * o, h / 2 - (h / 2 - 2) * v - 2, w * o, (h - 4) * v + 4, 34 * v); g.clip();
   g.fillStyle = "#0b1626"; g.fillRect(0, 0, w, h); const line = (y, x0, x1, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let x = x0; x <= x1; x += 5) g[x === x0 ? "moveTo" : "lineTo"](x, y(x)); g.stroke(); };
@@ -36,13 +36,13 @@ export function tv(c, s, t, img) { // s = { on, ch, ep, at }
   } else if (s.ch >= 0) {
     const u = k - .4;
     if (s.ch < 2) {
-      g.fillStyle = "#13233c"; g.fillRect(0, h * .0, w, h * .62); const n = img("noise"), me = img("sing_f"), hit = Math.sin(u * 2.2) > .8; if (n) { const hh = h * .5, ww = hh * n.width / n.height; g.save(); g.translate(w * .77 + (hit ? Math.sin(u * 80) * 7 : 0), h * .33); g.globalAlpha = hit ? .7 : 1; g.drawImage(n, -ww / 2, -hh / 2, ww, hh); g.restore(); } if (me) { const hh = h * 1.05; g.drawImage(me, w * .02, h * .06, hh * me.width / me.height, hh); }
+      g.fillStyle = "#13233c"; g.fillRect(0, h * .0, w, h * .62); const n = img("noise"), me = img(hero === "m" ? "hero_m" : "sing_f"), hit = Math.sin(u * 2.2) > .8; if (n) { const hh = h * .5, ww = hh * n.width / n.height; g.save(); g.translate(w * .77 + (hit ? Math.sin(u * 80) * 7 : 0), h * .33); g.globalAlpha = hit ? .7 : 1; g.drawImage(n, -ww / 2, -hh / 2, ww, hh); g.restore(); } if (me) { const hh = h * (hero === "m" ? 1.5 : 1.05); g.drawImage(me, w * (hero === "m" ? -.02 : .02), h * .06, hh * me.width / me.height, hh); }
       line((x) => h * .27 + Math.sin(x * .09 - u * 16) * 13 * Math.sin((x - w * .4) / (w * .26) * Math.PI), w * .4, w * .66, "#8ff0dc", 5); g.fillStyle = "rgba(6,12,24,.93)"; g.fillRect(0, h * .62, w, h * .38);
       if (s.ch === 0) { const X = w * .42; NOTES.forEach(([a, p]) => { const x = X + ((a - (u * 1.6) % 11.5) * 74), done = x < X; for (const xx of [x, x + 11.5 * 74]) { g.fillStyle = xx < X ? "#8ff0dc" : "#6f82b4"; g.beginPath(); g.roundRect(xx, h * .93 - p * 13, 58, 13, 6); g.fill(); } }); g.fillStyle = "#fff"; g.fillRect(X, h * .64, 3, h * .34); if (hit) text(w * .77, h * .12, T.tv.hit, 34, "#fff2c8", YUJI, "center", w * .42); }
       else { line((x) => h * .8 + Math.sin(x * .05 + u * 5) * Math.sin(x * .013 - u) * 34, 14, w - 14, "#8ff0dc", 4); text(w / 2, h * .68, T.tv.free, 26, "#e8c17c"); }
       g.fillStyle = "#2b1520"; g.fillRect(w * .52, 16, w * .44, 12); g.fillStyle = "#d8574a"; g.fillRect(w * .52, 16, w * .44 * (1 - (u * .06) % .8), 12);
     } else if (s.ch === 2) {
-      const me = img("hero_m"), lv = Math.floor((u % 6) / 2); if (me) { const hh = h * 1.62; g.drawImage(me, w * -.045, h * .08, hh * me.width / me.height, hh); } text(w * .7, h * .17, `Lv.${lv + 1} → Lv.${lv + 2}`, 38, "#fff2c8", MIN); T.tv.stats.forEach((n, i) => { const y = h * (.34 + i * .145); text(w * .44, y, n, 27, "#cfd6ea", MIN, "left", w * .15); g.fillStyle = "#22314f"; g.fillRect(w * .6, y - 7, w * .34, 14); g.fillStyle = "#e8a94f"; g.fillRect(w * .6, y - 7, w * .34 * clamp(.24 + i * .06 + lv * .13 + .13 * clamp((u % 2) * 1.4)), 14); });
+      const me = img("hero_" + hero), lv = Math.floor((u % 6) / 2); if (me) { const hh = h * 1.62; g.drawImage(me, w * -.045, h * .08, hh * me.width / me.height, hh); } text(w * .7, h * .17, `Lv.${lv + 1} → Lv.${lv + 2}`, 38, "#fff2c8", MIN); T.tv.stats.forEach((n, i) => { const y = h * (.34 + i * .145); text(w * .44, y, n, 27, "#cfd6ea", MIN, "left", w * .15); g.fillStyle = "#22314f"; g.fillRect(w * .6, y - 7, w * .34, 14); g.fillStyle = "#e8a94f"; g.fillRect(w * .6, y - 7, w * .34 * clamp(.24 + i * .06 + lv * .13 + .13 * clamp((u % 2) * 1.4)), 14); });
     } else {
       text(w / 2, h * .13, T.tv.compare, 32, "#fff2c8", YUJI); const m = clamp(u / 2.6); g.strokeStyle = "#1f2f4d"; g.lineWidth = 1; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(40, h * (.28 + i * .13)); g.lineTo(w - 40, h * (.28 + i * .13)); g.stroke(); } line((x) => h * .62 + Math.sin(x * .021) * 26 + Math.sin(x * .11) * 15, 40, w - 40, "#5f719d", 4); line((x) => h * .55 + Math.sin(x * .021) * 44, 40, 40 + (w - 80) * m, "#8ff0dc", 6); text(w * .24, h * .91, T.tv.then, 24, "#8595bd"); text(w * .5, h * .91, T.tv.now, 24, "#8ff0dc");
     }

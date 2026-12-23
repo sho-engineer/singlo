@@ -14,10 +14,11 @@ const files = import.meta.glob("./img/*", { eager: true, query: "?url", import: 
 const END = 18, ROOM = [8.9, 13.6], TITLE = 17.4;
 
 // ---- 見つけたものは、カメラの位置とは別に、この端末の中だけに残す
-const KEY = "sabi-zero", blank = () => ({ found: [], tapes: [], lit: false, met: false, again: false, guided: false, quiet: false });
+const KEY = "sabi-zero", blank = () => ({ found: [], tapes: [], lit: false, met: false, again: false, guided: false, quiet: false, hero: "f" });
 const ask = new URLSearchParams(location.search), LK = "sabi-zero-lang"; let kept = null; try { kept = localStorage.getItem(LK); } catch { /* 同上 */ } setLang(fit(ask.get("lang")) || fit(kept) || (navigator.languages || [navigator.language]).map(fit).find(Boolean) || "en");
 let mem = blank(); try { mem = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { /* 保存できない端末でも遊べる */ }
 if (mem.lit || mem.met) mem.again = true;
+if (/^[mf]$/.test(ask.get("hero"))) mem.hero = ask.get("hero");
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* 同上 */ } };
 const find = (id) => { C.hit("item"); C.hit("item:" + id); if (!mem.found.includes(id)) { mem.found.push(id); save(); } };
 
@@ -93,8 +94,8 @@ const FACE = { hero: [10, 0], lolo: [1], shihan: [2], riku: [3], ai: [4], twins:
 function panel(id) {
   const box = $("#panel"); box.innerHTML = ""; const b = el("button", "back", ICON.back + "<span>" + (s.tape && s.slotTo ? T.ui.eject : T.ui.back) + "</span>"); b.onclick = back; box.append(b); const card = el("div", "card"); card.tabIndex = -1;
   if (id === "deck" && s.slotTo && s.tape) {
-    const [tid, img] = s.tape, [, name, , role, line, text] = T.tapes[tid]; if (img) { const w = el("div", "who" + (tid === "lolo" ? " lolo" : img.includes(",") ? " two" : "")); for (const i of img.split(",")) { const m = new Image(); m.src = url(i); m.alt = name; w.append(m); } box.append(w); }
-    card.innerHTML = tid === "blank" ? `<h2>${name}</h2><p class="line">${line}</p><p>${text}</p>` : `<p class="kick">${T.deck.head}</p><h2>${name}</h2><p class="sub">${role}</p><p class="line">${line}</p><p>${text}</p>`; const r = el("div", "row"), e = el("button", "btn", T.deck.stop); e.onclick = back; r.append(e); card.append(r); box.append(card);
+    const [tid, img] = s.tape, [, name, , role, line, text] = T.tapes[tid]; if (img) { const w = el("div", "who" + (tid === "lolo" ? " lolo" : img.includes(",") ? " two" : "")); for (const i of img.split(",")) { const m = new Image(); m.src = url(i); m.alt = name; if (tid === "hero") m.dataset.hero = i.slice(-1); w.append(m); } box.append(w); }
+    card.innerHTML = tid === "blank" ? `<h2>${name}</h2><p class="line">${line}</p><p>${text}</p>` : `<p class="kick">${T.deck.head}</p><h2>${name}</h2><p class="sub">${role}</p><p class="line">${line}</p><p>${text}</p>`; const r = el("div", "row"), e = el("button", "btn", T.deck.stop); e.onclick = back; r.append(e); if (tid === "hero") card.append(heroPick()); card.append(r); box.append(card); paintHero();
   } else if (id === "deck") {
     card.classList.add("cast"); card.append(el("p", "kick", T.items.deck[0]), el("h2", "", T.deck.head), el("p", "sub", T.deck.help)); const r = el("div", "rack"); for (const x of TAPES) { const got = mem.tapes.includes(x[0]), f = FACE[x[0]], w = T.tapes[x[0]], role = x[0] === "hero" ? T.deck.hero : w[3]; const k = el("button", "tape" + (got ? " got" : ""), `<span class="face">${f ? f.map((n) => `<i style="--n:${n}"></i>`).join("") : "？"}</span><span class="nm"><b>${w[2]}</b>${role && !/^[?？]/.test(role) ? `<small>${role}</small>` : ""}</span>`); k.style.setProperty("--c", x[2]); k.dataset.tape = x[0]; k.setAttribute("aria-label", `${w[2]}${got ? ` (${T.ui.heard})` : ""}`); k.onclick = () => { if (!s.slotTo) open("tape", x[0], k); }; r.append(k); } card.append(r); box.append(card);
   } else if (id === "tv") {
@@ -204,12 +205,17 @@ const title = $("#title");
 function titleView() { const own = LANG === "ja"; title.innerHTML = `<h1>${T.name}</h1>${own ? "" : '<p class="orig" lang="ja">サビどろぼう</p>'}<p class="tag">${T.tagline}</p>`; const r = el("div", "row"); for (const [n, f] of [[T.end.shop, () => goTo(10.4)], [T.end.again, () => goTo(0)], [T.end.memo, (e) => open("menu", "memo", e.currentTarget)], [T.end.note, () => write(0)]]) { const b = el("button", "btn", n); b.onclick = f; r.append(b); } title.append(r, el("small", "", mem.lit ? T.end.lit : T.end.dark), el("small", "", T.end.about)); }
 const write = (tab) => { setTab(tab); goTo(10.4, () => open("item", "note", spots.note)); };
 
+// ---- 主人公の姿。冒頭・目次・主人公のテープのどこで変えても、全部の場面に効く
+function heroPick() { const d = el("div", "hpick"); d.setAttribute("role", "group"); d.append(el("small")); for (const h of ["m", "f"]) { const b = el("button", "btn"); b.dataset.pick = h; b.onclick = () => { mem.hero = h; save(); sound.hit("click"); paintHero(); }; d.append(b); } fillHero(d); return d; }
+function fillHero(d) { d.setAttribute("aria-label", T.hero.pick); d.firstChild.textContent = T.hero.pick; for (const b of d.querySelectorAll("button")) { b.textContent = T.hero[b.dataset.pick]; b.setAttribute("aria-pressed", b.dataset.pick === mem.hero); } }
+function paintHero() { document.querySelectorAll(".hpick").forEach(fillHero); document.querySelectorAll("[data-hero]").forEach((i) => i.classList.toggle("off", i.dataset.hero !== mem.hero)); }
+
 // ---- 目次（いつでも開ける）
 const CH = [.6, 3.0, 4.3, 6.8, 8.25, 10.4, 12.6, 15.2, 16.2, 18];
 function menu() {
   const m = $("#menu"); m.hidden = false; m.innerHTML = ""; const b = el("button", "back", ICON.back + "<span>" + T.ui.close + "</span>"); b.style.position = "fixed"; b.onclick = back; m.append(b); const go = (p, f) => { back(); setTimeout(() => goTo(p, f), 60); }; const list = (h, rows) => { const u = el("ul"); for (const [n, note, f] of rows) { const l = el("li"), k = el("button", "", `<span>${n}</span><small>${note}</small>`); k.onclick = f; l.append(k); u.append(l); } m.append(el("h2", "", h), u); };
-  const D = dial(tune); m.append(D); const M = T.menu; list(T.note.head, T.note.tabs.map((n, i) => [n, "", () => { back(); setTimeout(() => write(i), 60); }])); list(M.found, [...ITEMS.filter((id) => id !== "note").map((id) => [T.items[id][0], mem.found.includes(id) ? M.got : T.items[id][2], () => go(id === "tag" ? 8.25 : 10.4, () => { if (id !== "tag") open("item", id, spots[id]); })]), [M.tapes, fill(M.count, { n: mem.tapes.length, m: TAPES.length }), () => go(10.4, () => open("item", "deck", spots.deck))], [M.light, mem.lit ? M.lit : M.not, () => go(16.2)]]); list(M.scenes, CH.map((p, i) => [M.ch[i], "", () => go(p)]));
-  const o = [[calm ? M.calmOff : M.calm, calm ? M.calmOn : "", () => { calm = !calm; menu(); }], [M.wipe, "", () => { if (confirm(M.wipeAsk)) { mem = { ...blank(), quiet: mem.quiet }; save(); s.lit = 0; s.awake = 0; lines = 0; resetLend(); titleView(); menu(); } }]]; list(M.set, o); m.append(el("p", "fine", M.privacy)); m.scrollTop = 0; b.focus({ preventScroll: true });
+  const D = dial(tune); m.append(D, heroPick()); const M = T.menu; list(T.note.head, T.note.tabs.map((n, i) => [n, "", () => { back(); setTimeout(() => write(i), 60); }])); list(M.found, [...ITEMS.filter((id) => id !== "note").map((id) => [T.items[id][0], mem.found.includes(id) ? M.got : T.items[id][2], () => go(id === "tag" ? 8.25 : 10.4, () => { if (id !== "tag") open("item", id, spots[id]); })]), [M.tapes, fill(M.count, { n: mem.tapes.length, m: TAPES.length }), () => go(10.4, () => open("item", "deck", spots.deck))], [M.light, mem.lit ? M.lit : M.not, () => go(16.2)]]); list(M.scenes, CH.map((p, i) => [M.ch[i], "", () => go(p)]));
+  const o = [[calm ? M.calmOff : M.calm, calm ? M.calmOn : "", () => { calm = !calm; menu(); }], [M.wipe, "", () => { if (confirm(M.wipeAsk)) { mem = { ...blank(), quiet: mem.quiet, hero: mem.hero }; save(); s.lit = 0; s.awake = 0; lines = 0; resetLend(); titleView(); menu(); } }]]; list(M.set, o); m.append(el("p", "fine", M.privacy)); m.scrollTop = 0; b.focus({ preventScroll: true });
 }
 const tools = $("#tools"), bs = el("button"), bm = el("button", "", ICON.list), bk = el("button"); const setS = () => { bs.innerHTML = sound.on ? ICON.on : ICON.off; bs.setAttribute("aria-label", sound.on ? T.ui.soundOff : T.ui.soundOn); bs.setAttribute("aria-pressed", sound.on); }; sound.on = !mem.quiet; bs.onclick = () => { sound.toggle(); mem.quiet = !sound.on; if (mem.quiet) C.hit("mute"); save(); setS(); }; bm.onclick = () => { if (!locked()) open("menu", "menu", bm); }; bk.onclick = () => { C.hit("skip"); if (locked()) { history.go(-s.stack.length); setTimeout(() => goTo(END), 120); } else goTo(END); }; tools.append(bk, bs, bm);
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (mode !== "done") stopVoice(); sound.hide(); } else { sound.show(); last = performance.now(); } }); addEventListener("pagehide", () => voice.stop());
@@ -219,12 +225,12 @@ const caps = CAPTIONS.map(([a, b, c]) => { const p = el("p", c, "<span></span>")
 const fade = (p, o) => { const v = o < .01 ? 0 : o; if (p.o !== v) { p.style.opacity = v; p.style.visibility = v ? "visible" : "hidden"; p.o = v; } };
 
 // ---- 言葉。ラジオの針を動かすと、画面の言葉がその場で入れかわる
-const radio = $("#radio"), first = dial(tune); radio.append(first);
+const radio = $("#radio"), first = dial(tune); radio.append(first, heroPick());
 const measure = () => { for (const id in spots) spots[id].half = spots[id].firstChild.offsetWidth / 2; };
 function speak() {
   document.documentElement.lang = STATIONS.find((x) => x[0] === LANG)[2]; document.title = T.meta.title; $("#load p").textContent = T.ep0; caps.forEach((c, i) => { const [a, ...z] = T.caps[i].split("\n"); c.text = T.caps[i]; if (c.p.className === "place") c.p.firstChild.replaceChildren(el("b", "", a), z.join("\n")); else c.p.firstChild.textContent = c.talk ? "" : c.text; }); memo.forEach((c, i) => (c.p.firstChild.textContent = T.clock[i]));
   for (const id in spots) { const [n, tag] = T.items[id]; spots[id].firstChild.textContent = tag; spots[id].setAttribute("aria-label", id === "lolo" ? tag : fill(T.ui.look, { x: n, y: tag })); } turn[0].setAttribute("aria-label", T.ui.left); turn[1].setAttribute("aria-label", T.ui.right); stage.setAttribute("aria-label", T.meta.title); tools.setAttribute("aria-label", T.ui.index); radio.setAttribute("aria-label", T.dial.label);
-  bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = talkT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); measure(); document.fonts?.ready.then(measure);
+  bk.textContent = T.ui.skip; bk.setAttribute("aria-label", T.ui.skipAria); bm.setAttribute("aria-label", T.ui.index); setS(); hintT = talkT = 0; hint.classList.remove("on"); lendView(); titleView(); first.paint(); paintHero(); measure(); document.fonts?.ready.then(measure);
 }
 let tuning = 0; function tune(l) { setLang(l); C.hit("tune"); try { localStorage.setItem(LK, LANG); } catch { /* 同上 */ } sound.hit("tune"); speak(); document.documentElement.classList.add("tuning"); clearTimeout(tuning); tuning = setTimeout(() => document.documentElement.classList.remove("tuning"), 420); if (!$("#menu").hidden) { menu(); $("#menu .dial [aria-pressed=true]").focus({ preventScroll: true }); } }
 // 音は、はじめから鳴らす。ブラウザの決まりで、最初に触れるまでは鳴らせない
@@ -236,7 +242,7 @@ let tick = 0, before = "";
 function props(dt) {
   const e = smooth(.06, .44, s.item === "clock" ? s.f : 0), near = s.item === "clock" ? s.a : 0, w = (t % 4.6), jump = !calm && (w < .32 || (near > .05 && e < .01)) ? Math.sin(t * 52) * 2.6 : 0; const hour = 128.5 - 92 * e, minute = 102 - 1104 * e, second = 206 + jump - 2600 * e, key = [hour, minute, second].map((v) => v.toFixed(2)).join();
   if (key !== before) { P.hands(cc, { hour, minute, second }); world.put("hands", cc, 1); before = key; }
-  if (s.tv.on || s.tvWas) { P.tv(cv, s.tv, t, img); world.put("tv", cv, 1); s.tvWas = s.tv.on; }
+  if (s.tv.on || s.tvWas) { P.tv(cv, s.tv, t, img, mem.hero); world.put("tv", cv, 1); s.tvWas = s.tv.on; }
   s.slot += ((s.slotTo || 0) - s.slot) * Math.min(1, dt * 7); if (s.slot > .01 || s.slotWas) { if (s.slot > .9) s.turn = (s.turn || 0) + dt * 2.4; P.reels(cr, { tape: s.tape, turn: s.turn || 0, slot: s.slot }); world.put("reels", cr, 1); s.slotWas = s.slot > .01; }
   if (Math.abs(s.flip - s.flipTo) > .002 || !world.has("tag")) { s.flip += (s.flipTo - s.flip) * Math.min(1, dt * 8); if (Math.abs(s.flip - s.flipTo) < .01) s.flip = s.flipTo; P.tag(ct, s.flip); world.put("tag", ct, 1); }
 }
@@ -250,7 +256,7 @@ function roomSprites(dim) {
     { t: "door-l", x: 768 - dw / 2 - o * dw * 1.08, y: 512, w: dw, h: dh, Z: 1, a: s.q < 9.9 ? 1 : 0, dim: .92 }, { t: "door-r", x: 768 + dw / 2 + o * dw * 1.08, y: 512, w: dw, h: dh, Z: 1, a: s.q < 9.9 ? 1 : 0, dim: .92 }, { t: "tag", x: TAGX() - o * dw * 1.08, y: 455, w: portrait() ? 150 : 176, Z: 1, a: s.q < 9.9 ? 1 : 0, rot: calm ? 0 : Math.sin(t * 1.1) * .018 }];
 }
 const warm = (room = true) => lerp(room ? .84 : .66, 1.2, s.lit) + s.level * .35;
-const pair = (a, z = 0) => { const w = portrait() ? 452 : 600; return [{ t: "pair", x: 768 - (portrait() ? 0 : 20), y: 838 - w * .27 + (calm ? 0 : Math.sin(t * 2.3) * 2.5), w, Z: 1.5, a, rot: calm ? 0 : Math.sin(t * 1.15) * .008 }, { t: "wall", x: 768, y: 960, w: 2300, h: 300, Z: 1.38, a: 1 - z, dim: 1 }]; };
+const pair = (a, z = 0) => { const w = portrait() ? 452 : 600; return [{ t: mem.hero === "m" && pics.pair_m ? "pair_m" : "pair", x: 768 - (portrait() ? 0 : 20), y: 838 - w * .27 + (calm ? 0 : Math.sin(t * 2.3) * 2.5), w, Z: 1.5, a, rot: calm ? 0 : Math.sin(t * 1.15) * .008 }, { t: "wall", x: 768, y: 960, w: 2300, h: 300, Z: 1.38, a: 1 - z, dim: 1 }]; };
 
 // ---- 描く
 let last = performance.now(), callT = 0;
@@ -309,8 +315,8 @@ function draw(now) {
 // ---- 読みこみ: はじめの場面 → 町 → 店 の順に先読みする
 let wait = true; const load = (n) => new Promise((r) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => { pics[n] = i; world.put(n, i); r(); }); i.onerror = () => r(); i.src = url(n); });
 async function start() {
-  size(); scrollTo(0, 0); speak(); watch(); const need = ["dawn-d", "rain-d", "dawn", "rain", "pair", "wall"]; let n = 0; await Promise.all([...need.map((x) => load(x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...["Yuji Zero", "Shippori Zero", ...({ zh: ["Mashan Zero", "Song Zero"], th: ["Charm Zero", "Thai Zero"] }[LANG] || [])].map((f) => document.fonts?.load(`500 20px "${f}"`, { zh: "副", th: "ก" }[LANG] || "Aサ").catch(() => 0))]);
-  requestAnimationFrame(draw); for (const k of [["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_m"]]) await Promise.all(k.map(load)); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
+  size(); scrollTo(0, 0); speak(); watch(); const need = ["dawn-d", "rain-d", "dawn", "rain", mem.hero === "m" ? "pair_m" : "pair", "wall"]; let n = 0; await Promise.all([...need.map((x) => load(x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...["Yuji Zero", "Shippori Zero", ...({ zh: ["Mashan Zero", "Song Zero"], th: ["Charm Zero", "Thai Zero"] }[LANG] || [])].map((f) => document.fonts?.load(`500 20px "${f}"`, { zh: "副", th: "ก" }[LANG] || "Aサ").catch(() => 0))]);
+  requestAnimationFrame(draw); for (const k of [["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_m", "hero_f", mem.hero === "m" ? "pair" : "pair_m"]]) await Promise.all(k.map(load)); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
 }
 let ready = false; start();
 // 動作確認用（?check のときだけ）
