@@ -250,10 +250,9 @@ function props(dt) {
 const DOOR = () => (portrait() ? 1080 : 1480), openD = () => smooth(8.55, 9.7, s.q), TAGX = () => 768 - (portrait() ? 128 : 190);
 function roomSprites(dim) {
   const off = s.item && s.item !== "photo" ? s.a : 0, dh = DOOR(), dw = dh / 2, o = openD(), bob = calm ? 0 : Math.sin(t * 1.5) * 5 * s.awake, look = s.call && SPOT[s.call] ? clamp(((SPOT[s.call][0] + SPOT[s.call][2]) / 2 - 950) / 600, -.4, .3) * .35 : 0; s.tiltL = lerp(s.tiltL || 0, look + (t - (s.poke || -9) < .5 ? Math.sin(t * 24) * .07 : 0), .08);
-  const mu = smooth(13.95, 14.8, s.q) * (1 - smooth(15.7, 16.3, s.q)); const L = 1 + s.level * .5;
+  const L = 1 + s.level * .5;
   return [{ t: "clock", x: 796, y: 182.5, w: 272, Z: Zc, dim, warm: warm() }, { t: "hands", x: CK.x, y: CK.y, w: 206, Z: Zc, dim }, { t: "tv", x: 743, y: 425, w: 128, h: 95, Z: Ztv }, { t: "reels", x: 756, y: 712, w: 104, h: 57, Z: Zd }, { t: "photo", x: 1035, y: 233, w: 118, Z: Zp, dim: dim * .8, rot: -.03, tint: [1, .9, .78] }, { t: "note", x: 455, y: 822, w: 250, Z: SPOT.note[4], dim }, { t: "remote", x: 1098, y: 750, w: 112, Z: SPOT.remote[4], dim: dim * .9 },
     { t: "lolo-off", x: 950, y: 396 + bob, w: 166, Z: 2.3, dim: dim * .82, rot: s.tiltL, a: s.awake > .98 ? 0 : 1 - off * .85 }, { t: "lolo", x: 950, y: 396 + bob, w: 166, Z: 2.3, dim: dim * L, rot: s.tiltL, a: s.awake * (1 - off * .85) },
-    { t: "mute", x: 768, y: 590 - mu * 26, w: portrait() ? 330 : 400, Z: 1.25, dim: .62, a: mu, tint: [.82, .84, 1.1] },
     { t: "door-l", x: 768 - dw / 2 - o * dw * 1.08, y: 512, w: dw, h: dh, Z: 1, a: s.q < 9.9 ? 1 : 0, dim: .92 }, { t: "door-r", x: 768 + dw / 2 + o * dw * 1.08, y: 512, w: dw, h: dh, Z: 1, a: s.q < 9.9 ? 1 : 0, dim: .92 }, { t: "tag", x: TAGX() - o * dw * 1.08, y: 455, w: portrait() ? 150 : 176, Z: 1, a: s.q < 9.9 ? 1 : 0, rot: calm ? 0 : Math.sin(t * 1.1) * .018 }];
 }
 const warm = (room = true) => lerp(room ? .84 : .66, 1.2, s.lit) + s.level * .35;
@@ -264,7 +263,10 @@ let last = performance.now(), callT = 0;
 function draw(now) {
   requestAnimationFrame(draw); if (document.hidden) return; const raw = (now - last) / 1000, dt = Math.min(.12, raw); last = now; if (calm) t += dt * .35; else t += dt;
   if (raw < 1.5) { slow = slow * .94 + raw * .06; if (++tick > (slow > .07 ? 24 : 120) && slow > .045 && quality > (slow > .07 ? .42 : .62)) { quality *= slow > .07 ? .7 : .82; tick = 0; size(); } }
-  s.q += (s.p - s.q) * (calm ? 1 : 1 - Math.exp(-dt * 15)); if (Math.abs(s.p - s.q) < .0004) s.q = s.p; if (!inRoom() && !locked()) s.look *= .9; s.look2 += (s.look - s.look2) * Math.min(1, dt * 14);
+  const q0 = s.q; s.q += (s.p - s.q) * (calm ? 1 : 1 - Math.exp(-dt * 15)); s.un = mode === "done" ? Math.min(1, (s.un || 0) + dt / (calm ? .8 : 2.8)) : 0;
+  // ミュートの場面は、はやく送っても通り過ぎない（見えてから先へ）。声を届けている間と、ほどけている間は、そこで待つ
+  if (s.q > q0 && s.q > 13.9 && q0 < 16.6) { const lo = Math.max(q0, 13.9); if (mode !== "idle" && s.un < 1) s.q = Math.min(s.q, 16.6); else if (mode === "idle" && !calm) s.q = Math.min(s.q, lo + dt * (lo > 15.7 ? .5 : 1.2)); }
+  if (Math.abs(s.p - s.q) < .0004) s.q = s.p; if (!inRoom() && !locked()) s.look *= .9; s.look2 += (s.look - s.look2) * Math.min(1, dt * 14);
   const q = s.q, on = s.stack.some((x) => x.kind === "item"); if (s.auto) { if (s.auto.wait > 0) s.auto.wait -= dt; else { s.f = Math.min(s.auto.to, s.f + dt * s.auto.to / (calm ? .3 : s.auto.sec)); if (s.f >= s.auto.to) s.auto = null; } }
   if (!on && s.item) { s.f = Math.max(0, s.f - dt * (calm ? 9 : 1.5)); } const goal = on ? 1 : s.item && s.f > .22 ? 1 : 0; s.a = calm ? goal : clamp(s.a + Math.sign(goal - s.a) * dt / .85 * (Math.abs(goal - s.a) > dt / .85 ? 1 : 0) + (Math.abs(goal - s.a) <= dt / .85 ? goal - s.a : 0)); if (!s.a && !on && s.item) { s.item = null; s.f = 0; } s.closing = !on && !!s.item;
   const a = s.a * s.a * (3 - 2 * s.a); s.lit += ((mem.lit ? 1 : 0) - s.lit) * Math.min(1, dt * 1.1); s.flash = Math.max(0, (s.flash || 0) - dt * .8); if (q > 12.3 && !mem.met) { mem.met = true; save(); } s.awake += (((mem.met && (q > 12.15 || mem.again || s.poke)) ? 1 : 0) - s.awake) * Math.min(1, dt * 5);
@@ -294,7 +296,7 @@ function draw(now) {
   g.clearRect(0, 0, W, H); const k = W / world.w, out = q < 3.05 ? smooth(2.3, 3.05, q) : q < 8 ? 1 - smooth(7.6, 8, q) : q < 16.9 ? 0 : (lateLit ? .12 : 1) * smooth(16.9, TITLE, q); P.rain(g, W, H, t, Math.max(out, s.item === "window" ? mix : 0));
   if (q < 3) { const amp = smooth(0, .4, q + .3) * (1 - smooth(2.7, 3, q)); if (amp > .01) { g.globalAlpha = amp; P.wave(g, W, H, H * (portrait() ? .33 : .3), t, H * .028 * (1 + smooth(1.4, 2.1, q)), smooth(2.12, 2.4, q)); g.globalAlpha = 1; } }
   if (hole && s.f < .62) P.glass(g, { x: hole.x * k, y: hole.y * k }, 104 * world.place(camA, CK.x, CK.y, Zc).k * k, s.f * 5 + (calm ? 0 : t * .012), smooth(.04, .14, s.f) * (1 - smooth(.4, .56, s.f)));
-  const rib = smooth(13.75, 14.9, q) * (1 - smooth(16.6, 17.3, q)); P.tapes(g, W, H, t, rib * (1 - s.g) * lerp(1, .74, smooth(15.6, 16, q))); if (s.level > .03 && q > 15) P.wave(g, W, H, H * .46, t * 1.6, H * .11 * s.level, 0, "255,214,150");
+  const rib = smooth(13.75, 14.9, q) * (1 - smooth(16.6, 17.3, q)); P.tapes(g, W, H, t, rib * (1 - s.g) * lerp(1, .74, smooth(15.6, 16, q))); { const mu = smooth(14, 14.8, q) * (1 - smooth(16.65, 17.1, q)); P.mute(g, pics.mute, W, H, t, mu, s.g, s.un, calm); P.tapes(g, W, H, t, rib * (1 - s.g), 1); } if (s.level > .03 && q > 15) P.wave(g, W, H, H * .46, t * 1.6, H * .11 * s.level, 0, "255,214,150");
   // 押せる範囲
   const room = q > ROOM[0] + .5 && q < ROOM[1] && !s.item, cam = A === "room" ? camA : null;
   for (const id in spots) { const b = spots[id]; let r = SPOT[id], ok = !!cam && (id === "tag" ? q > 7.95 && q < 9.1 && !s.item : room && (id !== "remote" || true)); if (id === "tag") { const x = TAGX() - openD() * DOOR() / 2 * 1.08, w = portrait() ? 75 : 88; r = [x - w, 380, x + w, 545, 1]; }

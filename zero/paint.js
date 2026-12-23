@@ -60,9 +60,20 @@ export function wave(g, w, h, y, t, amp, cut, col = "255,232,190") { // cut 0〜
 }
 // 磁気テープ: 画面の端から伸び、amount に合わせてそのまま巻き戻る。細く、つやがあり、ゆっくりねじれる
 const TAPE = Array.from({ length: 34 }, (_, i) => { const r = (n) => { const v = Math.sin(i * 91.7 + n * 37.3) * 43758.5; return v - Math.floor(v); }; const side = i % 4, a = -.02 + 1.04 * r(1), b = -.02 + 1.04 * r(2), P = [[-.08, a], [1.08, a], [a, -.08], [a, 1.08]][side], Q = [[1.08, b], [-.08, b], [b, 1.08], [b, -.08]][side], m = (v) => .5 + (v - .5) * 1.9; return { P, Q, c1: [m(r(3)), m(r(4))], c2: [m(r(5)), m(r(6))], w: .6 + r(7) * .75, d: r(9) * .5, s: r(10), lap: r(11) * .5 }; });
-export function tapes(g, w, h, t, amount) {
-  if (amount < .004) return; const k = Math.max(9, Math.min(w, h) * .034), N = 30; g.fillStyle = `rgba(8,6,14,${.58 * amount})`; g.fillRect(0, 0, w, h); g.lineCap = "butt"; g.lineJoin = "round";
-  for (const p of TAPE) { const len = clamp((amount - p.d * .6) / (1 - p.d * .6)); if (len <= 0) continue; const pts = [], W = k * p.w;
+const OVER = [[-.08, .50, 1.08, .62, .3], [1.08, .40, -.08, .56, .8], [-.08, .66, 1.08, .46, .6]].map(([a, b, c, d, s], i) => ({ P: [a, b], Q: [c, d], c1: [.3, b + .05], c2: [.7, d - .06], w: .8 + i * .12, d: i * .2, s, lap: .12 }));
+// ミュート: テープに巻かれて立つ。un 0〜1 で、すそからほどけて、光になってのぼる
+export function mute(g, im, w, h, t, a, light, un, calm) {
+  if (!im || a < .01 || un >= 1) return; const low = h < 520, H = low ? h * .84 : h * .56, k = H / im.height, W = im.width * k, cx = low ? w * .17 : w * .5, y0 = low ? h * .13 : Math.max(58, h * .1) + (1 - a) * 18, x0 = cx - W / 2, gx = x0 + W * .645, gy = y0 + H * .287;
+  g.save(); g.globalCompositeOperation = "lighter"; const R = H * (.62 + light * .5 + un * .7), r = g.createRadialGradient(gx, gy, 0, gx, gy, R), b = a * (.26 + light * .4) * (1 - un * un); r.addColorStop(0, `rgba(255,196,120,${b})`); r.addColorStop(.4, `rgba(214,120,60,${b * .4})`); r.addColorStop(1, "rgba(120,60,40,0)"); g.fillStyle = r; g.fillRect(0, 0, w, h); g.restore();
+  if (un < .001 || calm) { g.globalAlpha = a * (1 - un); g.drawImage(im, x0, y0, W, H); g.globalAlpha = 1; return; }
+  const N = 75, sh = im.height / N;
+  for (let i = 0; i < N; i++) { const v = i / N, l = clamp((un * 1.75 - (1 - v) * .75)), o = l * l; if (l >= 1) continue; g.globalAlpha = a * (1 - o); g.drawImage(im, 0, i * sh, im.width, sh + .6, x0 + Math.sin(i * 1.9 + t * 1.4) * o * W * 1.1 + (i % 2 ? 1 : -1) * o * W * .5, y0 + v * H - o * H * .3, W, H / N + .8); }
+  g.globalCompositeOperation = "lighter"; for (let i = 0; i < 46; i++) { const q = (n) => { const v = Math.sin(i * 51.3 + n * 17.7) * 9137.3; return v - Math.floor(v); }, u = clamp(un * 1.7 - q(1) * .7); if (u <= 0 || u >= 1) continue; g.globalAlpha = Math.sin(u * Math.PI) * a; g.fillStyle = q(4) > .5 ? "#ffd9a0" : "#ff9c5a"; g.beginPath(); g.arc(cx + (q(2) - .5) * W * (1 + u * 1.4), y0 + H * (.95 - q(3) * .7) - u * H * .5, 1.2 + q(5) * 2.4, 0, TAU); g.fill(); }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+export function tapes(g, w, h, t, amount, over) { // over: 人の手前にかかる数本だけ
+  if (amount < .004) return; const k = Math.max(9, Math.min(w, h) * .034), N = 30; if (!over) { g.fillStyle = `rgba(8,6,14,${.58 * amount})`; g.fillRect(0, 0, w, h); } g.lineCap = "butt"; g.lineJoin = "round";
+  for (const p of over ? OVER : TAPE) { const len = clamp((amount - p.d * .6) / (1 - p.d * .6)); if (len <= 0) continue; const pts = [], W = k * p.w;
     for (let i = 0; i <= N; i++) { const u = i / N * len, v = 1 - u, o = Math.sin(u * 9 + p.s * 12) * p.lap * .16, f = (a) => v ** 3 * p.P[a] + 3 * v * v * u * p.c1[a] + 3 * v * u * u * p.c2[a] + u ** 3 * p.Q[a]; pts.push([(f(0) + o) * w + Math.sin(t * .7 + u * 7 + p.s * 9) * k * .3, (f(1) + Math.cos(u * 8 + p.s * 7) * p.lap * .09) * h + Math.cos(t * .6 + u * 6 + p.s * 5) * k * .3]); }
     const path = (off) => { g.beginPath(); for (let i = 0; i <= N; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = pts[i][0] - (b[1] - a[1]) / l * off, y = pts[i][1] + (b[0] - a[0]) / l * off; if (!i) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); };
     g.strokeStyle = "rgba(4,3,8,.55)"; g.lineWidth = W + 7; path(3); g.strokeStyle = "#1a0f10"; g.lineWidth = W + 1.6; path(0); g.strokeStyle = p.s > .5 ? "#2b1815" : "#35201b"; g.lineWidth = W; path(0); g.strokeStyle = "rgba(120,72,54,.55)"; g.lineWidth = 1.2; path(W * .44);
