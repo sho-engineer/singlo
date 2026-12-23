@@ -207,8 +207,8 @@ const title = $("#title");
 function titleView() { const own = LANG === "ja"; title.innerHTML = `<h1>${T.name}</h1>${own ? "" : '<p class="orig" lang="ja">サビどろぼう</p>'}<p class="tag">${T.tagline}</p>`; const r = el("div", "row"); for (const [n, f] of [[T.end.shop, () => goTo(10.4)], [T.end.again, () => goTo(0)], [T.end.memo, (e) => open("menu", "memo", e.currentTarget)], [T.end.note, () => write(0)]]) { const b = el("button", "btn", n); b.onclick = f; r.append(b); } title.append(r, el("small", "", mem.lit ? T.end.lit : T.end.dark), el("small", "", T.end.about)); }
 const write = (tab) => { setTab(tab); goTo(10.4, () => open("item", "note", spots.note)); };
 
-// ことばごとに住所を分ける（/ が日本語、/en/ など）。アドレス欄をそのまま送れば、その言葉の画像と題名が出る
-function address() { if (!WEB || !PATH.test(location.pathname)) return location.href; const q = new URLSearchParams(location.search); q.delete("lang"); const t = String(q).replace(/=(?=&|$)/g, ""); return (LANG === "ja" ? "/" : `/${LANG}/`) + (t && "?" + t) + location.hash; }
+// ことばごとに住所を分ける（/ が日本語、/en/ など。/ja/ で開いた人は /ja/ のまま）。アドレス欄をそのまま送れば、その言葉の画像と題名が出る
+function address() { if (!WEB || !PATH.test(location.pathname)) return location.href; const q = new URLSearchParams(location.search); q.delete("lang"); const t = String(q).replace(/=(?=&|$)/g, ""); return (LANG === "ja" && inUrl !== "ja" ? "/" : `/${LANG}/`) + (t && "?" + t) + location.hash; }
 // ---- 主人公の姿。冒頭・目次・主人公のテープのどこで変えても、全部の場面に効く
 function heroPick() { const d = el("div", "hpick"); d.setAttribute("role", "group"); d.append(el("small")); for (const h of ["m", "f"]) { const b = el("button", "btn"); b.dataset.pick = h; b.onclick = () => { mem.hero = h; save(); sound.hit("click"); paintHero(); }; d.append(b); } fillHero(d); return d; }
 function fillHero(d) { d.setAttribute("aria-label", T.hero.pick); d.firstChild.textContent = T.hero.pick; for (const b of d.querySelectorAll("button")) { b.textContent = T.hero[b.dataset.pick]; b.setAttribute("aria-pressed", b.dataset.pick === mem.hero); } }
