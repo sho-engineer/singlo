@@ -8,7 +8,7 @@ import { lit } from "./scene";
 import { moodOf } from "./mood";
 import { Listener } from "./Listener";
 import { Stage } from "./Stage";
-import { Brush, Roll, named } from "./ui";
+import { Brush, Roll, art, named } from "./ui";
 import { amb } from "./amb";
 
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
@@ -23,6 +23,7 @@ export function Result({ r, save, children }) {
       {r.lost && <p className="carry">ロロが、のど飴をくれた。<span className="nb">つぎは、少し打たれ強い。</span></p>}
       {r.heard && <>
         <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
+        {r.word && <p className="word"><span className={"round " + r.word.face}><img src={art(r.word.face)} alt="" /></span><span><small>{r.word.who}</small>{r.word.text}</span></p>}
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
           <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={r.after.next ?? 1} aria-valuenow={r.after.next ? r.after.into : 1}><u style={{ width: (r.after.next ? r.after.into / r.after.next : 1) * 100 + "%" }} /></i>

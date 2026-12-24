@@ -20,7 +20,8 @@ import { askCard } from "./cards";
 import { feelOf, tintOf, HUES, WILD } from "./hue";
 import { spotOf, fair, Rise, sharedSpot, shareSpot } from "./spot";
 import { Bout, FINISH, TRICKS, paceOf } from "./foe";
-import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used } from "./Clash";
+import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
+import { Talk, afterword } from "./words";
 import { Se, loadSe } from "./se";
 import { amb } from "./amb";
 import { Hue, Truth, reach } from "./Hue";
@@ -129,6 +130,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pace: paceOf({ long: whole, free: !story }) }),
       clash = new Clash({ bout, se, scene: () => scene.current, foe: foe.name }), shown = {};
     clash.hint = () => !(asks && !chorus);
+    const talk = new Talk({ id: step?.id, again: book.current.n > 0, match: !!hue() && reach(hue(), heart.hue).power > 1, boss: !!step?.boss });
     Object.assign(r, { scores: [], phrases: [], techs: {}, beaten: 0, foes: [], ph, match });
     if (r.alone && window.MediaRecorder) try { r.chunks = []; r.rec = new MediaRecorder(r.stream); r.rec.ondataavailable = (e) => e.data.size && r.chunks.push(e.data); r.rec.start(); r.recAt = r.ctx.currentTime; } catch { r.rec = null; }
     setPhase("sing");
@@ -144,6 +146,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       scene.current?.hit(d);
       bout.left(hp / foe.hp);
       if (story && !go.over && near == null && hp <= go.least(full)) near = performance.now();
+      if (hp / foe.hp < 0.55) talk.hear("half", performance.now());
       const now = feelOf(foe, hp / foe.hp); // 見せかけの気持ちがはがれて、本音が見える
       if (now.hue !== heart.hue) { heart = now; if (now.say) { truth = now; seenAt = 0; } }
       if (hp) return was - hp;
@@ -164,6 +167,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       const s = strike({ acc: p.score, grade: gradeOf(p.score), techs: p.techs, stars: save.stars, charge: before ? 0 : charge, hero: { level: hero, rec: story ? step.rec : 1 + wave, equip: save.equip }, boost: (weak ? 1.25 : 1) * (p.steady ? 1.15 : 1) * (before ? 0.5 : 1.15) * tie.power }),
         b = bout.phrase({ score: p.score, long: p.long, techs: p.techs.length, damage: s.damage, calm: !!hush || soon > 0 });
       if (before) charge = Math.min(1, charge + p.score * 0.6); else charge = 0;
+      if (p.score >= 0.45) talk.praiseFor({ ...p, land: p.axes.land >= 0.75 }, performance.now());
       if (p.techs.includes("shakuri")) bout.heal(bout.max * 0.05); // なめらかな持ち上げで回復
       if (b.dodge) return;
       if (s.special && !telling() && performance.now() - (shown[s.special] || -1e5) > 12000) { shown[s.special] = performance.now(); flash({ tech: s.special }, 850); }
@@ -205,7 +209,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       show({ id: ++id, grade: { keep: "rainbow", cut: "red", gone: "blue" }[res.grade], power: power || null, text: KEEP_ROW[res.grade], keep: res.grade === "keep" });
       hush = null; rest = 0; se.mute = false;
       if (power) { scene.current?.play("magic"); se.play(res.grade === "keep" ? "hit3" : "hit1", { pan: 0.35 }); hit(power); }
-      if (hp) bout.hush(res.grade);
+      if (hp) { bout.hush(res.grade); talk.hear(res.grade === "keep" ? "kept" : "broke", performance.now()); }
       if (held) { held = false; later(() => r.fire(), 700); }
     }
     // 力つきた。歌が止まり、しばらくして結果へ
@@ -245,19 +249,21 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       r.raf = requestAnimationFrame(draw);
       if (now - last < 33) return;
       last = now;
-      clash.react(now);
+      clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
       if (fell) { view.current = { hp: hp / foe.hp, boss: step?.boss, foe: foe.art, hero: save.hero, down: 2, stage: bg, pale: 1, eat: 0.75, rage: true }; return setUi((u) => ({ ...u, fell: true, clash: null, note: null, soon: false, hush: null, until: null, telop: false, truth: null, near: null })); }
       if (next && now > next) { next = 0; wave++; foe = foeOf(wave); hp = foe.hp; heart = feelOf(foe); Object.assign(bout, { attack: foe.attack, moves: TRICKS[foe.id], rage: false, warn: null }); bout.heal(bout.max * 0.35); clash.foe = foe.name; if (scene.current) scene.current.gone = 0; }
       const on = Number.isFinite(trace.at(-1)), at = yt ? time() : null, mood = air.current;
       // 町の色: サビの前はうすく、サビで一気に戻る。1番まるごとは、敵がほどけるほど戻る
       const pale = clear || chorus ? 0 : story && whole ? 0.35 + 0.6 * (hp / foe.hp) : 1, fine = !pale && mood && mood !== "shower";
       view.current = { hp: hp / foe.hp, dead: !hp && !story, boss: step?.boss, foe: foe.art, hero: save.hero, down: bout.kneel ? 2 : bout.peril, menace: hp ? clash.menace : 0, rage: bout.rage && hp > 0, voice: on ? 0.35 + r.meter * 0.6 : 0, stage: clear ? lit(bg) : fine ? dry(bg) : bg, rain: !fine, eat: hush ? 1 : soon > 0 ? 0.45 : 0, chorus: 1 - pale, pale, mood };
-      if (match && at != null) pitchBoard(lane.current, match.song, (at - LAG) / UNIT, match.hits, quiet); else paint(lane.current, trace, { off: ph.off, hush: !!hush });
+      if (match && at != null && lane.current) pitchBoard(lane.current, match.song, (at - LAG) / UNIT, match.hits, quiet); else paint(lane.current, trace, { off: ph.off, hush: !!hush });
       if (truth && !seenAt && !hush && !(soon > 0) && now > cutEnd) { seenAt = now; scene.current?.play("guard"); }
       const cv = hp ? clash.view(now) : null;
       if (near && !nearAt && !hush && !(soon > 0) && now > cutEnd && !telling() && !(cv?.kneel || cv?.warn || cv?.say)) nearAt = now; // ほかの文が空いてから見せる
+      if (bout.peril && !bout.kneel) talk.hear("peril", now);
+      const titled = now >= telop && now - telop < 5200, said = talk.view(now, hp > 0 && !hush && !(soon > 0) && now > cutEnd && !telling() && !(nearAt && now - nearAt < 3000) && !(cv?.kneel || cv?.warn || cv?.say) && !(titled && !talk.now));
       const until = !chorus && mark?.sure && at != null ? mark.at - at : null;
-      setUi({ hp, foe, note, meter: r.meter, on, chorus, clear, charge, clash: cv, mark: asks && !chorus, soon: soon > 0, hush: hush ? hush.left / hush.sec : null, until: until > 0 && until < 9 ? Math.ceil(until) : null, telop: now >= telop && now - telop < 5200, heart, truth: truth && seenAt && now - seenAt < 2800 ? truth : null, near: nearAt && now - nearAt < 3200 ? (go.over ? "more" : "loose") : null, whole: story && !go.over && go.enough });
+      setUi({ hp, foe, note, meter: r.meter, on, chorus, clear, charge, clash: cv, mark: asks && !chorus, soon: soon > 0, hush: hush ? hush.left / hush.sec : null, until: until > 0 && until < 9 ? Math.ceil(until) : null, telop: titled && !said, said, heart, truth: truth && seenAt && now - seenAt < 2800 ? truth : null, near: nearAt && now - nearAt < 3200 ? (go.over ? "more" : "loose") : null, whole: story && !go.over && go.enough });
     };
     r.raf = requestAnimationFrame(draw);
   }
@@ -284,8 +290,8 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     const same = r.match?.result(STEP) ?? null;
     quit();
     setCut(null);
-    if (heard) change({ n: was.n + 1, best: mood ? Math.max(was.best ?? 0, mood.level) : was.best, keep: was.keep + s.kept, to: won && !was.to.includes(step.enemy) ? [...was.to, step.enemy] : was.to });
-    const out = { kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: book.current.n, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
+    if (heard) change({ axes: mood?.axes ?? was.axes, n: was.n + 1, best: mood ? Math.max(was.best ?? 0, mood.level) : was.best, keep: was.keep + s.kept, to: won && !was.to.includes(step.enemy) ? [...was.to, step.enemy] : was.to });
+    const out = { word: heard && !s.lost ? afterword({ id: step?.id, count: book.current.n, axes: mood?.axes, was: was.axes, kept: [s.kept, s.hushes] }) : null, kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: book.current.n, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
     onEnd({ stay: true, won, lost: s.lost, left: story && !won ? s.hp / full : 1, gain, foes: r.foes, last: heard ? { title: song.title, kind: "own" } : null, open: heard ? { at: Date.now(), name: song.title, feel: mood?.level ?? null, beaten: story ? +won : r.beaten, v: 3 } : null });
     if (won) return onWon(out);
     setResult(out);
@@ -310,6 +316,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
             <Band v={ui.clash} hide={!down && (ui.soon || ui.hush != null || !!ui.truth || !!cut)} />
             {!down && (ui.soon || ui.hush != null) && <div className="keepon" role="status"><b>{ui.hush == null ? (yt && MUTE ? "伴奏が、消える" : "声を、のみこみに来る") : "歌いつづけて"}</b>{ui.hush != null && <i><u style={{ width: ui.hush * 100 + "%" }} /></i>}</div>}
             {ui.truth && !down && !ui.soon && ui.hush == null && <Truth feel={ui.truth} />}
+            {!ui.near && <Say x={ui.said} foe={foe.name} />}
             {ui.near && !banded && !cut && !ui.truth && !ui.soon && ui.hush == null && !ui.clear && <div className="keepon loose" role="status"><b>{ui.near === "loose" ? "ほどけはじめた" : "あと少し"}</b><small>{ui.near === "loose" ? "さいごまで、歌いきれ" : "つづきも、歌おう"}</small></div>}
             {n && <p key={"note" + n.id} className={"strike " + n.grade + (n.keep ? " big" : "")} role="status">{n.crit ? "クリティカル" : n.text}{n.power != null && <b>{n.power}</b>}</p>}
             {ui.telop && !banded && ui.until == null && !ui.soon && ui.hush == null && !ui.truth && !ui.near && <p className="telop" key={"telop" + ui.chorus}><b>{song.title}</b>{song.by && <small>{song.by}</small>}<small>うた　{name}</small><small><Hue k={song.hue} />{reach(song.hue, (ui.heart || {}).hue).word}</small></p>}

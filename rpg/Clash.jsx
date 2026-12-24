@@ -84,6 +84,8 @@ export function Band({ v, hide }) {
   if (warn) return <div className={"keepon clash warn" + (warn.voice >= 1 ? " safe" : "")} style={{ "--left": warn.left }}><div className="row"><small>{v.foe}の</small><b>{warn.move}</b></div><i><u style={{ width: warn.voice * 100 + "%" }} /></i><p>{warn.voice >= 1 ? <><ShieldCheck size={18} aria-hidden="true" />防げる</> : "声を切らすな"}</p></div>;
   return null;
 }
+// 歌に答える、敵やとなりの人のひとこと。x = words.js の Talk.view()、foe = 敵の名前
+export const Say = ({ x, foe }) => (x ? <div key={x.id} className={"keepon talk" + (x.who ? " mate" : "")} role="status"><small>{x.who || foe}</small><b>{x.text}</b></div> : null);
 // 主人公の帯: 顔・名前・HPと、必殺技のボタン。mark = 押すと「ここからサビ」になるとき
 export function Vital({ hero, name, lv, st, v, hue, mark, onFire }) {
   const me = v?.me ?? st.hp, max = v?.max ?? st.hp, power = v?.power ?? 0, ready = !!v?.ready || mark, w = (me / max) * 100 + "%";
