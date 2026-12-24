@@ -3,7 +3,7 @@ import { noMic } from "./tally";
 import { micWhy } from "./mic";
 import { Oops } from "./Oops";
 import React, { useEffect, useRef, useState } from "react";
-import { X, Mic, Flame, Drum, Ear } from "lucide-react";
+import { X, Mic, Flame, Drum, Ear as EarMark } from "lucide-react";
 import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { SONGS, lyric } from "./songs";
@@ -27,7 +27,7 @@ export function beat(ctx, at, drum, strong) {
 // 声の立ち上がり: 3つ続けて声になった、最初の時刻
 export const onset = (samples, from = -1.2) => { for (let i = 0; i + 2 < samples.length; i++) if (samples[i].t >= from && [0, 1, 2].every((k) => Number.isFinite(samples[i + k].p))) return samples[i].t; return null; };
 const SAY = {
-  plain: ["さいごは、ぼくのまねっこ。きみの声の高さで、だいじょうぶ。", Ear, "ロロのあとに、同じ形で返す"],
+  plain: ["さいごは、ぼくのまねっこ。きみの声の高さで、だいじょうぶ。", EarMark, "ロロのあとに、同じ形で返す"],
   count: ["ロロが歌ったら、太鼓が八つ。そのあとの八つは、心の中で。つぎの「いち」から歌って。", Drum, "八つ数えて、頭から入る"],
   lamp: ["一度目は、ふつうの声で。二度目は、灯を消さない小さな声で。", Flame, "小さな声で、もう一度"],
 };

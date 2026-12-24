@@ -4,7 +4,8 @@ import { detect, bonus } from "./technique.js";
 const dt = 0.04;
 const make = (sec, f, t0 = 0) => Array.from({ length: Math.round(sec / dt) }, (_, i) => ({ t: t0 + i * dt, p: f(i * dt) }));
 const count = (ev, type) => ev.filter((e) => e.type === type).length;
-const jitter = (p) => p + (Math.random() - 0.5) * 0.06;
+let seed = 7;
+const jitter = (p) => p + ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.06; // 声の細かなゆれ。毎回同じ列にして、試験の結果が日によって変わらないようにする
 // まっすぐ
 let ev = detect(make(2, () => jitter(60)));
 assert.equal(ev.length, 0, JSON.stringify(ev));
