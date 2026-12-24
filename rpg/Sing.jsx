@@ -11,10 +11,10 @@ import { SONGS } from "./songs";
 import { loadSongs, putSong } from "./songbook";
 
 // step = 物語の戦い。なければ、好きな曲で戦う
-export function Sing({ step, save, rain, onEnd, onExit, onNormal }) {
+export function Sing({ step, save, rain, onEnd, onExit, onNormal, onTry }) {
   const [pick, setPick] = useState(null), [won, setWon] = useState(null), [stage, setStage] = useState("choose"); // choose → fight → echo → finale → encore
   const again = () => { setWon(null); setPick(null); setStage("choose"); };
-  if (stage === "choose") return <Choose step={step} save={save} rain={rain} onPick={(p) => { setPick(p); setStage("fight"); }} onSkip={() => onEnd({ skipped: true })} onExit={onExit} onNormal={onNormal} />;
+  if (stage === "choose") return <Choose step={step} save={save} rain={rain} onPick={(p) => { onTry?.(); setPick(p); setStage("fight"); }} onSkip={() => onEnd({ skipped: true })} onExit={onExit} onNormal={onNormal} />;
   if (stage === "echo") return <Echo step={step} save={save} onDone={() => setStage("finale")} onExit={onExit} />;
   if (stage === "finale") return <Finale step={step} save={save} r={won} onNext={() => onEnd({ won: true })} onAgain={again} onEncore={() => setStage("encore")} />;
   if (stage === "encore") return <Encore step={step} save={save} pick={pick} gate={won.gate} onNext={() => onEnd({ won: true })} onBack={() => setStage("finale")} />;

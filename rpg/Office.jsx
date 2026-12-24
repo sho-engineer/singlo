@@ -1,13 +1,13 @@
 // 運営の部屋（/office/）: アクセスの集計と、届いた声。入れるのは登録した端末だけ（office.js）
 import React, { useEffect, useState } from "react";
 import { Inbox } from "./Feedback";
+import { Bars, SRC, DEV, num, pct, sum } from "./tables";
+import { Flow, Game } from "./GameStats";
 import "./office.css";
-const LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", th: "タイ語", ms: "マレー語" }, DEV = { phone: "スマホ", tablet: "タブレット", pc: "PC" }, SEEN = { first: "はじめて", again: "2回目以降" };
-const SRC = { direct: "直接・不明", x: "X", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", line: "LINE", facebook: "Facebook", google: "Google検索", yahoo: "Yahoo!検索", bing: "Bing", site: "サイト内", vercel: "Vercel（開発）", other: "その他のサイト" };
+const LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", th: "タイ語", ms: "マレー語" }, SEEN = { first: "はじめて", again: "2回目以降" };
 const ITEM = { deck: "カセットデッキ（登場人物）", clock: "止まった時計", tv: "モニター（遊び方）", lolo: "ロロと話す", note: "ノートを開く", photo: "仲間の写真", window: "窓の外", remote: "各話のあらすじ", dojo: "歌の道場", tag: "店の札" };
 const STEPS = [["view", "開いた"], ["move", "歩き出した"], ["town", "町に着いた"], ["room", "店に入った"], ["voice", "声を貸す場面"], ["end", "最後の題名まで"]], STAY = [["stay:s10", "10秒未満"], ["stay:s30", "10〜30秒"], ["stay:s60", "30秒〜1分"], ["stay:s180", "1〜3分"], ["stay:s999", "3分以上"]];
 const GOALS = [["end", "最後まで見た"], ["lit", "声を届けた"], ["note", "ノートに書いた"]];
-const pct = (a, b) => (b ? (a / b < .0995 && a ? (a / b * 100).toFixed(1) : Math.round(a / b * 100)) + "%" : "―"), num = (n) => n.toLocaleString("ja-JP"), sum = (days) => { const o = {}; for (const d of days) for (const k in d.n) o[k] = (o[k] || 0) + d.n[k]; return o; };
 const MSG = { 401: "鍵がちがいます。", 429: "しばらくしてから試してください。" };
 
 function Days({ days }) {
@@ -18,17 +18,19 @@ function Days({ days }) {
       {days.map((x, i) => { const v = x.n.view || 0, h = H - B - y(v), cx = L + w * i + w / 2, r = Math.min(4, h, bar / 2); return <g key={x.day} onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)}><rect className="hit" x={L + w * i} y="0" width={w} height={H} />{v > 0 && <path className={at === i ? "on" : ""} d={`M${cx - bar / 2},${H - B}v${-(h - r)}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}v${h - r}z`} />}{(days.length - 1 - i) % Math.ceil(days.length / (W < 500 ? 5 : 8)) === 0 && <text x={cx} y={H - 6} textAnchor="middle">{x.day.slice(5).replace("-", "/")}</text>}</g>; })}
     </svg></figure>;
 }
-const Bars = ({ title, note, rows, of }) => { const max = of || Math.max(1, ...rows.map((r) => r[1])); return <section><h2>{title}</h2>{note && <p className="sub">{note}</p>}<ul className="bars">{rows.map(([n, v, right]) => <li key={n}><span>{n}</span><i>{v > 0 && <b style={{ width: Math.min(100, v / max * 100) + "%" }} />}</i><em>{num(v)}<small>{right}</small></em></li>)}</ul></section>; };
 function Split({ title, dim, names, n, note }) {
   const keys = [...new Set(Object.keys(n).filter((k) => k.startsWith(dim + "=") && k.endsWith("|view")).map((k) => k.slice(dim.length + 1, -5)))].map((k) => [k, (x) => n[`${dim}=${k}|${x}`] || 0]).sort((a, b) => b[1]("view") - a[1]("view"));
   return <section><h2>{title}</h2>{note && <p className="sub">{note}</p>}{keys.length ? <div className="scroll"><table><thead><tr><th scope="col"></th><th scope="col">訪問</th>{GOALS.map((g) => <th scope="col" key={g[0]}>{g[1]}</th>)}</tr></thead><tbody>{keys.map(([k, v]) => <tr key={k}><th scope="row">{names[k] || k}</th><td>{num(v("view"))}</td>{GOALS.map((g) => <td key={g[0]}>{pct(v(g[0]), v("view"))}</td>)}</tr>)}</tbody></table></div> : <p>まだありません。</p>}</section>;
 }
-function Stats({ all, span, setSpan }) {
-  const [own, setOwn] = useState(() => { try { return !!localStorage.getItem("singlo-owner"); } catch { return false; } }), days = all.slice(-span), before = all.slice(-span * 2, -span), n = sum(days), p = sum(before), v = (k) => n[k] || 0, full = before.length === span && (p.view || 0) > 0;
+function Stats({ all, game, span, setSpan }) {
+  const [own, setOwn] = useState(() => { try { return !!localStorage.getItem("singlo-owner"); } catch { return false; } }), days = all.slice(-span), play = game.slice(-span), g = sum(play), before = all.slice(-span * 2, -span), n = sum(days), p = sum(before), v = (k) => n[k] || 0, full = before.length === span && (p.view || 0) > 0;
   const mine = () => { try { own ? localStorage.removeItem("singlo-owner") : localStorage.setItem("singlo-owner", "1"); setOwn(!own); } catch { /* 残せない端末 */ } };
-  const csv = () => { const keys = [...new Set(days.flatMap((d) => Object.keys(d.n)))].sort(), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + ["日付," + keys.join(","), ...days.map((d) => d.day + "," + keys.map((k) => d.n[k] || 0).join(","))].join("\n")], { type: "text/csv" })); a.download = `sabi-zero-${days.at(-1).day}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); };
+  const csv = (days, name) => { const keys = [...new Set(days.flatMap((d) => Object.keys(d.n)))].sort(), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + ["日付," + keys.join(","), ...days.map((d) => d.day + "," + keys.map((k) => d.n[k] || 0).join(","))].join("\n")], { type: "text/csv" })); a.download = `${name}-${days.at(-1).day}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e3); };
   return <>
-    <div className="tools"><div role="group" aria-label="期間">{[[1, "今日"], [7, "7日"], [30, "30日"], [90, "90日"]].map(([d, t]) => <button key={d} aria-pressed={span === d} onClick={() => setSpan(d)}>{t}</button>)}</div><button onClick={csv}>CSVで保存</button></div>
+    <div className="tools"><div role="group" aria-label="期間">{[[1, "今日"], [7, "7日"], [30, "30日"], [90, "90日"]].map(([d, t]) => <button key={d} aria-pressed={span === d} onClick={() => setSpan(d)}>{t}</button>)}</div><nav className="jump" aria-label="ページの中"><a href="#game">ゲーム</a><a href="#site">サイト</a></nav></div>
+    <Flow site={v("view")} g={g} />
+    <Game g={g} />
+    <h2 className="part" id="site">サイト（第0話）</h2>
     <div className="heads"><div><span>訪問</span><b>{num(v("view"))}</b><small>{full ? `前の${span}日は ${num(p.view)}` : `うち、はじめて ${num(v("seen=first|view"))}`}</small></div>{GOALS.map(([k, t]) => <div key={k}><span>{t}</span><b>{pct(v(k), v("view"))}</b><small>{num(v(k))}回{full && `・前は ${pct(p[k] || 0, p.view)}`}</small></div>)}</div>
     {!v("view") && <p className="empty">この期間の訪問は、まだありません。</p>}
     {span > 1 && <Days days={days} />}
@@ -42,7 +44,7 @@ function Stats({ all, span, setSpan }) {
       <Bars title="見ていた時間" note="開いてから、最初に画面を離れるまで。" rows={STAY.map(([k, t]) => [t, v(k), ""])} />
       <Bars title="そのほか" rows={[["声・ハミングで届けた", v("lit:mic"), ""], ["長押しで届けた", v("lit:hold"), ""], ["1タップで届けた", v("lit:tap"), ""], ["感想を書いた", v("note:say"), ""], ["質問した", v("note:ask"), ""], ["赤ペンを送った", v("note:words"), ""], ["言葉を変えた", v("tune"), ""], ["音を消した", v("mute"), ""], ["スキップした", v("skip"), ""]]} />
     </div>
-    <section className="about"><h2>この数字について</h2><p>数えているのはサイト（第0話）の「開いた回数」です。同じ人が2回開けば2回です。人数ではありません。日付は日本時間です。</p><p>名前・IPアドレス・訪問者の番号は保存しません。追跡しない設定のブラウザ、検索ロボットは数えません。スキップや目次で飛んだ場面は「進んだ」に入れません。</p><button aria-pressed={own} onClick={mine}>{own ? "この端末は数えていません（数えるに戻す）" : "この端末を数えないようにする"}</button></section>
+    <section className="about"><h2>この数字について</h2><p>サイトは「開いた回数」です。同じ人が2回開けば2回です。ゲームの場面は、1台の端末につき1回だけ数えます。日付は日本時間です。</p><p>名前・IPアドレス・訪問者の番号は保存しません。追跡しない設定のブラウザ、検索ロボットは数えません。サイトでスキップや目次で飛んだ場面は「進んだ」に入れません。</p><div className="saves"><button onClick={() => csv(play, "sabi-game")}>ゲームをCSVで保存</button><button onClick={() => csv(days, "sabi-zero")}>サイトをCSVで保存</button></div><button aria-pressed={own} onClick={mine}>{own ? "この端末は数えていません（数えるに戻す）" : "この端末を数えないようにする"}</button></section>
   </>;
 }
 const post = (body) => fetch("/api/office", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), OUT = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), IN = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -56,8 +58,8 @@ function Doors({ onOut }) {
     <section><h2>最近入った記録</h2><p className="sub">身に覚えのない記録があったら、その端末を外し、Vercel の FEEDBACK_KEY を変えてください。登録はすべて消えます。</p><ul>{d.log.map((x, i) => <li key={i}>{when(x.at)}　{x.name}</li>)}</ul></section></>}<button onClick={async () => { await post({ do: "leave" }).catch(() => 0); onOut(); }}>出る</button></div>;
 }
 export function Office({ start }) {
-  const [tab, setTab] = useState(start), [key, setKey] = useState(""), [open, setOpen] = useState(false), [ready, setReady] = useState(null), [first, setFirst] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [days, setDays] = useState([]), [box, setBox] = useState({ items: [], words: [] }), [span, setSpan] = useState(7);
-  const load = async () => { setMsg(""); try { const h = { headers: { "x-office": "1" } }, [a, b] = await Promise.all([fetch("/api/stats?days=180", h), fetch("/api/feedback", h)]), bad = [a, b].find((r) => !r.ok); if (bad) { if (bad.status === 401) setOpen(false); return setMsg(bad.status === 401 ? "時間がたったので、もう一度入ってください。" : MSG[bad.status] || "読めませんでした。"); } setDays((await a.json()).days); setBox(await b.json()); setOpen(true); } catch { setMsg("つながりませんでした。"); } };
+  const [tab, setTab] = useState(start), [key, setKey] = useState(""), [open, setOpen] = useState(false), [ready, setReady] = useState(null), [first, setFirst] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [days, setDays] = useState([]), [game, setGame] = useState([]), [box, setBox] = useState({ items: [], words: [] }), [span, setSpan] = useState(7);
+  const load = async () => { setMsg(""); try { const h = { headers: { "x-office": "1" } }, [a, b, c] = await Promise.all([fetch("/api/stats?days=180", h), fetch("/api/feedback", h), fetch("/api/stats?days=180&of=game", h)]), bad = [a, b, c].find((r) => !r.ok); if (bad) { if (bad.status === 401) setOpen(false); return setMsg(bad.status === 401 ? "時間がたったので、もう一度入ってください。" : MSG[bad.status] || "読めませんでした。"); } setDays((await a.json()).days); setGame((await c.json()).days); setBox(await b.json()); setOpen(true); } catch { setMsg("つながりませんでした。"); } };
   useEffect(() => { (async () => { try { const r = await post({ do: "state" }); if (!r.ok) return setReady("off"); const s = await r.json(); setReady(true); setFirst(!s.ready); if (s.open) load(); } catch { setMsg("つながりませんでした。"); } })(); }, []);
   const go = (t) => { setTab(t); if (t !== "doors") history.replaceState(null, "", "#" + t); };
   const pass = async (adding) => { setMsg(""); setBusy(true); try {
@@ -71,6 +73,6 @@ export function Office({ start }) {
     {!open ? <form onSubmit={(e) => { e.preventDefault(); pass(true); }}>{msg && <p className="error" role="alert">{msg}</p>}
       {ready === "off" ? <p>まだ使えません。Vercel に FEEDBACK_KEY（16文字以上）と、保存先の Redis を設定してください。</p> : ready && <>{!first && <button type="button" className="go" disabled={busy} onClick={() => pass(false)}>Face ID・指紋で入る</button>}
         <details open={first}><summary>{first ? "最初の端末を登録する" : "この端末をはじめて使う"}</summary><p className="sub">鍵を入れると、この端末の Face ID・指紋・暗証番号で入れるようになります。{first && "最初に登録した端末が、この部屋の持ち主になります。"}</p><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label><button className={first ? "go" : ""} disabled={!key || busy}>この端末を登録する</button></details></>}</form> :
-      <main><nav aria-label="表示">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} span={span} setSpan={setSpan} /> : tab === "doors" ? <Doors onOut={() => { setOpen(false); go("stats"); }} /> : <Inbox box={box} />}</main>}
+      <main><nav aria-label="表示">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} game={game} span={span} setSpan={setSpan} /> : tab === "doors" ? <Doors onOut={() => { setOpen(false); go("stats"); }} /> : <Inbox box={box} />}</main>}
   </div>;
 }

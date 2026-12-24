@@ -1,0 +1,30 @@
+// 運営の部屋: ゲームの集計。どの場面で止まったか、歌えたか、また来たか
+import React, { useState } from "react";
+import { STEPS, EPISODES, MADE } from "./story";
+import { Bars, SRC, DEV, num, pct } from "./tables";
+import { stops, clears, worst } from "./stops";
+const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "鼻歌", count: "拍", guess: "予想", battle: "戦い" };
+export function Flow({ site, g }) {
+  const v = (k) => g[k] || 0, list = [["サイトを開いた（回）", site], ["ゲームをはじめて開いた", v("new")], ["第1話をはじめた", v("start")], ...clears(v).map((n, i) => [`第${i + 1}話を終えた`, n])];
+  return <div className="flow"><Bars title="ぜんたいの流れ" note="右の割合は、ひとつ上の段から進んだ割合です。" rows={list.map(([t, n], i) => [t, n, i > 1 ? pct(n, list[i - 1][1]) : ""])} /></div>;
+}
+function Table({ title, dim, names, g, note }) {
+  const keys = [...new Set(Object.keys(g).filter((k) => k.startsWith(dim + "=")).map((k) => k.slice(dim.length + 1, k.indexOf("|"))))].map((k) => [k, (x) => g[`${dim}=${k}|${x}`] || 0]).sort((a, b) => b[1]("start") - a[1]("start") || b[1]("open") - a[1]("open") || (a[0] < b[0] ? -1 : 1));
+  return <section className="wide"><h2>{title}</h2>{note && <p className="sub">{note}</p>}{keys.length ? <div className="scroll stopat"><table><thead><tr><th scope="col"></th><th scope="col">はじめた</th>{clears(() => 0).map((_, i) => <th scope="col" key={i}>{i + 1}話<br />終えた</th>)}<th scope="col" className="where">いちばん止まっている場面</th></tr></thead><tbody>{keys.map(([k, v]) => { const w = worst(stops(v), 1)[0]; return <tr key={k}><th scope="row">{names[k] || k}{w && <small className="under">{w.ep}話　{w.name} <span>{num(w.stop)}人</span></small>}</th><td>{num(v("start"))}</td>{clears(v).map((n, i) => <td key={i}>{num(n)}</td>)}<td className="where">{w ? <>{w.ep}話　{w.name}<small>{num(w.stop)}人</small></> : "―"}</td></tr>; })}</tbody></table></div> : <p>まだありません。</p>}</section>;
+}
+export function Game({ g }) {
+  const [ep, setEp] = useState(1), v = (k) => g[k] || 0, all = stops(v), top = worst(all), start = v("start"), max = Math.max(1, ...all.map((r) => r.came)), rows = all.filter((r) => r.ep === ep), one = clears(v)[0], fights = STEPS.filter((s) => s.type === "battle");
+  return <section className="game" id="game"><h2 className="part">ゲーム</h2>
+    <div className="heads"><div><span>第1話をはじめた</span><b>{num(start)}</b><small>はじめて開いた {num(v("new"))}台のうち {pct(start, v("new"))}</small></div><div><span>第1話を終えた</span><b>{pct(one, start)}</b><small>{num(one)}人</small></div><div><span>声を出して歌った</span><b>{pct(v("sang"), start)}</b><small>{num(v("sang"))}人</small></div><div><span>次の日にまた来た</span><b>{pct(v("day1"), v("new"))}</b><small>{num(v("day1"))}人・7日のうちに {num(v("week1"))}人</small></div></div>
+    <section className="worst"><h2>止まった人が多い場面</h2>{top.length ? <ol>{top.map((r) => <li key={r.id}><button onClick={() => { setEp(r.ep); document.getElementById("scenes").scrollIntoView({ block: "start" }); }}><small>第{r.ep}話・{r.boss ? "ボス" : KIND[r.type]}</small><b>{r.name}</b><span>来た {num(r.came)}人のうち <strong>{num(r.stop)}人</strong>（{pct(r.stop, r.came)}）</span></button></li>)}</ol> : <p className="empty">{start ? "来た人が5人をこえた場面から、ここに出します。" : "この期間に遊んだ人は、まだいません。"}</p>}</section>
+    <section className="scenes" id="scenes"><h2>どこで止まったか</h2><p className="sub">明るい所が「終えた」、しま模様が「来たけれど、まだ終えていない」人です。遊んでいる途中の人も入ります。</p>
+      <div role="group" aria-label="話">{Array.from({ length: MADE }, (_, i) => <button key={i} aria-pressed={ep === i + 1} onClick={() => setEp(i + 1)}>第{i + 1}話</button>)}</div>
+      <p className="eptitle">{EPISODES[ep - 1][0]}</p>
+      <ol><li className="cols"><span>場面</span><i /><em>来た</em><em className="st">止まった</em></li>{rows.map((r) => <li key={r.id} className={top.some((t) => t.id === r.id) ? "hot" : ""}><span><small>{r.boss ? "ボス" : KIND[r.type]}</small>{r.name}</span><i>{r.did > 0 && <b style={{ width: r.did / max * 100 + "%" }} />}{r.stop > 0 && <s style={{ width: r.stop / max * 100 + "%" }} />}</i><em>{num(r.came)}</em><em className="st">{num(r.stop)}<small>{r.came ? pct(r.stop, r.came) : ""}</small></em>{r.stop > 0 && r.at.length > 0 && <p>{r.at.map(([t, n]) => `${t} ${num(n)}人`).join("　")}</p>}</li>)}</ol></section>
+    <div className="two">
+      <section><h2>戦いの勝ち負け</h2><p className="sub">回数です。同じ人が何度も挑めば、その数だけ増えます。</p><div className="scroll"><table><thead><tr><th scope="col"></th><th scope="col">勝ち</th><th scope="col">負け</th><th scope="col">とばした</th><th scope="col">勝率</th></tr></thead><tbody>{fights.map((s) => { const w = v("win:" + s.id), l = v("lose:" + s.id); return <tr key={s.id}><th scope="row">{s.ep}話　{s.name}</th><td>{num(w)}</td><td>{num(l)}</td><td>{num(v("pass:" + s.id))}</td><td>{pct(w, w + l)}</td></tr>; })}</tbody></table></div></section>
+      <Bars title="どの歌で戦ったか" note="回数です。曲名は集めていません。" rows={[["YouTube・自分の曲", "own"], ["みんなの歌", "minna"], ["ゲームの歌", "game"], ["声が入らなかった", "quiet"]].map(([t, k]) => [t, v("song:" + k), pct(v("song:" + k), ["own", "minna", "game", "quiet"].reduce((a, x) => a + v("song:" + x), 0))])} />
+      <Table title="だれが、どこから来たか" dim="src" names={SRC} g={g} note="ゲームのURLの最後に ?from=t01 のように付けて配ると、その名前ごとに、どこで止まったかが分かれます（半角英数字）。" />
+      <Table title="端末" dim="dev" names={DEV} g={g} />
+    </div></section>;
+}

@@ -23,6 +23,7 @@ import { Craft, Library, Status } from "./Places";
 import { Settings } from "./Settings";
 import { Handover, useCloud } from "./Handover";
 import { dress } from "./config";
+import * as tally from "./tally";
 import { Backdrop, art } from "./ui";
 import "@fontsource/dela-gothic-one";
 import "@fontsource/shippori-mincho-b1/600.css";
@@ -43,12 +44,13 @@ export function Rpg({ exit }) {
   const put = (patch) => {
     const s = { ...latest.current, ...patch }, gift = [["mic2", s.tapes.length >= TAPES.length], ["wear2", Object.values(s.stars).reduce((a, b) => a + b, 0) >= 3], ["charm3", s.best >= firstOf(2)]].filter(([id, ok]) => ok && !s.items.includes(id)).map(([id]) => id);
     if (gift.length) { s.items = [...s.items, ...gift]; setGot(ITEMS[gift[0]].name); }
+    for (let k = latest.current.best; k < s.best; k++) tally.hit("did:" + STEPS[k].id);
     latest.current = s;
     store(s);
     setSave(s);
   };
   useEffect(() => { if (!got) return; const id = setTimeout(() => setGot(null), 3600); return () => clearTimeout(id); }, [got]);
-  useEffect(() => { dress(); document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; amb.leave(); }; }, []);
+  useEffect(() => { tally.begin(latest.current.best); dress(); document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; amb.leave(); }; }, []);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over;
   // 音: 触れた瞬間から鳴らせる。場面の音は、物語と曲えらびでは、その画面が決める
   useEffect(() => { const f = () => amb.wake(); addEventListener("pointerdown", f); addEventListener("keydown", f); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", f); }; }, []);
@@ -73,6 +75,8 @@ export function Rpg({ exit }) {
   const note = (id) => id && !latest.current.clues.includes(id) && put({ clues: [...latest.current.clues, id] });
   // 戦いの結果をしまう。経験値（キャラクター）と、測った歌声の記録（本人）は別々に残す。バーのある歌と、自分の歌の記録も混ぜない
   const keep = (id, r) => {
+    if (id && STEPS.some((x) => x.id === id)) tally.hit((r.won ? "win:" : "lose:") + id);
+    tally.hit("song:" + ({ own: "own", bar: "minna", learned: "game" }[r.last?.kind] || "quiet")); if (r.last) tally.once("sang");
     const s = latest.current, key = r.entry && Object.keys(SONGS).find((k) => SONGS[k].id === r.entry.sid);
     put({ xp: s.xp + r.gain.xp, coin: s.coin + r.gain.coin, log: r.entry ? [...s.log, r.entry].slice(-KEEP) : s.log, open: r.open ? [...s.open, r.open].slice(-100) : s.open, won: r.won && id ? { ...s.won, [id]: true } : s.won,
       foes: r.foes?.length ? [...new Set([...s.foes, ...r.foes])] : s.foes, last: r.last || s.last, learned: key && !s.learned.includes(key) ? [...s.learned, key] : s.learned });
@@ -81,6 +85,7 @@ export function Rpg({ exit }) {
   const equip = (slot, id) => put({ equip: { ...latest.current.equip, [slot]: id } });
   const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); }, walked = flags.includes("down");
 
+  const mark = (kind) => save.at === save.best && tally.mark(kind, step.id); // 場面のどこまで来たか。はじめて通るときだけ
   let page = null;
   if (view === "card") page = <Card key={step.ep} ep={step.ep} onDone={() => setView(step.place ? "town" : "play")} />;
   else if (view === "closing") page = <Closing ep={ended} save={save} onNext={() => setView("card")} onTown={town} />;
@@ -92,16 +97,17 @@ export function Rpg({ exit }) {
   else if (view === "play" && step.type === "book") page = <Book key={save.at} step={step} save={save} onDone={(id) => { if (id) put({ fav: id }); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "guess") page = <Guess key={save.at} step={step} save={save} onDone={(text) => { if (text) put({ guess: { ...latest.current.guess, [step.id]: { text, at: Date.now() } } }); next(); }} onExit={back} />;
   else if (view === "play")
-    page = <Sing key={save.at} step={step} save={full} rain={rain} onExit={back}
+    page = <Sing key={save.at} step={step} save={full} rain={rain} onExit={back} onTry={() => mark("try")}
       onEnd={(r) => {
         if (r.stay) { keep(step.id, r); const { damage, help } = latest.current; return put({ damage: { ...damage, [step.id]: r.left }, help: r.lost ? { ...help, [step.id]: (help?.[step.id] || 0) + 1 } : help }); } // 負けたあとは、少し打たれ強くなる
         if (r.dojo) return setView("dojo");
+        if (r.skipped) tally.hit("pass:" + step.id);
         if (r.won || r.skipped) next();
       }} />;
   else if (view === "karaoke") page = <Sing save={full} rain={rain} onExit={walked && !home ? town : back} onNormal={exit} onEnd={(r) => { if (r.stay) keep(r.quest, r); else if (r.dojo) setView("dojo"); }} />;
   else if (view === "dojo") page = <Dojo save={save} onPass={pass} start={lesson} onBack={() => (walked && !home ? town() : back())} />;
   else if (view === "town") page = <Town save={full} n={progress(save)} rain={rain} away={step.place ? AWAY[step.id] : []} goal={step.place} hint={step.place ? step.hint : ""} chapter={step.place ? null : over ? { text: `第${MADE + 1}話は、いま作っています` } : { text: fresh ? `第${step.ep}話　${EPISODES[step.ep - 1][0]}` : "物語のつづきへ", go: resume }}
-    onReach={() => setView("play")} onEnter={setView} onMove={(x) => put({ x })} onExit={back}
+    onReach={() => { mark("in"); setView("play"); }} onEnter={setView} onMove={(x) => put({ x })} onExit={back}
     onMeet={(id) => { if (!latest.current.met.includes(id)) put({ met: [...latest.current.met, id] }); }}
     onTape={(i) => put({ tapes: [...latest.current.tapes, i], xp: latest.current.xp + 10 })} />;
   else if (view === "craft") page = <Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
@@ -142,7 +148,7 @@ export function Rpg({ exit }) {
           </div>
         )}
         <div className="acts">
-          <button className="go" onClick={() => { if (!started) { put({ name: name.trim() || HERO_NAME[save.hero] }); goTo(0); } else resume(); }}>
+          <button className="go" onClick={() => { if (!started) { tally.once("start"); put({ name: name.trim() || HERO_NAME[save.hero] }); goTo(0); } else resume(); }}>
             {over ? <Footprints size={21} /> : <BookOpen size={21} />}<span>{!started ? "第1話をはじめる" : over ? "町を歩く" : fresh ? `第${step.ep}話をはじめる` : "つづきから"}{started && !over && <small>{fresh ? EPISODES[step.ep - 1][0] : `第${step.ep}話　${step.name}`}</small>}</span>
           </button>
           <button onClick={() => { setHome(true); setView("karaoke"); }}><MicVocal size={19} /><span>好きな曲で<wbr />戦う</span></button>

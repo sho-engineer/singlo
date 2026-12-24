@@ -40,6 +40,7 @@ export function Settings({ onBack, backLabel, rain, onAccount }) {
         <p className="fine">歌った曲に合わせて、AIがひとことを考えます。「AI」と付いたせりふです。送るのは、曲名と歌手名、測った結果の種類だけ。物語と勝ち負けは変わりません。</p></section>}
       {sky.state !== "off" && <button className="bigswitch" onClick={onAccount}><Cloud size={22} /><b>引き継ぎ</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "続きをえらぶ" : "未ログイン"}</span><ChevronRight size={20} /></button>}
       <p className="fine">歌っているあいだ、効果音は自動で小さくなります。</p>
+      <p className="fine">ゲームをよくするために、どの場面まで進んだかの「数」だけを数えています。名前、声、歌った曲は送りません。</p>
       <p className="fine">ロロの歌声　VOICEVOX:満別花丸</p>
     </Room>
   );
