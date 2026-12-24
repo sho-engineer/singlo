@@ -8,17 +8,23 @@ const NOHEAD = /^[\s、。，．・：；！？!?）」』】〉》…ー〜々�
 // 割らない言葉。データだけでは途中で切れてしまうもの。文を変えたら SHOW=1 node zero/wrap.test.js で見直す
 const JA = "凪ヶ浦 となり むこう ふくまれ 歌い手 歌い方 持ち去った もう一度 その人 この人 この町 その話 あの頃 気がする 気になる この端末 この言葉 この予告編 このページ", ZH = "凪之浦 麦克风 双胞胎 高架桥 吉他 件行李 行李罢了 卡带 磁带 预告篇 制作中 那一段 那一话 那个 这一页 这个 这台设备 一首一首 不知是谁 没关系 难为情 为什么 为自己 不起来 想不起来 说不出口 有话说 地下室 却不肯 任何人 不擅长 被偷走 所在 十七分 凌晨四点 滑动 向下 向上 去往 错过 统计 五号包厢 最右边 一瞬间 一个弯 一支笔 一处 唱得好 从来没想过 听得懂 听得见 不会 不出声 中途 母语 开发中 示意图 点亮 翻开着 走进去 不再 哼歌 写下来 录下来 看不清脸 早晨 没听见 就算了 三天前 三天了 插头 副歌大盗 这座小镇 歌声 海港小镇".split(" ").join("|");
 const SOLID = { ja: new RegExp(JA.split(" ").join("|"), "g"), zh: new RegExp(ZH, "g") }, TAIL = /^[的了吗呢吧着啦嘛]/;
-export const cut = (text, zhText) => text.split(/(?<=\n)/).flatMap((l) => { const p = row(l, zhText); if (p.length > 1 && /^[ぁ-ん]$/.test(p[0])) p.splice(0, 2, p[0] + p[1]); return p; }); // 行の頭の1文字だけを切り離さない
+export const cut = (text, zhText) => (text.match(/[^\n]*\n|[^\n]+$/g) || [""]).flatMap((l) => { const p = row(l, zhText); if (p.length > 1 && /^[ぁ-ん]$/.test(p[0])) p.splice(0, 2, p[0] + p[1]); return p; }); // 行の頭の1文字だけを切り離さない
 function row(text, zhText) {
   const m = zhText ? zh : ja, c = [...text], out = [], solid = new Set([...text.matchAll(SOLID[zhText ? "zh" : "ja"])].flatMap((x) => [...x[0]].slice(1).map((_, k) => x.index + k + 1))); let w = "";
   c.forEach((x, i) => { if (i) { let n = -TOTAL.get(m); for (const [k, a, len] of LOOK) if (i + a >= 0 && i + a + len <= c.length) n += 2 * (m[k]?.[c.slice(i + a, i + a + len).join("")] || 0); if (n > 0 && !solid.has(i) && !NOHEAD.test(x) && !(zhText && TAIL.test(x)) && !NOTAIL.test(w)) { out.push(w); w = ""; } } w += x; }); out.push(w); return out;
 }
 const CJK = /[\u3040-\u30ff\u3400-\u9fff]/, done = new WeakSet();
+// 割らない言葉（短いハイフンつきの語と、タイ語の2語）を、奇数番目に置いて返す。後ろ読みの正規表現は iOS 16.3 までで動かないので使わない
+export function bind(s) {
+  const out = [""];
+  for (const w of s.split(/(\s+)/)) if (/^[^\s-]{1,9}-[^\s-]{1,9}$/.test(w)) out.push(w, ""); else w.split(/(คานาเดะ|ยกระดับ)/).forEach((x, i) => { if (i % 2) out.push(x, ""); else out[out.length - 1] += x; });
+  return out;
+}
 // 英語・タイ語など: 最後の1語だけを次の行に落とさない。ハイフンの所でも割らない
 function latin(n, p) {
   done.add(n); const s = n.data, max = p.closest(".tape") ? 8 : 18, m = s.match(/\S\s(\S+ \S+)\s*$/), end = m && m[1].length <= max ? s.length - s.trimEnd().length + m[1].length : 0, at = s.length - end, f = document.createDocumentFragment();
   const nb = (t) => { const b = document.createElement("span"), x = document.createTextNode(t); b.className = "nb"; b.append(x); done.add(x); f.append(b); };
-  const parts = [...s.slice(0, at).split(/((?<!\S)[^\s-]{1,9}-[^\s-]{1,9}(?!\S)|คานาเดะ|ยกระดับ)/), ...(end ? [s.slice(at)] : [])]; if (parts.length < 2) return;
+  const parts = [...bind(s.slice(0, at)), ...(end ? [s.slice(at)] : [])]; if (parts.length < 2) return;
   parts.forEach((x, i) => { if (!x) return; if (i % 2) nb(x); else { const t = document.createTextNode(x); done.add(t); f.append(t); } }); n.replaceWith(f);
 }
 function split(n) {

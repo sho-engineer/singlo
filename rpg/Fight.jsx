@@ -22,7 +22,7 @@ import { Stage, still, foeLook } from "./Stage";
 import { YtPane, Finder } from "./Yt";
 import { Result } from "./Finale";
 import { paint } from "./lane";
-import { Face, art, widthOf } from "./ui";
+import { Face, Roll, art, named, widthOf } from "./ui";
 
 const MUTE = true; // 伴奏が消える時間に、公式プレーヤーの消音（mute / unMute）を使う。false にすると、動画には触れず「声を切らさない」戦いだけになる
 const LEAD = 12; // サビの何秒前から流すか
@@ -233,10 +233,9 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
             {ui.clear ? <button className="go" onClick={finish}><MicVocal size={20} />さいごの、まねっこへ</button> : <>{!ui.chorus && <button className="flag" onClick={() => run.current?.enter()}><Flag size={16} />ここからサビ</button>}<button onClick={finish}><Square size={16} />歌い終わった</button></>}
           </div>
         </div>}
-        {phase === "ready" && <section className="slip">
-          <small>{story ? step.enemy + "との戦い" : "好きな曲で戦う"}</small>
-          <h2 className="songname" style={{ "--n": widthOf(song.title) }}>{song.title}</h2>
-          {song.by && <p className="singer">{song.by}</p>}
+        {phase === "ready" && <section className="slip split">
+          <div className="hd"><small>{story ? step.enemy + "との戦い" : "好きな曲で戦う"}</small><h2 className="songname" style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{song.by && <p className="singer">{song.by}</p>}</div>
+          <Roll>
           {startHp < full && <p className="carry">前に歌った分は残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
           {!yt && <div className="levels" role="group" aria-label="伴奏">
             <button aria-pressed={song.src === "yt"} onClick={() => { change({ src: "yt" }); setFind(!song.video); }}><Video size={20} />YouTube<small>この画面で流す</small></button>
@@ -252,17 +251,20 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
           </div>}
           {song.src === "out" && <p>伴奏と歌詞は、カラオケアプリの画面で。<wbr />覚えている歌なら、なしでも歌えます。</p>}
           {(yt || song.src === "out") && <>
-            {error && <p className="error" role="alert">{error}</p>}
-            {vErr ? <button className="go" onClick={() => { setVErr(""); change({ src: "out" }); }}><Speaker size={20} />ほかの音で歌う</button> : <button className="go" onClick={start}><Mic size={20} />歌う</button>}
             <p className="tip"><Headphones size={20} /><span>伴奏は、イヤホンで聴くのがいちばん。<wbr />スピーカーなら小さめに。</span></p>
             {yt && <p className="tip barsay"><AudioLines size={20} aria-hidden="true" /><span>{own ? "前に歌った声から作ったバーが出ます。" : "一度歌うと、次からは自分の歌がバーになって出ます。"}</span></p>}
           </>}
-          {yt && !vErr && <button className="quietbtn" onClick={() => change({ src: "out" })}>YouTubeを使わずに歌う</button>}
-          <button className="quietbtn" onClick={() => leave(onBack)}>曲をえらび直す</button>
+          </Roll>
+          {(yt || song.src === "out") && error && <p className="error" role="alert">{error}</p>}
+          <div className="acts">
+            {(yt || song.src === "out") && (vErr ? <button className="go" onClick={() => { setVErr(""); change({ src: "out" }); }}><Speaker size={20} />ほかの音で歌う</button> : <button className="go" onClick={start}><Mic size={20} />歌う</button>)}
+            {yt && !vErr && <button className="quietbtn" onClick={() => change({ src: "out" })}>YouTubeを使わずに歌う</button>}
+            <button className="quietbtn" onClick={() => leave(onBack)}>曲をえらび直す</button>
+          </div>
         </section>}
         {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないで</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : <>伴奏だけを流して。<wbr />まわりの音を測っています。</>}</p><strong>{ui.left}</strong></section>}
-        {phase === "loud" && <section className="slip" role="alert"><h2>測定不能</h2><p>まわりの音が大きく、声と区別できません。イヤホンにするか、伴奏の音を下げて、もう一度測ってください。</p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
-        {result && <section className="slip result"><Result r={result} save={save}>
+        {phase === "loud" && <section className="slip" role="alert"><h2>測定不能</h2><p>まわりの音が大きく、声と区別できません。イヤホンにするか、伴奏の音を下げて、<span className="nb">もう一度測ってください。</span></p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
+        {result && <section className="slip split result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setPhase("ready"); }}>もう一度歌う</button>
           <button onClick={() => leave(onBack)}>曲をえらび直す</button>
           {!story && <button onClick={() => leave(onExit)}>おわる</button>}

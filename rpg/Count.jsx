@@ -5,7 +5,7 @@ import { yin } from "../sound";
 import { microphone } from "../Player";
 import { entryOf } from "./duel";
 import { beat } from "./Echo";
-import { Backdrop, art } from "./ui";
+import { Backdrop, art, told } from "./ui";
 
 export function Count({ step, onDone, onExit }) {
   const [state, setState] = useState("ready"), [n, setN] = useState(null), [marks, setMarks] = useState([]), [error, setError] = useState(""), [flash, setFlash] = useState(null);
@@ -62,7 +62,7 @@ export function Count({ step, onDone, onExit }) {
       <button className="close" aria-label="表紙へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
       <section className="slip">
         <h2>{step.name}</h2>
-        {state === "ready" && <p className="aim">{step.lead}</p>}
+        {state === "ready" && <p className="aim">{told(step.lead)}</p>}
         {state !== "ready" && <div className={"beats" + (silent ? " silent" : "")} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} className={n && n.k % 8 >= i && n.k < 16 ? "on" : ""} />)}</div>}
         {state === "run" && <p className={"bignum" + (n?.k >= 16 ? " now" : "")} aria-live="off">{flash ? <span className={flash.ok ? "ok" : ""} role="status">{flash.word}</span> : <b key={n?.k}>{show}</b>}</p>}
         {state === "done" && <p className="aim" role="status">{good === step.rounds ? "三つとも、頭から入れた。" : good ? `${step.rounds}回のうち、${good}回入れた。` : "きょうは入れなかった。……それでも、数えおわった。"}</p>}

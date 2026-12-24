@@ -2,6 +2,7 @@
 // EP=1 / 2 / 3 で1話だけ、EP=4 で町の中だけ（何も付けなければ全部を続けて）。FROM=場面の番号 で途中から。W H SHOT BASE CHROME も使える
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { clear } from "./check.js";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story.js";
 import { SONGS } from "./songs.js";
 import { CLASSICS } from "./songbook.js";
@@ -37,7 +38,7 @@ try {
   }
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k), sing = (l) => page.evaluate((l) => (window.sing = l), l);
-  const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg, .slip, .sheet, .leaf")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
+  const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg, .slip, .sheet, .leaf")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n) || assert.equal(await clear(page), "", n);
   const button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name, o) => button(name).click(o);
   const ready = (ms) => page.waitForTimeout(ms);
 
@@ -133,7 +134,7 @@ try {
     await page.locator(".board").waitFor(); await ready(2500);
     const board = await page.locator(".board").boundingBox();
     assert(board.y + board.height <= H + 1 && board.height >= 120, "音程バーが画面に収まる");
-    await page.getByText("歌いつづけて").waitFor({ timeout: 90000 }); await shot(step.id + "-hush");
+    await page.getByText("歌いつづけて").waitFor({ timeout: 90000 }); await shot(step.id + "-hush"); assert.equal(await clear(page), "", step.id);
     await page.waitForFunction(() => !document.querySelector(".in-sing"), null, { timeout: 120000 });
   }
   const tab = (name) => page.getByRole("tab", { name }).click(), row = (title) => page.locator(".songs .song").filter({ has: page.locator("b", { hasText: new RegExp("^" + title) }) }).first();
@@ -164,7 +165,7 @@ try {
       if (step.id === "b2") assert.match(await page.locator(".songs .song").first().innerText(), /燃える歌[\s\S]*よく届く/, "敵の気持ちに合う歌が、先に並ぶ");
       else assert.equal(await page.locator(".songs em", { hasText: "よく届く" }).count(), 0, "本音が見えるまで、答えは教えない");
       await row(title).click();
-      const truth = step.mask && page.locator(".truth").waitFor({ timeout: 90000 }).then(async () => { await shot("truth"); return true; });
+      const truth = step.mask && page.locator(".truth").waitFor({ timeout: 90000 }).then(async () => { await shot("truth"); assert.equal(await clear(page), "", "本音の文"); return true; });
       await bars(step, song);
       if (step.mask) assert(await truth, "戦いの途中で、本音が見える");
       await echo(step); await finale(step);

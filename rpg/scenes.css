@@ -82,14 +82,14 @@
 .column { position: relative; max-width: 620px; margin: 0 auto; padding: max(20px, var(--safe-t)) 16px max(40px, var(--safe-b)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .odai { display: grid; justify-items: center; text-align: center; padding-inline: 4px; } .odai img { height: min(27svh, 250px); max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 34px #ff8a3c73); animation: bob 4.6s ease-in-out infinite; }
 .st-deep .odai img { filter: drop-shadow(0 0 34px #78d2ff73); }
-.odai small { display: block; font: 800 15px var(--serif) !important; color: var(--coral); letter-spacing: 0.08em; margin-top: 8px; } .odai h1 { font: 400 clamp(29px, 8vw, 44px)/1.35 var(--brush); color: #fff3cc; text-shadow: 0 2px 16px #000; text-wrap: balance; word-break: auto-phrase; }
+.odai small { display: block; font: 800 15px var(--serif) !important; color: var(--coral); letter-spacing: 0.08em; margin-top: 8px; } .odai > div { width: 100%; container-type: inline-size; } .odai h1 { --fs: clamp(29px, 8vw, 44px); font: 400 min(var(--fs), calc(97cqw / var(--n, 8)))/1.35 var(--brush); color: #fff3cc; text-shadow: 0 2px 16px #000; text-wrap: balance; word-break: auto-phrase; }
 .odai.plain { padding-top: 34px; }
 .rules { border: 1px solid var(--thin); border-radius: 14px; background: #0c1530d9; padding: 4px 18px; } .rules summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 48px; font: 800 17px var(--serif); } .rules summary svg { transition: rotate 0.2s; } .rules[open] summary svg { rotate: 180deg; }
 .rules ol { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 14px; } .rules li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; } .rules li svg { width: 28px; height: 28px; color: var(--gold); margin-top: 3px; } .rules li b { display: block; font: 800 17px/1.5 var(--serif); } .rules li span { font: 500 14.5px/1.7 "Noto Sans JP Variable", sans-serif; color: #dfd6c4; } .rules > p { padding: 4px 0 14px; font: 500 14.5px/1.7 "Noto Sans JP Variable", sans-serif; color: var(--mint); }
 .skip { justify-self: center; color: var(--paper); } .choose .skip { text-decoration: underline; }
-@media (min-width: 900px) and (min-aspect-ratio: 9/10) {
+@media (min-width: 640px) and (min-aspect-ratio: 9/10) {
   .column { max-width: 1140px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 52px; align-items: start; padding: 6svh 40px 40px; } .column > * { grid-column: 2; }
-  .odai { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 9svh; padding: 0; } .odai img { height: min(52svh, 480px); } .odai h1 { font-size: clamp(34px, 3.7vw, 54px); } .odai small { font-size: 18px !important; } .odai.plain { padding-top: 26svh; }
+  .odai { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 9svh; padding: 0; } .odai img { height: min(52svh, 480px); } .odai h1 { --fs: clamp(34px, 3.7vw, 54px); } .odai small { font-size: 18px !important; } .odai.plain { padding-top: 26svh; }
   .leaf { min-height: 300px; }
 }
 
@@ -124,10 +124,10 @@
 /* 歌い終わり */
 .sungcard { position: relative; justify-self: center; width: min(420px, 100%); padding: 13px 92px 15px 30px; border-radius: 6px; box-shadow: 0 8px 24px #0007; rotate: -1deg; color: var(--sumi); min-height: 92px; display: grid; align-content: center; } .rpg .sungcard small { color: #7d6247; font: 600 14px var(--serif) !important; } .sungcard b { font: 400 25px/1.35 var(--song); overflow-wrap: anywhere; } .stamp { position: absolute; right: 14px; top: 50%; translate: 0 -50%; rotate: 9deg; display: grid; place-items: center; width: 66px; height: 66px; border: 2.5px solid #b1341a; border-radius: 50%; color: #b1341a; font: 800 14px/1.1 var(--serif); letter-spacing: 0; animation: strike-in 0.4s 0.7s both; }
 .mood { text-align: center; } .mood b { font: 400 clamp(27px, 7.4vw, 38px)/1.3 var(--brush); color: #fff3cc; } .note { text-align: center; font-size: 14.5px; color: var(--mint); }
-.battle .result > h2:first-child { font: 400 clamp(29px, 8vw, 42px)/1.3 var(--brush); color: #fff3cc; }
+.battle .result .in > h2:first-child { font: 400 clamp(29px, 8vw, 42px)/1.3 var(--brush); color: #fff3cc; }
 
 /* 八つ数えて、入る */
-.counting .slip { position: absolute; left: 50%; bottom: 0; translate: -50%; max-height: 74svh; justify-items: center; text-align: center; } .counting .actor { top: 4%; } .counting .acts { justify-content: center; } .counting .aim { font-size: 17px; line-height: 1.9; text-align: left; }
+.counting .slip { position: absolute; left: 50%; bottom: 0; translate: -50%; max-height: 74svh; justify-items: center; text-align: center; } .counting .actor { top: 4%; } .counting .acts { justify-content: center; } .counting .aim { font-size: 17px; line-height: 1.9; text-align: center; text-wrap: balance; }
 .beats { display: flex; gap: clamp(8px, 2.6vw, 16px); } .beats i { width: clamp(24px, 7.4vw, 34px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #6b77a8; background: #0a1228; transition: background 0.1s; } .beats i.on { background: var(--gold); border-color: #fff3cc; box-shadow: 0 0 18px #f3cf8699; } .beats.silent i { border-style: dashed; } .beats.silent i.on { background: #33406e; border-color: #8a97cc; box-shadow: none; }
 .bignum { display: grid; place-items: center; min-height: 130px; } .bignum b { font: 600 96px/1.15 var(--song); color: #fff3cc; animation: strike-in 0.2s; } .bignum.now b { color: #ff9a5a; } .bignum span { font: 400 clamp(30px, 8.6vw, 46px)/1.3 var(--brush); color: #a9c6ff; } .bignum span.ok { color: #ffe08a; }
 .rounds { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; } .rounds li { min-width: 64px; padding: 6px 12px; border-radius: 30px; border: 1px solid var(--thin); font: 600 14.5px var(--serif); color: #b9bfd6; } .rounds .ok { border-color: var(--gold); color: #ffe08a; } .rounds .no { color: #a9c6ff; }
@@ -143,7 +143,7 @@
 .puzzle > .backdrop::after { content: ""; position: absolute; inset: 0; background: #060c2266; } .opened { justify-items: center; text-align: center; padding: 30px 0; } .opened h2 { font: 400 54px/1.3 var(--brush); color: #ffe0a0; animation: strike-in 0.4s; }
 .knock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: center; } .plank { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(5px, 1.8vw, 12px); padding: 26px clamp(10px, 3vw, 22px); border-radius: 8px; background: repeating-linear-gradient(90deg, #0000 0 78px, #1a0d0b66 78px 80px), repeating-linear-gradient(3deg, #0000 0 9px, #2a130f38 9px 11px), linear-gradient(#6b3f2a, #4d2a1e); box-shadow: inset 0 0 40px #0008; }
 .plank i { aspect-ratio: 1; border-radius: 50%; background: #2c1711; border: 2px solid #8a5a3c; box-shadow: inset 0 3px 8px #000a; } .plank .dent { background: radial-gradient(circle at 42% 38%, #e2b98a, #a8764c 62%, #7a4e33); border-color: #d9ab78; box-shadow: inset 0 0 0 3px #ffffff14; } .plank .now { outline: 3px solid #fff3cc; outline-offset: 3px; } .plank .hit { background: radial-gradient(circle, #fff3cc, #f3b05a); border-color: #fff; box-shadow: 0 0 20px #f3cf86; } .knock .lead { font: 400 40px/1 var(--brush) !important; }
-.program { display: grid; gap: 14px; justify-items: center; } .program h2 { font: 400 25px var(--brush) !important; text-align: center; } .program ol { list-style: none; margin: 0; padding: 6px 14px 12px 28px; width: 100%; box-sizing: border-box; border-radius: 4px 10px 10px 4px; box-shadow: 0 10px 30px #0008; } .program li { border-bottom: 1px solid #b89f6c; } .rpg .program ol button { width: 100%; justify-content: flex-start; gap: 18px; padding: 9px 8px; min-height: 46px; border-radius: 4px; color: var(--sumi); font-size: 18px; } .program ol span { flex: none; white-space: nowrap; font: 600 16px var(--serif); color: #69513f; min-width: 3.4em; text-align: left; } .program ol b { font: 400 21px var(--brush); } .rpg .program ol [aria-pressed="true"] { background: #a5311a24; box-shadow: inset 0 0 0 2px #a5311a; } .program .blot { flex: 0 1 8.5em; min-width: 0; width: 8.5em; height: 25px; border-radius: 20px 9px 16px 8px; background: linear-gradient(94deg, #120c1a, #2a1f30 45%, #0d0914); }
+.program { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; } .program h2 { font: 400 25px var(--brush) !important; text-align: center; } .program ol { list-style: none; margin: 0; padding: 6px 14px 12px 28px; width: 100%; box-sizing: border-box; border-radius: 4px 10px 10px 4px; box-shadow: 0 10px 30px #0008; } .program li { border-bottom: 1px solid #b89f6c; } .rpg .program ol button { width: 100%; justify-content: flex-start; gap: 18px; padding: 9px 8px; min-height: 46px; border-radius: 4px; color: var(--sumi); font-size: 18px; } .program ol span { flex: none; white-space: nowrap; font: 600 16px var(--serif); color: #69513f; min-width: 3.4em; text-align: left; } .program ol b { font: 400 21px var(--brush); } .rpg .program ol [aria-pressed="true"] { background: #a5311a24; box-shadow: inset 0 0 0 2px #a5311a; } .program .blot { flex: 0 1 8.5em; min-width: 0; width: 8.5em; height: 25px; border-radius: 20px 9px 16px 8px; background: linear-gradient(94deg, #120c1a, #2a1f30 45%, #0d0914); }
 .lips { display: grid; gap: 14px; justify-items: center; } .bigmouth { width: 100%; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #f2c9ab, #dca384 58%, #a86a52); border-radius: 12px; box-shadow: inset 0 0 40px #4a1f1a66; } .bigmouth svg { width: min(270px, 74%); } .lips ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; } .lips li { width: clamp(44px, 13vw, 66px); border-radius: 8px; background: #e6b595; opacity: 0.62; } .lips li.now { opacity: 1; outline: 3px solid var(--gold); } .lips li svg { display: block; } .rpg .lips .picks button { padding: 11px 12px; gap: 10px; font-size: 16.5px; white-space: nowrap; } .lips .picks { width: 100%; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .crowd { padding: 18px 6px 0; border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse at 50% 0, #24346a, #0a1230 70%); } .crowd > div { display: grid; grid-template-columns: repeat(9, 1fr); width: calc(80% + var(--r) * 5.4%); margin: 0 auto; position: relative; z-index: var(--r); } .crowd > div + div { margin-top: calc(-9px - var(--r) * 1.4px); margin-left: calc((100% - (80% + var(--r) * 5.4%)) / 2); } .rpg .crowd .seat { display: block; padding: 0; min-height: 0; border-radius: 40% 40% 0 0; } .seat svg { display: block; width: 100%; overflow: visible; } .seat .body { fill: #16203f; } .seat .head { fill: #202c52; } .seat .hair { fill: #0c1430; } .crowd > div:nth-child(n + 4) .body { fill: #0f1833; } .seat .laugh { fill: #ffd98c; filter: drop-shadow(0 0 4px #ffb347); animation: laugh 0.9s var(--d) ease-in-out infinite alternate; transform-origin: 30px 27px; } .seat .shut { stroke: #56649a; stroke-width: 2.4; stroke-linecap: round; fill: none; } .seat:hover .head { fill: #31407a; }
 @keyframes laugh { to { transform: scale(1.12, 0.72); } }
@@ -185,11 +185,20 @@
 .ep > div { position: absolute; inset: auto 0 0; display: grid; padding: 46px 16px 13px; background: linear-gradient(transparent, #070c1eed 52%); } .ep > div small { font: 800 14px var(--serif) !important; color: var(--gold); } .ep > div b { font: 400 25px/1.35 var(--brush); } .ep > div span { font: 500 14px/1.6 "Noto Sans JP Variable", sans-serif; color: #e4dccb; } .ep strong { position: absolute; left: 12px; top: 12px; display: flex; gap: 5px; align-items: center; padding: 4px 12px; border-radius: 30px; font: 800 13.5px var(--serif); background: #0c1530e0; border: 1px solid var(--line); color: var(--gold); } .ep .soon { font: 700 13px "Noto Sans JP Variable", sans-serif; } .ep .clear { color: var(--mint); border-color: #8ef6d680; } .ep strong svg:last-child { transition: rotate 0.2s; } .open .ep strong svg:last-child { rotate: 180deg; }
 .steps { list-style: none; margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; } .rpg .steps button { width: 100%; justify-content: flex-start; text-align: left; background: var(--well); color: var(--paper); border-radius: 8px; min-height: 46px; } .rpg .steps small { flex: none; color: var(--coral); font-weight: 800; width: 3em; text-align: left; } .steps [aria-current] { box-shadow: inset 0 0 0 2px var(--gold); }
 .letter { color: var(--paper); text-decoration: underline; min-height: 48px; }
-@media (min-width: 900px) and (min-aspect-ratio: 9/10) {
+@media (min-width: 640px) and (min-aspect-ratio: 9/10) {
   .poster { height: 100svh; } .cast { mask: linear-gradient(#000 86%, transparent); } .sun { left: 70%; bottom: 6%; width: 66svh; } .p-hero { left: 69%; height: 130%; top: 12%; } .p-mio { left: 84%; height: 112%; top: 20%; } .p-shihan { left: 55%; height: 116%; top: 18%; } .p-mute { left: 95%; height: 124%; top: 3%; } .p-lolo { left: 55%; top: 64%; height: 23%; }
   .rpg.title > .backdrop::after { background: linear-gradient(90deg, #0c1530b3, transparent 48%), linear-gradient(transparent 62%, var(--ink) 98%); } .poster h1 wbr { display: inline; }
-  .poster h1 { right: auto; left: clamp(36px, 6vw, 110px); bottom: auto; top: 9svh; width: min-content; font-size: clamp(74px, 9.6vw, 176px); line-height: 0.98; text-align: left; white-space: normal; word-break: keep-all; }
+  .poster h1 { right: auto; left: clamp(36px, 6vw, 110px); bottom: auto; top: 9svh; width: min-content; font-size: max(54px, min(clamp(74px, 9.6vw, 176px), calc((86svh - 418px) / 2))); line-height: 0.98; text-align: left; white-space: normal; word-break: keep-all; }
   .desk { padding-top: 0; } .start { position: absolute; bottom: calc(100% + 5svh); left: calc(50% - 50vw + clamp(36px, 6vw, 110px)); width: min(43vw, 620px); justify-items: start; } .tagline { text-align: left; font-size: clamp(20px, 2vw, 30px) !important; } .start .acts .go { justify-self: start; } .maker { grid-template-columns: auto 1fr; align-items: end; justify-items: start; width: auto; gap: 24px; } .maker label { display: grid; gap: 6px; } .riddle { text-align: left; border-top: 0; padding-left: 0; }
+}
+@media (max-aspect-ratio: 9/10) {
+  .title:not(.again) .poster { height: clamp(300px, 100svh - 336px, 64svh); min-height: 0; }
+  .maker { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; } .maker legend { position: absolute; clip-path: inset(50%); } .rpg .maker fieldset button { width: 88px; height: 88px; } .maker label { display: grid; gap: 7px; } .maker input { width: 100%; }
+}
+@media (min-width: 640px) and (min-aspect-ratio: 9/10) and (max-height: 690px) {
+  .poster h1 { top: 6svh; font-size: max(54px, min(clamp(74px, 9.6vw, 176px), calc((90svh - 330px) / 2))); } .start { gap: 12px; } .start .riddle { display: none; } .tagline { line-height: 1.4 !important; } .rpg .maker fieldset button { width: 84px; height: 84px; }
+  .puzzle .sheet { margin: 14px auto; padding-block: 16px; } .puzzle h1 { font-size: 34px; } .paper { padding: 10px 22px; font-size: 19px; line-height: 1.5; margin-bottom: 8px; } .rpg .program ol button { min-height: 40px; padding-block: 4px; } .bigmouth svg { width: min(210px, 64%); }
+  .start .acts > button:not(.go) { grid-auto-flow: column; gap: 9px; min-height: 52px; padding: 6px 10px; } .start .acts > button:not(.go) svg { width: 21px; height: 21px; } .start .acts > button:not(.go) small { display: none; }
 }
 
 .gift { z-index: 30; top: max(84px, calc(var(--safe-t) + 70px)); bottom: auto; }
@@ -199,10 +208,10 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .talkbox { min-height: 100px; padding: 22px 22px 12px; } .talkbox.narr { min-height: 130px; padding-top: 44px; padding-bottom: 18px; } .talkbox p, .talkbox.narr p { font-size: 17px; line-height: 1.7; } .actor { height: 190%; top: 4%; } .actor.a-foe { width: 78svh; top: 4%; } .actor.a-lolo { height: 58%; top: 8%; }
   .asks { bottom: 122px; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(740px, 92%); } .asks button { padding: 10px 14px; font-size: 16px; }
-  .keepon { bottom: 50px; padding: 6px 0 8px; } .telop { bottom: 58px; } .until { bottom: 56px; } .whose, .lolosay { min-height: 58px; } .echoing .board { height: 34svh; } .beatno { font-size: 44px; } .echoing .singing { padding-right: 62px !important; }
+  .keepon { bottom: 50px; padding: 6px 0 8px; } .telop { bottom: 58px; } .until { bottom: 56px; } .whose, .lolosay { min-height: 58px; } .echoing .board { height: 38svh; } .beatno { font-size: 44px; } .echoing .singing { padding: 8px 18px !important; } .echoing .lolosay { padding-right: 52px; }
   .counting .slip { left: auto; right: 10px; translate: none; width: 60%; max-height: calc(100svh - 16px); } .counting .actor { left: 20%; } .bignum { min-height: 84px; } .bignum b { font-size: 70px; }
   .town .goal { top: 74px; font-size: 15px; } .town .pad { bottom: 12px; } .town .pad .go { min-width: 200px; } .walk { top: 46%; } .walk button { width: 50px; height: 50px; }
-  .poster { height: 96svh; min-height: 0; } .trailer h1 { font-size: 34px; } .trailer > div { padding-block: 16px; } .lastword { display: none; } .odai.plain { padding-top: 10svh; } .townmap { aspect-ratio: 1.7; width: auto; height: 94svh; }
+  .trailer h1 { font-size: 34px; } .trailer > div { padding-block: 16px; } .lastword { display: none; } .townmap { aspect-ratio: 1.7; width: auto; height: 94svh; }
 }
 @media (prefers-reduced-motion: reduce) { .story .backdrop > i { animation: none !important; } }
 
@@ -222,8 +231,8 @@
 .rpg .names button { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 9px 4px; justify-content: flex-start; text-align: left; background: none; color: var(--sumi); border-radius: 4px; box-shadow: none; } .rpg .names button:hover { background: #ffffff66; transform: none; }
 .names b { font: 400 21px/1.45 var(--song); overflow-wrap: anywhere; } .rpg .names small { font: 600 14px/1.5 "Noto Sans JP Variable", sans-serif !important; color: #69513f; }
 .rpg .jpop .more { margin: 10px auto 0; background: none; color: #7a2412; border: 1px solid #b89f6c; padding: 8px 16px; font-weight: 800; box-shadow: none; }
-.singer { font: 600 16px/1.5 var(--serif) !important; } .slip .singer { margin-top: -8px; text-align: center; color: #d9d2c2; } .booklet .singer { margin-top: -6px; color: #69513f; }
-.slip .barsay { color: var(--mint); } .slip .singer + .hook { margin-top: 0; }
+.singer { font: 600 16px/1.5 var(--serif) !important; } .slip .singer { text-align: center; color: #d9d2c2; } .booklet .singer { margin-top: -6px; color: #69513f; }
+.slip .barsay { color: var(--mint); }
 .telop { right: 0; padding: 12px 18px 12px 34px; border-right: 0; background: linear-gradient(90deg, transparent, #04071ac9 38%); } .telop::after { content: ""; position: absolute; right: 8px; top: 12px; bottom: 12px; width: 2px; background: var(--gold); } .telop b { font-size: clamp(20px, 2.1vw, 28px); word-break: auto-phrase; }
 @media (max-aspect-ratio: 9/10) { .telop { max-width: 58%; bottom: 72px; } .telop b { font-size: clamp(16px, 4.4vw, 28px); } .telop small { font-size: 13px !important; line-height: 1.5; } }
 .rpg .result .acts > button:not(.go) { padding: 8px 11px; font-size: 14.5px; }
@@ -236,7 +245,7 @@
 .huelist { display: grid; gap: 7px; margin: 7px 0 2px; } .huelist > span { display: flex; align-items: center; gap: 4px; } .huelist svg { color: inherit; } .rules li .hue svg { width: 16px; height: 16px; margin: 0; color: inherit; } .rules li .huelist > span > svg { width: 20px; height: 18px; margin: 0 9px 0 0; color: var(--gold); }
 .huebox { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: #04060ecc; } .huebox .slip { width: min(520px, 100%); text-align: center; animation: step-in 0.4s; } .huebox p { font: 700 19px/1.6 var(--serif) !important; } .huebox .slip > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .rpg .huebox .slip > div .hue { flex-direction: column; justify-content: center; gap: 10px; margin: 0; padding: 20px 4px 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 16%, #0b1226); color: var(--c); font: 800 17px/1.4 var(--serif); white-space: nowrap; }
-.truth small { display: block; font: 700 15px/1.5 var(--serif) !important; color: #d9d2f0; } .truth b { display: block; color: #fff6e0; font-size: clamp(24px, 6.7vw, 42px); } .truth .hue { margin: 6px 0 0; font-size: 16px; padding: 2px 14px 2px 10px; background: #0b1226; } .telop .hue { margin-right: 6px; }
+.truth small { display: block; font: 700 15px/1.5 var(--serif) !important; color: #d9d2f0; } .truth b { display: block; color: #fff6e0; font-size: clamp(21px, 6.7vw, 42px); white-space: nowrap; } .truth .hue { margin: 6px 0 0; font-size: 16px; padding: 2px 14px 2px 10px; background: #0b1226; } .telop .hue { margin-right: 6px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .battle .foe b .hue { margin: 0; font-size: 14px; text-shadow: none; background: #0b1226d9; } .battle .foe b .hue svg { width: 16px; height: 16px; color: inherit; } .battle .foe b { flex-wrap: wrap; }
 @media (max-aspect-ratio: 9/10) { .arena.battle .foe { width: calc(100% - 84px); } .arena.battle .hp { width: min(100%, 254px); } }
@@ -244,6 +253,77 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .town .goal { top: 96px; } .with-yt .telop { display: none; } .lanefoot > span { white-space: nowrap; font-size: 12px; padding-left: 58px; } .lanefoot i { max-width: 48px; } .with-yt .lanefoot > span { font-size: 0; } .with-yt .strike.big { font-size: 18px; top: 38%; } .with-yt .keepon { bottom: 44px; padding: 3px 0 5px; } .with-yt .keepon b { font-size: 25px; } .with-yt .keepon small { font-size: 13px !important; }
 }
-.nb { display: inline-block; }
+.nb { display: inline-block; max-width: 100%; } .rpg .result .sungcard:not(:has(.stamp)) { padding-right: 28px; }
 /* 場面の歌の歌詞: ふりがなつき */
 .words.ruby { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; gap: 2px 22px; font-size: 18px; line-height: 1.95; } .words.ruby span { white-space: nowrap; } .words.ruby rt { font-size: 9.5px; line-height: 1.1; letter-spacing: 0; color: #c9cbe6; }
+
+/* 謎解き: 横長の画面では、左に仕掛け、右に手がかり */
+.pz-main, .pz-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+@media (min-width: 640px) and (min-aspect-ratio: 9/10) {
+  .rpg.puzzle { display: grid; grid-auto-rows: max-content; align-content: safe center; } .puzzle .sheet { width: min(1080px, calc(100% - 150px)); margin: 24px auto; } .puzzle .sheet:not(.solved) { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: clamp(20px, 3.4vw, 44px); } .pz-side { align-content: center; }
+  .word { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: end; } .word .paper { grid-column: 1 / -1; } .word label { margin: 0; }
+  .program { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .program h2 { text-align: left; } .program .go { grid-column: 2; grid-row: 1; } .program ol { grid-column: 1 / -1; }
+  .lips { grid-template-columns: minmax(0, 1fr); } .lips .picks { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); } .hint button, .lock .go { white-space: nowrap; }
+}
+@media (min-width: 900px) and (min-height: 620px) { .puzzle .aim, .pz-side p { font-size: 18px; } .pz-side .looks button, .pz-side .hint button { font-size: 16.5px; } .hint img { width: 88px; } }
+
+/* 横向きのスマホ: 一画面におさめる */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* 表紙 */
+  .poster { height: 100svh; min-height: 0; } .poster h1 { top: 3svh; left: max(30px, var(--safe-l, 0px)); font-size: min(15.5svh, 8vw); line-height: 1; }
+  .start { bottom: calc(100% + 10px); left: calc(50% - 50vw + max(30px, var(--safe-l, 0px))); width: min(47vw, 460px); gap: 7px; } .tagline { font-size: 16px !important; line-height: 1.5 !important; }
+  .maker { gap: 14px; } .maker legend { position: absolute; clip-path: inset(50%); } .rpg .maker fieldset button { width: 60px; height: 60px; } .maker label { display: flex; } .maker input { width: 124px; padding: 6px 10px; font-size: 17px; }
+  .start .acts { gap: 7px; grid-template-columns: auto auto auto; } .start .acts > button:not(.go) { white-space: nowrap; } .start .acts .go { min-width: 0; padding-inline: 20px; } .start .acts .go small { margin-top: 2px; } .start .acts > button:not(.go) { grid-auto-flow: column; gap: 6px; min-height: 46px; padding: 5px 8px; font-size: 13px; text-align: left; } .start .acts > button:not(.go) svg { width: 19px; height: 19px; } .start .acts > button:not(.go) small { display: none; }
+  .start .riddle { display: none; }
+  /* 曲えらび */
+  .column { padding: 14px 70px 24px 16px; column-gap: 24px; gap: 12px; } .odai { top: 4svh; } .odai img { height: 42svh; } .odai h1 { --fs: 25px; } .odai small { font-size: 14px !important; margin-top: 2px; } .odai.plain { padding-top: 24svh; } .songbook > h2 { font-size: 18px; margin-bottom: 8px; } .index { padding-inline: 6px; gap: 3px; } .rpg .index button { font-size: 14.5px; padding: 6px 3px; min-height: 42px; letter-spacing: 0; }
+  /* 紙に書く場面 */
+  .rpg.paperwork { padding: 12px 70px 12px 16px; gap: 10px; } .booklet { width: min(700px, 100%); padding: 14px 24px 14px 44px; gap: 8px; } .paperwork > .acts { flex-direction: row; gap: 20px; }
+  .letterbox h2 { font-size: 25px; } .letterbox .picks { grid-template-columns: 1fr 1fr; gap: 8px; } .letterbox .picks button { min-height: 46px; padding: 8px 14px; font-size: 16px; } .letterbox .envelope { padding: 6px 0; gap: 4px; }
+  .booklet:has(#juhachi) { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 30px; align-content: start; } .booklet:has(#juhachi) > * { grid-column: 1; } .booklet:has(#juhachi) > .notes { grid-column: 2; grid-row: 1 / span 3; line-height: 2; } .booklet:has(#juhachi) > .promise { grid-column: 2; grid-row: 4 / span 4; align-self: start; }
+  /* 謎解き */
+  .puzzle .sheet { width: calc(100% - 86px); margin: 10px 70px 10px 16px; padding: 12px 18px 14px; } .puzzle h1 { font-size: 26px; line-height: 1.25; } .puzzle .aim { font-size: 15.5px; line-height: 1.5; } .pz-main, .pz-side { gap: 9px; }
+  /* 歌う画面: 右の列を、いっぱいに使う */
+  .battle:not(.arena) .singing { padding: 56px 18px 6px; } .battle:not(.arena) .pause { right: 64px; top: 8px; }
+  /* 歌う前: 題は×のとなり、ボタンは一段に */
+  .battle:not(.arena).in-ready .slip.split, .openb.fighting:not(.with-yt).in-ready .arena > .slip.split { padding: 12px 18px 10px; gap: 8px; } .split > .hd { padding-inline: 48px; } .split .songname { font-size: clamp(20px, calc(29vw / clamp(7, var(--n, 8), 12)), 32px) !important; }
+  .in-ready .split > .acts { flex-wrap: wrap; } .in-ready .split > .acts > .go { flex: 1 1 auto; } .in-ready .split > .acts > .quietbtn { flex: 0 0 auto; padding-inline: 6px; font-size: 14px; } .in-ready .words.ruby { font-size: 17px; line-height: 1.85; } .in-ready .in { gap: 8px; }
+  /* 歌い終わり */
+  .battle.in-result:not(.arena) .slip.split.result, .openb.fighting.in-result:not(.with-yt) .arena > .slip.split.result { padding: 10px 18px 10px; } .rpg .result .in > h2:first-child { font-size: 27px; }
+}
+
+/* 曲をさがす欄: 入力とボタンの高さをそろえる */
+.in-ready .levels { align-items: stretch; } .in-ready .levels button { height: auto; }
+.finder form div { align-items: center; } .finder input { min-height: 52px; } .rpg .finder .go { border-width: 24px 26px; min-height: 52px; padding: 0 2px; font-size: 17px; }
+/* 動画の下: 板は、動画の下の場所からはみ出さない。題は×をよける */
+.openb.fighting.with-yt.in-ready .arena > .slip.split { max-height: calc(100% - 8px); margin-bottom: 4px; padding: 14px 18px 12px; gap: 10px; } .with-yt .split > .hd { padding-inline: 42px; } .with-yt.in-ready .arena > .close { top: 14px; right: 20px; } .with-yt .split .songname { font-size: clamp(21px, calc(62vw / clamp(8, var(--n, 8), 14)), 30px) !important; }
+
+/* 歌い終わり: スマホでは、成績を小さめに組んで、ひと目で見えるようにする */
+@media (max-width: 540px) and (max-aspect-ratio: 9/10), (max-height: 760px) and (max-aspect-ratio: 9/10), (orientation: landscape) and (max-height: 520px) {
+  .rpg .slip.split.result { gap: 7px; } .result .sungcard { min-height: 62px; padding: 7px 74px 8px 26px; } .result .sungcard b { font-size: 21px; } .result .stamp { width: 52px; height: 52px; right: 10px; font-size: 10.5px; white-space: nowrap; }
+  .result .grew { grid-template-columns: auto minmax(50px, 1fr) auto; gap: 0 12px; } .result .grew b { grid-column: auto; font-size: 21px; gap: 10px; } .result .grew b small { font-size: 17px !important; } .result .grew i { height: 10px; } .result .grew span { font-size: 15px; } .result .grew strong { font-size: 23px; }
+  .result .orna { margin: 0; font-size: 16px; } .result .mood b { font-size: 29px; line-height: 1.2; } .result .metrics { gap: 5px; } .result .metrics div { padding: 2px 12px; } .result .metrics em { font-size: 21px; } .result .metrics dt { font-size: min(16px, max(2.15vw, 14.5px)); white-space: nowrap; gap: 8px; } .result .metrics i { margin: 0 clamp(4px, 1.1vw, 10px); } .result .note { font-size: 13.5px; }
+  .slip.result > .acts { gap: 4px 8px; } .rpg .result .acts .go { flex: 1 1 auto; min-width: min-content; padding-inline: 2px; font-size: 17px; white-space: nowrap; } .rpg .result .acts:has(> :nth-child(3)) > .go { flex-basis: 100%; } .rpg.battle .result .acts > .quietbtn { flex: 0 0 auto; padding-inline: 4px; font-size: 14.5px; }
+}
+@media (max-width: 540px) and (max-aspect-ratio: 9/10), (max-height: 760px) and (max-aspect-ratio: 9/10) { .battle.in-result.won .slip.split.result { max-height: 64svh; padding: 22px 20px max(12px, env(safe-area-inset-bottom)); } .in-result:not(.won) .slip.split.result { max-height: 64svh; padding: 16px 18px 12px; } }
+/* PCの歌い終わり: ×がないので、上から使う */
+@media (min-aspect-ratio: 9/10) and (min-height: 521px) { .battle.in-result:not(.arena) .slip.split.result, .openb.fighting.in-result:not(.with-yt) .arena > .slip.split.result { padding-top: 26px; } }
+
+/* 謎解き: 低い画面では、小さめに組む（縦も横も） */
+@media (max-height: 760px) and (max-aspect-ratio: 9/10), (orientation: landscape) and (max-height: 520px) {
+  .dial { flex: 1 1 0; width: auto; min-width: 0; max-width: 62px; } .dial b { font-size: 36px; } .lock { padding: 10px; gap: 8px; flex-wrap: nowrap; } .lock .go { flex: none; padding-inline: 0; white-space: nowrap; } .rpg .hint button { padding-inline: 6px 0; font-size: 14.5px; } .ear .tones { height: 130px; }
+  .paper { padding: 7px 18px; font-size: 16.5px; line-height: 1.36; margin-bottom: 6px; } .word { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: end; } .word .paper { grid-column: 1 / -1; } .word label { margin: 0; } .word input { padding: 8px 12px; }
+  .plank { padding: 16px 12px; } .program { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; } .program h2 { font-size: min(20px, 2.5vw + 6px) !important; white-space: nowrap; text-align: left; } .program ol { grid-column: 1 / -1; padding-block: 2px 6px; } .rpg .program ol button { min-height: 34px; padding-block: 1px; } .program .go { grid-column: 2; grid-row: 1; min-height: 46px; padding-inline: 0; font-size: 16px; }
+  .bigmouth svg { width: min(128px, 46%); } .lips { gap: 8px; } .lips ol { max-width: 100%; } .lips li { flex: 0 1 60px; min-width: 0; } .lips .picks { gap: 8px; } .lips .picks button { min-height: 44px; padding: 6px 12px; font-size: 16px; } .crowd { padding-top: 10px; }
+  .hint img { width: 54px; } .looks button { padding: 8px 12px; font-size: 14px; } .seen { padding: 9px 14px; font-size: 14.5px; line-height: 1.65; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .program h2 { font-size: min(20px, 2.5vw) !important; } .huebox .slip { gap: 8px; padding-block: 16px 8px; } .huebox .songname { font-size: 27px; line-height: 1.3; } .rpg .huebox .slip > div .hue { padding: 14px 4px 11px; } }
+/* 縦の画面: 題は×の左に置いて、上の余白をつめる */
+@media (max-aspect-ratio: 9/10) { .puzzle .sheet { margin-top: max(12px, var(--safe-t)); } .puzzle h1 { padding-right: 52px; } .puzzle .close { top: calc(max(12px, var(--safe-t)) + 9px); right: 21px; } }
+@media (max-height: 760px) and (max-aspect-ratio: 9/10) { .puzzle .sheet { padding: 16px 16px 14px; } .puzzle h1 { font-size: 27px; line-height: 1.3; } .puzzle .aim { font-size: 16px; line-height: 1.55; } .pz-main, .pz-side { gap: 11px; } .bigmouth svg { width: min(170px, 60%); } .odai img { height: 19svh; } .odai h1 { --fs: 27px; } .column { gap: 13px; } .lesson .graph canvas { height: 25svh; } .rpg .sheet.lesson { gap: 11px; } }
+/* 帯に文が出ている間は、あたえた数字を上へよける（文にかぶせない） */
+@media (max-aspect-ratio: 9/10) { .battle .enemy:has(> .keepon) > .strike:not(.big) { top: 75px; left: auto; right: 10px; width: 118px; font-size: 13px; } .with-yt .enemy:has(> .keepon) > .strike:not(.big) { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .battle .enemy:has(> .keepon) > .strike:not(.big) { top: 29%; } }
+/* 低い縦画面: 歌っている間は、敵の由来の一行を出さない（顔にかぶる） */
+@media (max-height: 760px) and (max-aspect-ratio: 9/10) { .battle.in-sing:not(.arena) .foe > small { display: none; } }
+@media (orientation: landscape) { .truth b { font-size: clamp(21px, 3.1vw, 42px); } }

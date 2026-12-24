@@ -118,7 +118,7 @@ export function Echo({ step, save, onDone, onExit }) {
     </div>
   );
 }
-// 音の形。お手本は金色、合っている声はミント色。小さな声のときは、灯か泡になる
+// 音の形。お手本は金色、合っている声はミント色。小さな声のときは、灯か泡になる。二行の歌がせまい所に入らないときは、一行ずつ大きく出す
 function paint(c, notes, span, { pos = null, demo, samples = [], off = 0, sec = 0.5, small, usual }) {
   if (!c) return;
   const s = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d");
@@ -126,8 +126,13 @@ function paint(c, notes, span, { pos = null, demo, samples = [], off = 0, sec = 
   if (c.height !== Math.round(h * s)) c.height = Math.round(h * s);
   g.setTransform(s, 0, 0, s, 0, 0);
   g.clearRect(0, 0, w, h);
-  const ps = notes.map((n) => n.p), lo = Math.min(...ps) - 2.6, hi = Math.max(...ps) + 2.2, x = (b) => 14 + (b / span) * (w - 28), y = (p) => h - 24 - ((Math.max(lo, Math.min(hi, p)) - lo) / (hi - lo)) * (h - 44), T = Math.max(9, Math.min(17, h * 0.085));
+  const short = Math.min(...notes.map((n) => n.len)), pages = [...new Set(notes.map((n) => n.i))].map((i) => { const l = notes.filter((n) => n.i === i); return [l[0].t, l.at(-1).t + l.at(-1).len]; }), one = pages.length < 2 || (short / span) * (w - 28) >= 22;
+  let k = 0;
+  if (!one && pos != null) while (k + 1 < pages.length && pos >= pages[k][1]) k++;
+  const [from, to] = one ? [0, span] : pages[k], step = (short / (to - from)) * (w - 28), size = Math.max(12, Math.min(17, step * 0.72));
+  const ps = notes.map((n) => n.p), lo = Math.min(...ps) - 2.6, hi = Math.max(...ps) + 2.2, x = (b) => 14 + ((b - from) / (to - from)) * (w - 28), y = (p) => h - 24 - ((Math.max(lo, Math.min(hi, p)) - lo) / (hi - lo)) * (h - 44), T = Math.max(9, Math.min(17, h * 0.085));
   for (const n of notes) {
+    if (n.t < from || n.t >= to) continue;
     const mine = samples.filter((q) => q.t - 0.1 >= n.t * sec && q.t - 0.1 < (n.t + n.len) * sec && Number.isFinite(q.p)), good = mine.filter((q) => Math.abs(q.p - off - n.p) <= 1), l = x(n.t) + 1.5, r = x(n.t + n.len) - 2.5, done = pos != null && pos >= n.t;
     g.fillStyle = demo && done ? "#f3cf86" : "rgba(182,168,255,.34)";
     if (demo && done && pos < n.t + n.len) { g.shadowColor = "#ffd98c"; g.shadowBlur = 16; }
@@ -139,12 +144,12 @@ function paint(c, notes, span, { pos = null, demo, samples = [], off = 0, sec = 
       if (loud) { g.strokeStyle = "rgba(196,234,255,.8)"; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy - 2, 7, 0, 7); g.stroke(); }
       else { const q = g.createRadialGradient(cx, cy, 0, cx, cy, 18); q.addColorStop(0, "rgba(255,240,196,.95)"); q.addColorStop(0.35, "rgba(255,190,92,.6)"); q.addColorStop(1, "rgba(255,160,60,0)"); g.fillStyle = q; g.fillRect(cx - 18, cy - 18, 36, 36); g.fillStyle = "#fff2c8"; g.beginPath(); g.moveTo(cx, cy - 10); g.quadraticCurveTo(cx + 6, cy, cx, cy + 6); g.quadraticCurveTo(cx - 6, cy, cx, cy - 10); g.fill(); }
     }
-    g.font = `800 ${Math.max(12, Math.min(16, w * 0.032))}px "Noto Sans JP Variable", sans-serif`; g.textAlign = "center"; g.textBaseline = "top"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "rgba(8,14,34,.9)"; g.fillStyle = done ? "#fff" : "#c9cfe6";
+    g.font = `800 ${size}px "Noto Sans JP Variable", sans-serif`; g.textAlign = "center"; g.textBaseline = "top"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "rgba(8,14,34,.9)"; g.fillStyle = done ? "#fff" : "#c9cfe6";
     g.strokeText(n.x, (l + r) / 2, y(n.p) + T / 2 + 3); g.fillText(n.x, (l + r) / 2, y(n.p) + T / 2 + 3);
   }
   // 自分の声の線
   g.strokeStyle = "#e9fff8"; g.lineWidth = 2.6; g.lineCap = "round"; g.beginPath();
-  for (let i = 1; i < samples.length; i++) { const a = samples[i - 1], b = samples[i]; if (a.t < 0 || !Number.isFinite(a.p) || !Number.isFinite(b.p) || Math.abs(a.p - b.p) > 4) continue; g.moveTo(x(a.t / sec), y(a.p - off)); g.lineTo(x(b.t / sec), y(b.p - off)); }
+  for (let i = 1; i < samples.length; i++) { const a = samples[i - 1], b = samples[i]; if (a.t < from * sec || b.t > to * sec || !Number.isFinite(a.p) || !Number.isFinite(b.p) || Math.abs(a.p - b.p) > 4) continue; g.moveTo(x(a.t / sec), y(a.p - off)); g.lineTo(x(b.t / sec), y(b.p - off)); }
   g.stroke();
-  if (pos != null && pos <= span) { g.fillStyle = "#fff6df"; g.fillRect(x(Math.max(0, pos)) - 1, 6, 2, h - 12); }
+  if (pos != null && pos >= from - 0.01 && pos <= to) { g.fillStyle = "#fff6df"; g.fillRect(x(pos) - 1, 6, 2, h - 12); }
 }

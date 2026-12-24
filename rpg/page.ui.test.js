@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { EPISODES, MADE } from "./story.js";
+import { CAST } from "./people.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, BASE = process.env.BASE || "http://localhost:3000";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
@@ -26,7 +27,7 @@ try {
   await page.getByRole("heading", { name: "ミナト" }).waitFor();
   await page.getByRole("button", { name: "出会った人" }).click();
   await page.getByText("コブシ師範").waitFor();
-  assert.equal(await page.getByText("まだ会っていない").count(), 7);
+  assert.equal(await page.getByText("まだ会っていない").count(), CAST.length + 1 - 3, "会ったのは三人。枠は、いつもひとつ多い");
   await shot("cast"); await fits("cast");
   await page.getByRole("button", { name: "もどる" }).click();
   await page.getByRole("button", { name: "ご意見・ご感想を送る" }).click();

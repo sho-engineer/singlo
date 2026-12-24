@@ -5,7 +5,7 @@ import { yin } from "../sound";
 import { microphone } from "../Player";
 import { voiceLock, sameWord } from "./core";
 import { beat } from "./Echo";
-import { Backdrop, art } from "./ui";
+import { Backdrop, art, told } from "./ui";
 
 const DONE = { word: "読めた", program: "わかった", lips: "読めた", crowd: "見つけた" };
 export function Puzzle({ step, onSolve, onExit }) {
@@ -15,22 +15,24 @@ export function Puzzle({ step, onSolve, onExit }) {
     <div className={"rpg puzzle k-" + step.kind}>
       <Backdrop name={step.bg} />
       <button className="close" aria-label="表紙へもどる" onClick={onExit}><X /></button>
-      <div className="sheet">
-        <h1>{step.name}</h1>
-        <p className="aim">{step.ask}</p>
-        {open ? (
-          <div className="opened" role="status">
-            <h2>{DONE[step.kind] || "開いた"}</h2>
-            <button className="go" onClick={onSolve}>先へ進む</button>
-          </div>
-        ) : (
-          <>
-            <Kind step={step} onRight={() => setOpen(true)} onWrong={setMiss} />
+      <div className={"sheet" + (open ? " solved" : "")}>
+        <div className="pz-main">
+          <h1>{step.name}</h1>
+          <p className="aim">{told(step.ask)}</p>
+          {open ? (
+            <div className="opened" role="status">
+              <h2>{DONE[step.kind] || "開いた"}</h2>
+              <button className="go" onClick={onSolve}>先へ進む</button>
+            </div>
+          ) : <Kind step={step} onRight={() => setOpen(true)} onWrong={setMiss} />}
+        </div>
+        {!open && (
+          <div className="pz-side">
             {miss && <p className="miss" role="status" key={miss + Math.random()}>{miss}</p>}
             <div className="looks">
               {step.look.map(([t], k) => <button key={t} aria-pressed={seen === k} onClick={() => setSeen(k)}><Search size={16} />{t}</button>)}
             </div>
-            {seen != null && <p className="seen" role="status">{step.look[seen][1]}</p>}
+            {seen != null && <p className="seen" role="status">{told(step.look[seen][1])}</p>}
             <div className="hint">
               <img src={art("lolo")} alt="" />
               <div>
@@ -38,7 +40,7 @@ export function Puzzle({ step, onSolve, onExit }) {
                 {hint < step.hints.length ? <button onClick={() => setHint(hint + 1)}><Lightbulb size={17} />{hint === step.hints.length - 1 ? "ロロに答えを聞く" : hint ? "もうひとつヒント" : "ロロにヒントを聞く"}</button> : <button onClick={() => setOpen(true)}>ロロに解いてもらう</button>}
               </div>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

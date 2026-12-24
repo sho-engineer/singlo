@@ -23,7 +23,7 @@ import { sing as lolo } from "./lolo";
 import { Scene, lit } from "./scene";
 import { still, foeLook } from "./Stage";
 import { Result } from "./Finale";
-import { Face, Brush, Ruby, art, widthOf } from "./ui";
+import { Face, Brush, Roll, Ruby, art, named, widthOf } from "./ui";
 
 const SKIN = { bar: "#b6a8ff", hit: "#85f7dc", missed: "#625f86", line: "#fff6e0" };
 const RANK = { easy: 1, normal: 2, hard: 3 };
@@ -344,9 +344,9 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
         <div className="cutin" style={{ "--c": cut.color }} role="status"><img src={art(save.hero)} alt="" className={save.hero} /><div><small>{NAMES[cut.tech]}</small><b>{SPECIAL[cut.tech]}</b></div></div>
       ))}
       {phase === "ready" && (
-        <section className="slip">
-          <small>{free ? free.foe.name + "との戦い" : step.enemy + "との戦い"}</small>
-          <h2 className="songname" style={{ "--n": widthOf(song.title) }}>{song.title}</h2>
+        <section className="slip split">
+          <div className="hd"><small>{free ? free.foe.name + "との戦い" : step.enemy + "との戦い"}</small><h2 className="songname" style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2></div>
+          <Roll>
           {song.rpg ? <p className="words ruby">{song.show.slice(song.drop != null ? 4 : 0).map((l, i) => <span key={i}><Ruby t={l} /></span>)}</p>
             : <p className="words head">{song.lines.slice(0, 3).map((l, i) => <span key={i}>{l}</span>)}<small>{(song.credit || [song.artist]).map((c) => <span key={c}>{c}</span>)}<span>約{Math.round((song.end * 60) / song.bpm / 5) * 5}秒</span></small></p>}
           {free && <p className="weak">弱点　{free.foe.weak}</p>}
@@ -361,14 +361,17 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
             <label><input type="checkbox" checked={phones} onChange={(e) => { setPhones(e.target.checked); localStorage.rpgPhones = e.target.checked ? "1" : "0"; }} /><Headphones size={18} /><span>イヤホンあり<small>歌の途中も、お手本が鳴る</small></span></label>
           </div>
           {step.boss && window.MediaRecorder && <label className="keep"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>今の歌声を、この端末に残す<small>あとの話で、昔の自分と一緒に歌えます。どこにも送りません。記憶の図書館でいつでも消せます。</small></span></label>}
+          </Roll>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="go" onClick={sing}><Mic size={20} />歌う</button>
-          {onBack && <button className="quietbtn" onClick={onBack}>曲をえらび直す</button>}
+          <div className="acts">
+            <button className="go" onClick={sing}><Mic size={20} />歌う</button>
+            {onBack && <button className="quietbtn" onClick={onBack}>曲をえらび直す</button>}
+          </div>
         </section>
       )}
       {result?.won && <h2 className="victory">祓った！<Brush /></h2>}
       {result && (
-        <section className="slip result"><Result r={result} save={save}>
+        <section className="slip split result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setUi({ hp: startHp, pos: 0 }); onEnd({ retry: true }); setPhase("ready"); }}><RotateCcw size={18} />もう一度歌う</button>
           {onBack && <button onClick={onBack}>曲をえらび直す</button>}
           <button onClick={() => onEnd({ dojo: true })}>道場で稽古する</button>

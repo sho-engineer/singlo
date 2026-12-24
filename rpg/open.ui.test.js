@@ -1,6 +1,7 @@
 // node rpg/open.ui.test.js（サーバー起動後）: J-POPなど、自分の歌で戦う画面。歌声は合成、YouTubeのプレーヤーと検索は代役
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { clear } from "./check.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, ID = "M7lc1UVf-VE";
 const API = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = 0; this.log = []; const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + o.videoId; el.replaceWith(f); this.f = f; window.yt = this; setTimeout(() => { o.events.onReady({}); if (o.videoId === "blockedXXXX") o.events.onError({ data: 150 }); }, 50); }
   getCurrentTime() { return this.on ? this.t + (performance.now() - this.at) / 1000 : this.t; } seekTo(t) { this.t = t; this.at = performance.now(); } mute() { this.m = 1; this.log.push("mute"); } unMute() { this.m = 0; this.log.push("unmute"); } isMuted() { return !!this.m; }
@@ -29,7 +30,7 @@ try {
     };
   });
   const shot = (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name) => button(name).click();
-  const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg, .arena .slip, .leaf, .singing")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
+  const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg, .arena .slip, .leaf, .singing")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n) || assert.equal(await clear(page), "", n);
   const set = (o) => page.evaluate((x) => Object.assign(window, x), o), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k);
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   // 1) 曲名を書く。題と歌手名の手がかりは出るが、決めるのは本人

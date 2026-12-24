@@ -2,7 +2,7 @@
 import React from "react";
 import { Flame, Wind, Droplet, MoveRight } from "lucide-react";
 import { HUES, bestFor, reach } from "./hue";
-import { widthOf } from "./ui";
+import { named, widthOf } from "./ui";
 const ICON = { fire: Flame, wind: Wind, water: Droplet };
 // foe = 敵の気持ちとして出すとき
 export function Hue({ k, foe, only }) {
@@ -23,7 +23,7 @@ export function Heart({ step, hue, seen }) {
 export function AskHue({ title, onPick, onExit }) {
   return (
     <div className="veil huebox"><section className="slip" role="dialog" aria-label="歌の色">
-      <h2 className="songname" style={{ "--n": widthOf(title) }}>{title}</h2>
+      <h2 className="songname" style={{ "--n": widthOf(title) }}>{named(title)}</h2>
       <p>あなたにとって、どんな歌？</p>
       <div>{Object.keys(HUES).map((k) => { const I = ICON[k]; return <button key={k} className={"hue " + k} onClick={() => onPick(k)}><I size={34} aria-hidden="true" />{HUES[k].song}</button>; })}</div>
       <button className="quietbtn" onClick={onExit}>やめる</button>

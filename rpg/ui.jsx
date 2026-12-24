@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 export const art = (name) => `/rpg/${name}.webp`;
 // 丸い顔
 export const Face = ({ hero }) => <span className={"face " + hero}><img src={art(hero === "hero_f" ? "face_f" : hero)} alt="" /></span>;
@@ -24,7 +24,26 @@ export function Backdrop({ name, pan }) {
 // 歌詞の幅（全角の文字数）。長い行は、1行に収まる大きさにする
 export const widthOf = (t) => [...t].reduce((n, c) => n + (c < "\u0100" ? 0.62 : 1.05), 0);
 
+// 折れてよい所（改行の印）で分けて、途中では折らせない
+const bits = (t) => { const l = t.split("\n").filter(Boolean); return l.length < 2 ? t : l.map((x, i) => (x.trim() ? <span key={i} className="nb">{x}</span> : " ")); };
+// 曲名やお題: 読点のあとと、「（」や、空白のある「〜」の前で折る
+const halves = (t) => t.replace(/([、。！？!?])(?=[^、。！？!?\s）)」』])/g, "$1\n").replace(/[^\S\n]+(?=[〜~（(「])/g, "\n \n").replace(/(\S)(?=[（(「])/g, "$1\n");
+export const named = (t) => bits(halves(t));
+// その中で、いちばん長い所の幅
+export const longest = (t) => Math.max(...halves(t).split("\n").map(widthOf));
+// 二つ以上の文: 文と文の間で折る
+export const told = (t) => bits(t.replace(/([。！？])(?=[^。！？」』）\s])/g, "$1\n"));
 // 曲名と歌手名の並び。押すと、その歌にする
 export const Names = ({ list, onPick }) => (!!list.length && <ul className="names">{list.map((s) => <li key={s.title + s.artist}><button type="button" onClick={() => onPick(s)}><b>{s.title}</b><small>{s.artist}</small></button></li>)}</ul>);
 // 「漢字(かな)」と書いた歌詞を、ふりがなつきで出す
 export const Ruby = ({ t }) => t.split(/([一-龠々]+\([ぁ-ん]+\))/).map((x, i) => { const m = x.match(/^(.+)\((.+)\)$/); return m ? <ruby key={i}>{m[1]}<rt>{m[2]}</rt></ruby> : x; });
+// 板の中身。ここだけが動く。下につづきがあるときは、ボタンの上に小さな印が出る
+export function Roll({ children }) {
+  const box = useRef();
+  useEffect(() => {
+    const e = box.current, see = () => e.toggleAttribute("data-more", e.scrollHeight - e.clientHeight - e.scrollTop > 16), size = new ResizeObserver(see), look = () => { [e, ...e.children].forEach((c) => size.observe(c)); see(); }, kids = new MutationObserver(look);
+    look(); kids.observe(e, { childList: true, subtree: true }); e.addEventListener("scroll", see, { passive: true });
+    return () => { size.disconnect(); kids.disconnect(); e.removeEventListener("scroll", see); };
+  }, []);
+  return <div className="in" ref={box}>{children}</div>;
+}

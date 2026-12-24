@@ -7,7 +7,7 @@ import { nameOf } from "./hero";
 import { lit } from "./scene";
 import { Listener } from "./Listener";
 import { Stage } from "./Stage";
-import { Brush } from "./ui";
+import { Brush, Roll, named } from "./ui";
 
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
 export function Result({ r, save, children }) {
@@ -16,9 +16,10 @@ export function Result({ r, save, children }) {
   const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
   return (
     <>
+      <Roll>
       {head && <h2>{head}</h2>}
       {r.heard && <>
-        <div className="sungcard"><small>うた　{you}</small><b>{r.title}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
+        <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
           <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={r.after.next ?? 1} aria-valuenow={r.after.next ? r.after.into : 1}><u style={{ width: (r.after.next ? r.after.into / r.after.next : 1) * 100 + "%" }} /></i>
@@ -45,6 +46,7 @@ export function Result({ r, save, children }) {
         {!!Object.keys(r.techs || {}).length && <p>出た技　{Object.entries(r.techs).map(([t, c]) => `${NAMES[t]} ${c}`).join("　")}</p>}
         {r.kind === "own" && <p className="fine">声の響きとつながりを測った結果です。原曲どおりかは測っていません。</p>}
       </details>
+      </Roll>
       <div className="acts">{children}</div>
     </>
   );
@@ -56,7 +58,7 @@ export function Finale({ step, save, r, onNext, onAgain }) {
     <div className="rpg battle in-result won">
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1 })} /></div>
       <h2 className="victory">サビを取り戻した！<Brush /></h2>
-      <section className="slip result">
+      <section className="slip split result">
         <Result r={r} save={save}>
           <button className="go" onClick={onNext}><Compass size={24} />冒険を続ける</button>
           <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度歌う</button>

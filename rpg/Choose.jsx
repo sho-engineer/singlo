@@ -11,7 +11,7 @@ import { Hue, Hues, Heart, AskHue, reach } from "./Hue";
 import { FEELS } from "./feel";
 import { LEVELS } from "./open";
 import { amb } from "./amb";
-import { Backdrop, Names, art } from "./ui";
+import { Backdrop, Names, art, longest, named } from "./ui";
 
 // 勝ちかた。はじめのうちは開いておく
 export function Rules({ open }) {
@@ -49,7 +49,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
       <div className="column">
         {step ? <header className="odai">
           <img src={art(step.foeArt)} alt="" />
-          <div><small>{step.enemy}のお題</small><h1>{step.theme}</h1><Heart step={step} hue={heart.hue} seen={seen} /></div>
+          <div><small>{step.enemy}のお題</small><h1 style={{ "--n": longest(step.theme) }}>{named(step.theme)}</h1><Heart step={step} hue={heart.hue} seen={seen} /></div>
         </header> : <header className="odai plain"><div><small>カラオケ夜明け</small><h1>好きな曲で戦う</h1></div></header>}
         <section className="songbook">
           <h2><PenLine size={19} aria-hidden="true" />曲は、あなたが決める</h2>
