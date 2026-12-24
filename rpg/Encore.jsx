@@ -5,7 +5,8 @@ import { micWhy } from "./mic";
 import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Mic, Square, RotateCcw, Compass, Headphones } from "lucide-react";
-import { yin, arrange } from "../sound";
+import { arrange } from "../sound";
+import { Ear } from "./ear";
 import { STEP } from "../freescore";
 import { microphone } from "../Player";
 import { band } from "./band";
@@ -49,18 +50,15 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
       noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
-    const an = r.ctx.createAnalyser(), buf = new Float32Array(2048), phones = localStorage.rpgPhones === "1", key = own ? 0 : keyOf(song, save.voice).key, floor = gate || 0.012, from = own ? [] : song.lines.map((_, i) => song.notes.find((n) => n.i === i).t);
-    an.fftSize = 2048;
-    r.ctx.createMediaStreamSource(r.stream).connect(an);
+    const ear = new Ear(r.ctx, r.stream, { gate: 0.004, hop: STEP }), phones = localStorage.rpgPhones === "1", key = own ? 0 : keyOf(song, save.voice).key, floor = gate || 0.012, from = own ? [] : song.lines.map((_, i) => song.notes.find((n) => n.i === i).t);
     if (!own) r.eng = song.bars ? band(r.ctx, song, { key, back: phones ? 0.6 : 0.42, guide: phones ? 0.3 : 0 }) : arrange(r.ctx, song, 0, key, 1, phones ? 1.1 : 0.8, phones ? 0.3 : 0);
     r.at = performance.now();
     setPhase("sing");
     r.timer = setInterval(() => {
       if (r.ctx.state !== "running") return;
-      an.getFloatTimeDomainData(buf);
-      const x = yin(buf, r.ctx.sampleRate, 0.004), rms = Math.sqrt(buf.reduce((s, v) => s + v * v, 0) / buf.length), on = Number.isFinite(x.pitch) && rms >= floor, pos = r.eng ? r.eng.beat() : null;
-      r.trace.push(on ? x.pitch : NaN); if (r.trace.length > 130) r.trace.shift();
-      if (on) r.voice += STEP;
+      const pos = r.eng ? r.eng.beat() : null;
+      for (const s of ear.read()) { r.rms = s.loud; r.on = Number.isFinite(s.pitch) && s.loud >= floor; r.trace.push(r.on ? s.pitch : NaN); if (r.trace.length > 130) r.trace.shift(); if (r.on) r.voice += STEP; }
+      const rms = r.rms || 0, on = !!r.on;
       const come = comers(r.voice, guests.length), k = Math.floor(come);
       if (k !== r.k) { if (k > (r.k || 0)) r.seen = performance.now(); r.k = k; }
       paint(lane.current, r.trace);

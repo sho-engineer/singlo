@@ -45,7 +45,8 @@ export function Rpg({ exit }) {
   // 表紙が出たら、ほかの画面と書体を読む。遊んでいる間は、次の場面の絵も先に読む
   const fetchPages = () => pages().then((m) => setP(() => m), setLost);
   if (lost && view !== "title") throw lost; // 読めなかったときは、受け皿の画面へ
-  useEffect(() => calm(() => { fonts(); fetchPages(); }), []);
+  const [rest, setRest] = useState(false); // 表紙の下の話の絵は、表紙がそろってから
+  useEffect(() => calm(() => { setRest(true); fonts(); fetchPages(); }), []);
   useEffect(() => { if (view !== "title" && !P) { setLost(null); fetchPages(); } }, [view]);
   useEffect(() => { const at = save.at; return calm(() => { for (const s of STEPS.slice(at, at + 3)) ahead(s, save.hero); }); }, [save.at, save.hero]);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over;
@@ -161,7 +162,7 @@ export function Rpg({ exit }) {
         <h2 className="chapter">第一章</h2>
         <ol className="episodes">
           {EPISODES.map(([t, d, who, color], i) => {
-            const ep = i + 1, made = ep <= MADE, can = made && save.best >= firstOf(ep), clear = made && save.best > lastOf(ep), body = <><i className="view" style={{ backgroundImage: `url(${thumb(["bg-street", "bg-under", "bg-deep", "night", "port", "night"][i])})` }} />{who.map((x) => <img key={x} src={thumb(x)} alt="" loading="lazy" />)}<div><small>第{ep}話</small><b>{t}</b><span>{d}</span></div></>;
+            const ep = i + 1, made = ep <= MADE, can = made && save.best >= firstOf(ep), clear = made && save.best > lastOf(ep), body = <><i className="view" style={rest ? { backgroundImage: `url(${thumb(["bg-street", "bg-under", "bg-deep", "night", "port", "night"][i])})` } : undefined} />{rest && who.map((x) => <img key={x} src={thumb(x)} alt="" loading="lazy" />)}<div><small>第{ep}話</small><b>{t}</b><span>{d}</span></div></>;
             return (
               <li key={t} style={{ "--c": color }} className={"e-" + who[0] + (made ? "" : " later") + (made && !can ? " shut" : "") + (show === ep && can && started ? " open" : "")}>
                 {can && started ? <button className="ep" aria-expanded={show === ep} aria-label={`第${ep}話の場面をえらぶ`} onClick={() => setOpen(show === ep ? 0 : ep)}>{body}<strong className={clear ? "clear" : ""}>{clear ? <><Check size={15} />クリア</> : "つづき"}<ChevronDown size={17} /></strong></button>

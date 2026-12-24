@@ -4,8 +4,10 @@ let P = null, going, letters;
 export const loaded = () => P;
 export const pages = () => (going ??= import("./pages").then((m) => (P = m), (e) => { going = null; throw e; }));
 export const fonts = () => (letters ??= import("./fonts").then(() => { document.documentElement.dataset.letters = "all"; }, () => { letters = null; }));
-// 画面が落ち着いてから
-export const calm = (f) => { let id; const go = () => { id = setTimeout(f, 250); }; if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); return () => { clearTimeout(id); removeEventListener("load", go); }; };
+// いま見えている絵と文字がそろうのを待つ（長くても12秒）
+const shown = () => Promise.race([new Promise((r) => setTimeout(r, 12000)), Promise.all([document.fonts?.ready, ...[...document.images, ...[...document.querySelectorAll(".backdrop > i")].flatMap((e) => { const u = getComputedStyle(e).display !== "none" && /url\("(.+?)"\)/.exec(getComputedStyle(e).backgroundImage); return u ? [Object.assign(new Image(), { src: u[1] })] : []; })].map((i) => i.complete || i.loading === "lazy" || new Promise((r) => { i.addEventListener("load", r, { once: true }); i.addEventListener("error", r, { once: true }); }))])]);
+// 画面が落ち着いてから。先のものを読むのは、いまの画面がそろったあと
+export const calm = (f) => { let id, off; const go = () => { id = setTimeout(() => shown().then(() => off || f()), 250); }; if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); return () => { off = true; clearTimeout(id); removeEventListener("load", go); }; };
 const got = new Set(), take = (n) => { if (!n || got.has(n)) return; got.add(n); new Image().src = art(n); };
 export const paint = (bg) => { const p = PAINT[bg]; if (p) take((tallScreen() && p[1]) || p[0]); };
 export const NOBODY = ["me", "tape", "sensei"]; // 絵のない人

@@ -5,7 +5,7 @@ import { micWhy } from "./mic";
 import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Mic, Headphones, Square, Check, Flag, Video, Speaker, AudioLines, MicVocal } from "lucide-react";
-import { yin } from "../sound";
+import { Ear } from "./ear";
 import { STEP } from "../freescore";
 import { gradeOf } from "../phrase";
 import { NAMES } from "../technique";
@@ -95,10 +95,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
     r.se = new Se(r.ctx, 0.62);
-    const an = r.ctx.createAnalyser(), buf = new Float32Array(2048);
-    an.fftSize = 2048;
-    r.ctx.createMediaStreamSource(r.stream).connect(an);
-    r.read = () => { an.getFloatTimeDomainData(buf); const x = yin(buf, r.ctx.sampleRate, 0.004); return { pitch: Number.isFinite(x.pitch) ? x.pitch : NaN, rms: Math.sqrt(buf.reduce((s, v) => s + v * v, 0) / buf.length) }; };
+    r.ear = new Ear(r.ctx, r.stream, { gate: 0.004, hop: STEP });
     tune();
   }
   // 歌う前の数秒で、伴奏の回り込みの大きさを測る
@@ -109,9 +106,9 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     clearInterval(r.timer);
     r.timer = setInterval(() => {
       if (r.ctx.state !== "running") return;
-      if (yt && !playing.current) return; // 伴奏が鳴ってから測る
+      if (yt && !playing.current) return r.ear.skip(); // 伴奏が鳴ってから測る
       if (yt && !r.cued) { r.cued = true; if (Math.abs((time() ?? 0) - head()) > 2.5) return cue(); } // 動画の長さは、鳴りはじめてから分かることがある。許可を待つ間に進んだ分も、ここで戻す
-      room.push(r.read());
+      for (const s of r.ear.read()) room.push({ pitch: s.pitch, rms: s.loud });
       const left = CALIBRATE - room.length * STEP;
       setUi((u) => (Math.ceil(left) === u.left ? u : { left: Math.ceil(left) }));
       if (left > 0) return;
@@ -224,9 +221,14 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       player.current?.pauseVideo?.(); se.mute = false; se.set(0.6); clearTimeout(r.cutTimer); setCut(null);
       r.wait = setTimeout(() => run.current === r && finish(), 2700);
     }
+    r.ear.skip();
     r.timer = setInterval(() => {
       if (r.ctx.state !== "running") return;
-      const p = ph.add(r.read()), g = ph.all.at(-1), on = Number.isFinite(g.pitch), at = yt && playing.current ? time() : null;
+      const clock = yt && playing.current ? time() : null;
+      for (const s of r.ear.read()) { if (run.current !== r || r.done || fell) return; listen(s, clock); }
+    }, STEP * 1000);
+    function listen(s, clock) {
+      const p = ph.add({ pitch: s.pitch, rms: s.loud }), g = ph.all.at(-1), on = Number.isFinite(g.pitch), at = clock == null ? null : clock - s.back;
       trace.push(g.pitch);
       if (trace.length > 130) trace.shift();
       r.meter = Math.min(1, g.rms / (r.gate * 4));
@@ -248,7 +250,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       if (hush) { hush.frames.push(on); if ((hush.left -= STEP) <= 0) endHush(); }
       else if (soon > 0) { if ((soon -= STEP) <= 0) { const sec = queue.length > 1 || story ? queue.shift() : queue[0]; hush = { sec, left: sec, frames: [] }; se.mute = true; if (yt && MUTE && playing.current && !player.current?.isMuted?.()) { r.muted = true; sound(false); } } }
       else if (queue.length && on && hp && !next && !go.over && (chorus || (whole && sung > 16 && !(mark && at != null && mark.at - at < 9))) && !bout.warn && !bout.kneel && rest >= (hushes ? 10 : 7) && !telling()) { soon = 1.3; scene.current?.play("guard"); }
-    }, STEP * 1000);
+    }
     const draw = (now) => {
       if (run.current !== r) return;
       r.raf = requestAnimationFrame(draw);

@@ -12,6 +12,7 @@ const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 });
+  if (process.env.SLOW) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: +process.env.SLOW }); // 古いスマホを想定して、処理を遅くする
   const errors = [], out = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   // 音源・歌詞・声を外へ送らないこと: この画面が開く先を全部みる
@@ -22,12 +23,13 @@ try {
       const c = new AudioContext(), dest = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain();
       await c.resume();
       o.type = "triangle"; g.gain.value = 0; o.connect(g).connect(dest); o.start();
-      const t0 = c.currentTime;
-      for (const [a, len, p, v = 0.4] of window.sing || []) {
+      const go = () => { const t0 = c.currentTime; for (const [a, len, p, v = 0.4] of window.sing || []) {
         o.frequency.setValueAtTime(440 * 2 ** ((p - 69) / 12), t0 + a);
         g.gain.setValueAtTime(v, t0 + a);
         g.gain.setValueAtTime(0, t0 + a + len);
-      }
+      } };
+      if (window.withBand) { window.withBand = false; const make = AudioContext.prototype.createAnalyser; AudioContext.prototype.createAnalyser = function () { AudioContext.prototype.createAnalyser = make; go(); return make.call(this); }; } // 伴奏の鳴りだしに合わせて歌う（人が伴奏を聴いて歌うのと同じ。端末の遅さで、歌い出しがずれない）
+      else go();
       return dest.stream;
     };
   });
@@ -156,7 +158,7 @@ try {
     const { voice } = await read(), key = keyFor(song.notes, voice), sign = (k) => "キー " + (k > 0 ? "+" + k : k), keys = page.getByRole("group", { name: "キー" });
     assert((await keys.innerText()).includes(sign(key)), sign(key));
     if (voice) { const up = key < 6 ? 1 : -1; await button(up > 0 ? "キーを上げる" : "キーを下げる").click(); await keys.getByText("声に合わせる").waitFor(); assert((await keys.innerText()).includes(sign(key + up))); await keys.getByText("声に合わせる").click(); await keys.getByText("声に合わせた").waitFor(); assert((await keys.innerText()).includes(sign(key))); }
-    await sing(song.notes.map((n) => [START + 0.12 + n.t * sec, n.len * sec * 0.96, n.p - 12 + key]));
+    await sing(song.notes.map((n) => [0.12 + n.t * sec, n.len * sec * 0.96, n.p - 12 + key])); await page.evaluate(() => { window.withBand = true; });
     await press("歌う"); await page.locator(".versus").waitFor(); await ready(250); await shot(step.id + "-versus");
     await page.locator(".board").waitFor(); await ready(2500);
     const board = await page.locator(".board").boundingBox();
@@ -197,7 +199,7 @@ try {
       if (step.mask) assert(await truth, "戦いの途中で、本音が見える");
       await echo(step); await finale(step);
       const { log } = await read();
-      assert(log.at(-1).sid === song.id && log.at(-1).axes.acc > 0.8, "実測の音程 " + log.at(-1).axes.acc);
+      console.log(step.id, "実測の音程", log.at(-1).axes.acc); assert(log.at(-1).sid === song.id && log.at(-1).axes.acc > 0.8, "実測の音程 " + log.at(-1).axes.acc);
     } else if (step.id === "e2b1") { await row("帰り道|小さな恋のうた").click(); await button(/ほかの音/).click(); await sing(wail(7)); await press("歌う"); await own(step); await echo(step); await finale(step); }
     else if (step.id === "e2boss") { await press("声を出さずに、物語だけ進める"); assert(!(await read()).won.e2boss, "歌わなかった戦いを、勝ちとは残さない"); }
     else if (step.steals) {

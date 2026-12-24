@@ -4,7 +4,7 @@ import { micWhy } from "./mic";
 import { Oops } from "./Oops";
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic, Flame, Drum, Ear } from "lucide-react";
-import { yin } from "../sound";
+import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { SONGS, lyric } from "./songs";
 import { matchEcho, entryOf, lampOf } from "./duel";
@@ -55,9 +55,7 @@ export function Echo({ step, save, onDone, onExit }) {
       noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
-    const ctx = r.ctx, an = ctx.createAnalyser(), buf = new Float32Array(2048), long = Math.ceil(span / 4) * 4, demo = ctx.currentTime + 0.35, small = trick === "lamp" && k > 0;
-    an.fftSize = 2048;
-    ctx.createMediaStreamSource(r.stream).connect(an);
+    const ctx = r.ctx, long = Math.ceil(span / 4) * 4, demo = ctx.currentTime + 0.35, small = trick === "lamp" && k > 0, ear = new Ear(ctx, r.stream, { gate: small ? 0.004 : 0.007 });
     // 二度目（小さな声）は、お手本なしで合図から
     const call = small ? demo : demo + long * sec, lead = trick === "count" ? 16 : 4, mine = call + lead * sec, end = mine + span * sec + TAIL;
     if (!small) r.hush = sing(ctx, ctx.destination, notes, { at: demo, sec, gain: 0.55, voice: r.lolo, from: base - song.notes[0].t });
@@ -67,9 +65,7 @@ export function Echo({ step, save, onDone, onExit }) {
     r.timer = setInterval(() => {
       const now = ctx.currentTime, t = now - mine;
       if (t > -1.6) {
-        an.getFloatTimeDomainData(buf);
-        const { pitch, rms } = yin(buf, ctx.sampleRate, small ? 0.004 : 0.007);
-        samples.push({ t: t - LAG, p: Number.isFinite(pitch) ? pitch : NaN, rms: rms || 0 });
+        for (const s of ear.read()) samples.push({ t: t - s.back - LAG, p: s.pitch, rms: s.rms });
         // 出だしの高さは自由なので、いままでの声とのずれの真ん中に合わせて、線を描く
         const d = samples.map((s) => { const n = notes.find((x) => s.t - 0.1 >= x.t * sec && s.t - 0.1 < (x.t + x.len) * sec); return n && Number.isFinite(s.p) ? s.p - n.p : NaN; }).filter(Number.isFinite);
         if (d.length) seen.current.off = mid(d);

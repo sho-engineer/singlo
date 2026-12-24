@@ -1,7 +1,7 @@
 // 八つ数えて、入る: 陸の太鼓が八つ鳴り、八つ消える。つぎの「いち」で、声か手で入る
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic, Hand } from "lucide-react";
-import { yin } from "../sound";
+import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { entryOf } from "./duel";
 import { beat } from "./Echo";
@@ -23,9 +23,7 @@ export function Count({ step, onDone, onExit }) {
     setError(""); setFlash(null); setMarks([]);
     try { r.ctx = new AudioContext(); await r.ctx.resume(); if (voice) r.stream = await microphone(); } catch { stop(); setState("ready"); return setError("マイクを使えません。「手で入る」なら、マイクなしで続けられます。"); }
     if (run.current !== r) return r.stream?.getTracks().forEach((t) => t.stop());
-    const ctx = r.ctx, an = ctx.createAnalyser(), buf = new Float32Array(2048);
-    an.fftSize = 2048;
-    if (r.stream) ctx.createMediaStreamSource(r.stream).connect(an);
+    const ctx = r.ctx, ear = r.stream && new Ear(ctx, r.stream, { gate: 0.007 });
     let round = 0, t0, got, near = 0;
     const begin = (at) => { t0 = at; got = null; near = 0; for (let i = 0; i < 8; i++) beat(ctx, t0 + i * sec, true, i % 4 === 0); };
     r.hit = () => { const d = ctx.currentTime - (t0 + 16 * sec); if (got == null && d > -2.2 * sec && d < 1.4) got = d; };
@@ -35,10 +33,8 @@ export function Count({ step, onDone, onExit }) {
       const now = ctx.currentTime, k = Math.floor((now - t0) / sec), d = now - (t0 + 16 * sec);
       setN(k < 0 || k > 16 ? null : { k, round });
       if (r.stream && d > -2 * sec && got == null) {
-        an.getFloatTimeDomainData(buf);
-        near = Number.isFinite(yin(buf, ctx.sampleRate, 0.007).pitch) ? near + 1 : 0;
-        if (near >= 3) got = d - 0.11; // 3回続けて声になった、その始まり
-      }
+        for (const s of ear.read()) { near = Number.isFinite(s.pitch) ? near + 1 : 0; if (near >= 3 && got == null) got = d - s.back - 0.11; } // 3回続けて声になった、その始まり
+      } else ear?.skip();
       if (got == null && d < 1.3) return;
       if (r.shown === round) { if (d > 4.2 * sec) { round++; if (round >= step.rounds) { stop(); setState("done"); setN(null); return; } setFlash(null); begin(now + 0.4); } return; }
       r.shown = round;

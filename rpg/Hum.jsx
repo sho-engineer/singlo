@@ -1,7 +1,7 @@
 // だれもいない部屋: 物語のはじめに、だれにも聴かれずに口ずさむ。点数も勝ち負けもない。録音は残さず、声の高さだけを覚える
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic } from "lucide-react";
-import { yin } from "../sound";
+import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { paint } from "./lane";
 import { rangeOf } from "./range";
@@ -20,15 +20,12 @@ export function Hum({ step, onDone, onExit }) {
     setError("");
     try { r.ctx = new AudioContext(); await r.ctx.resume(); r.stream = await microphone(); } catch { stop(); return setError("マイクを使えません。このまま、声を出さずに進めます。"); }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
-    const ctx = r.ctx, an = ctx.createAnalyser(), buf = new Float32Array(2048), trace = [], from = ctx.currentTime;
-    an.fftSize = 2048;
-    ctx.createMediaStreamSource(r.stream).connect(an);
+    const ctx = r.ctx, ear = new Ear(ctx, r.stream, { gate: 0.006 }), trace = [], from = ctx.currentTime;
     setUi({ sec: 0, on: false });
     setState("run");
     r.timer = setInterval(() => {
-      an.getFloatTimeDomainData(buf);
-      const { pitch } = yin(buf, ctx.sampleRate, 0.006), now = ctx.currentTime - from;
-      trace.push(Number.isFinite(pitch) ? pitch : NaN);
+      const now = ctx.currentTime - from;
+      for (const s of ear.read()) trace.push(s.pitch);
       paint(lane.current, trace.slice(-130));
       const sec = trace.filter(Number.isFinite).length * 0.04;
       setUi({ sec, on: trace.slice(-8).some(Number.isFinite) });

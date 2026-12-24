@@ -4,7 +4,7 @@ import { micWhy } from "./mic";
 import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Headphones, Volume2, Mic, Minus, Plus, Pause, AudioLines, RotateCcw } from "lucide-react";
-import { yin } from "../sound";
+import { Ear } from "./ear";
 import { pageBoard, pageLayout, rectsOf } from "../pitch";
 import { pagesOf, phraseAccuracy, gradeOf, TechCounter } from "../phrase";
 import { Fx, TECH_COLOR } from "../fx";
@@ -135,7 +135,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
     let recAt = 0;
     if (window.MediaRecorder) try { recAt = ctx.currentTime; rec = new MediaRecorder(stream); rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); rec.start(); } catch { rec = null; }
     const quiet = still(), scene = new Scene(scenec.current, ["sing_" + save.hero.slice(-1), foe]), fx = new Fx(fxc.current),
-      an = ctx.createAnalyser(), buf = new Float32Array(2048),
+      ear = new Ear(ctx, stream, { hop: 0.05 }),
       eng = song.bars ? band(ctx, song, { key, back: phones ? 0.6 : 0.42, guide: phones ? 0.4 : 0 }) : arrange(ctx, song, 0, key, 1, phones ? 1.1 : 0.8, phones ? 0.4 : 0), bps = song.bpm / 60,
       sung = song.notes.reduce((a, n) => a + n.len, 0) / bps, hits = new Map(), counter = new TechCounter(), done = [], errors = [], timers = [], frames = [], events = [],
       hero = { level, rec: step.rec || 1, better: better(save.log, song.id, key, "quest"), equip: save.equip },
@@ -143,14 +143,12 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       clash = new Clash({ bout, se, scene: () => scene, foe: step.enemy }),
       talk = new Talk({ id: step.id, again: save.log.some((x) => x.sid === song.id), match: !!song.hue && reach(song.hue, feelOf(mind, startHp / full).hue).power > 1, boss: !!step.boss });
     if (!song.rpg) askTalk("fight", { title: song.title, by: song.artist }, { id: free ? "free" : step.id }).then((x) => !over && talk.learn(x));
-    an.fftSize = 2048;
-    ctx.createMediaStreamSource(stream).connect(an);
     // 伴奏が消えるフレーズ。バーは残し、音だけを消す
     const sound = [eng.master, eng.mel].map((g) => [g.gain, g.gain.value]), hear = (on) => sound.forEach(([g, v]) => g.setTargetAtTime(on ? v : 0, ctx.currentTime, 0.03));
     let eaten = null, kept = 0;
     // 音符がつまっている所（拍の4分の1ごと）。敵が攻めてよいのは、これから3拍のほとんどで声を出せて、伴奏の消える所にかからないところだけ
     const busy = Array.from({ length: Math.ceil(song.end * 4) + 1 }, (_, i) => { const a = i / 4, b = a + 2.4 * bps; return !pages.some((p) => quiets.includes(p.k) && b + 0.8 * bps > p.a - 2 && a < p.b) && song.notes.reduce((t, x) => t + Math.max(0, Math.min(b, x.t + x.len) - Math.max(a, x.t)), 0) >= (b - a) * 0.62; }), shown = {};
-    let near = false, samples = [], techs = [], marks = [], next = 0, voiced = -999, hp = startHp, charge = 0, raf, over = false, lastMic = -1, lastDraw = 0, lastTech = 0, dropped = false, note = null, meter = 0,
+    let onNote = false, near = false, samples = [], techs = [], marks = [], next = 0, voiced = -999, hp = startHp, charge = 0, raf, over = false, lastMic = -1, lastDraw = 0, lastTech = 0, dropped = false, note = null, meter = 0,
       combo = 0, best = 0, burst = null, crit = false, nextNote = 0, loose = 0, begun = false, fell = 0, hold = 0, heart = feelOf(mind, startHp / full), truth = null, seenAt = 0, cutEnd = 0;
     // 見せかけの気持ちがはがれて、本音が見える
     const look = () => { if (hp > 0 && hp / full < 0.55) talk.hear("half", performance.now()); const now = feelOf(mind, hp / full); if (now.hue === heart.hue) return; heart = now; if (now.say) { truth = now; seenAt = 0; } }, telling = () => truth && (!seenAt || performance.now() - seenAt < 3000);
@@ -272,15 +270,15 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       if (now - lastMic > 40) {
         const dt = Math.min(0.2, (now - lastMic) / 1000), beat = Math.floor(heardAt * 4);
         lastMic = now;
-        an.getFloatTimeDomainData(buf);
-        const { pitch, rms } = yin(buf, ctx.sampleRate), n = song.notes.find((x) => heardAt >= x.t && heardAt < x.t + x.len);
-        meter = rms || 0;
+        for (const { back, pitch, rms } of ear.read()) {
+        const heardAt = pos - (delay + back) * bps, n = song.notes.find((x) => heardAt >= x.t && heardAt < x.t + x.len);
+        meter = rms;
         if (Number.isFinite(pitch) && meter > 0.008) voiced = now;
         if (n) {
           let e = (pitch - n.p - key) * 100, oct = 0;
           if (Math.abs(e) > 650) { oct = Math.round(e / 1200); e -= 1200 * oct; }
           const ok = Number.isFinite(e);
-          frames.push({ t: heardAt, n, e: ok ? e : NaN, rms: rms || 0, oct });
+          frames.push({ t: heardAt, n, e: ok ? e : NaN, rms, oct });
           samples.push({ t: heardAt / bps, p: ok ? e / 100 : NaN, q: n.p /* 目標からのずれで渡す: メロディの動きを技と数えないため */ });
           if (ok) {
             if (heardAt - n.t > 0.15) errors.push(e);
@@ -288,10 +286,12 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
             hits.get(n).push({ t: heardAt, error: e, hit: Math.abs(e) <= 60, duration: bps * 0.075 });
           }
         } else if (samples.length && Number.isFinite(samples.at(-1).p)) samples.push({ t: heardAt / bps, p: NaN });
+        onNote = !!n && Number.isFinite(pitch) && hits.get(n)?.at(-1)?.hit;
+        }
         // 敵の番。間奏・伴奏の消える間・場面の演出の間は、動かない
         if (!begun && pos > first - 2.5 * tick) { begun = true; bout.begin(); }
         if (hp <= 0) bout.endless = true; // ほどけはじめたあとは、もう負けない
-        bout.tick(dt, { on: now - voiced < 130, good: !!n && Number.isFinite(pitch) && hits.get(n)?.at(-1)?.hit, can: !!busy[beat] && eaten == null && !near && !telling() && now - loose > 2600 && now > cutEnd });
+        bout.tick(dt, { on: now - voiced < 130, good: onNote, can: !!busy[beat] && eaten == null && !near && !telling() && now - loose > 2600 && now > cutEnd });
         if (bout.lost && !fell) return fall();
         if (now - lastTech > 250) {
           lastTech = now;

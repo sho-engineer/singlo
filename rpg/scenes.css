@@ -477,3 +477,5 @@
 .openb.fighting.with-yt.in-ready .arena > .slip.split { min-height: calc(100% - 8px); }
 @media (max-height: 700px) { .slip:has(.finder li) .finder { gap: 7px; } .slip:has(.finder li) .finder ul { gap: 6px; } .slip:has(.finder li) .finder li button { min-height: 58px; padding: 5px; gap: 9px; } .slip:has(.finder li) .finder li img { width: 80px; } .finder li span { font-size: 14px; line-height: 1.35; } .slip:has(.finder li) .hd small { display: none; } }
 @media (max-height: 700px) and (max-aspect-ratio: 9/10) { .rpg.title .acts > button:not(.go) small { display: none; } }
+/* 空の絵が届くまでの色。読みこみ中の表紙と同じ */
+.title .bg-dawn { background: linear-gradient(#3b3a6b, #a4574f 52%, #16203f 70%, #0c1530); }

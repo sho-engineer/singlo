@@ -4,7 +4,8 @@ import { micWhy } from "./mic";
 import { Oops } from "./Oops";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Volume2, Mic, Square } from "lucide-react";
-import { yin, hz } from "../sound";
+import { hz } from "../sound";
+import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { detect } from "../technique";
 import { TECH_PATH, TECH_COLOR } from "../fx";
@@ -159,19 +160,17 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
     // お手本 → 3つ数える → 自分の番（この間は何も鳴らさないので、スピーカーの音は入らない）
     const m = ctx.currentTime + 0.1, len = model(ctx, m), t0 = m + len + 0.3, sing0 = t0 + 1.8, total = listenSec(l, level);
     setState("model");
-    let an, buf, phase = "model";
-    if (withMic) { an = ctx.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(2048); ctx.createMediaStreamSource(stream).connect(an); }
+    let ear, phase = "model";
+    if (withMic) ear = new Ear(ctx, stream);
     const { samples } = data.current;
     timer = setInterval(() => {
       const now = ctx.currentTime;
       if (now < t0) { data.current.t = Math.max(0, now - m); return paint(); }
       if (!withMic) { data.current.t = null; end(); paint(); return setState("idle"); }
-      if (now < sing0) { data.current.t = 0; if (phase !== "count") setState((phase = "count")); setCount(Math.ceil((sing0 - now) / 0.6)); return paint(); }
+      if (now < sing0) { data.current.t = 0; ear.skip(); if (phase !== "count") setState((phase = "count")); setCount(Math.ceil((sing0 - now) / 0.6)); return paint(); }
       if (phase !== "sing") setState((phase = "sing"));
       const t = now - sing0;
-      an.getFloatTimeDomainData(buf);
-      const { pitch } = yin(buf, ctx.sampleRate);
-      samples.push({ t: Math.max(0, t - 0.025), p: Number.isFinite(pitch) ? pitch : NaN });
+      for (const s of ear.read()) samples.push({ t: Math.max(0, s.t - sing0), p: s.pitch });
       data.current.t = t;
       paint();
       if (t < total) return;

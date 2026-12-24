@@ -1,7 +1,7 @@
 // 謎解き: 数字の錠・声の錠・手の錠・隠れたことば・しおり・口の形・客席。まわりを調べて考え、困ったらヒントを順に開ける
 import React, { useId, useEffect, useRef, useState } from "react";
 import { X, Search, Lightbulb, ChevronUp, ChevronDown, Mic, Square, Hand } from "lucide-react";
-import { yin } from "../sound";
+import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { voiceLock, sameWord } from "./core";
 import { beat } from "./Echo";
@@ -93,13 +93,11 @@ function Voice({ step, onRight, onWrong }) {
       return onWrong("マイクを使えません。ブラウザのマイク許可を確認してください。");
     }
     if (dead) return stream.getTracks().forEach((t) => t.stop());
-    const an = ctx.createAnalyser(), buf = new Float32Array(2048), takes = [], t0 = ctx.currentTime;
-    an.fftSize = 2048;
-    ctx.createMediaStreamSource(stream).connect(an);
+    const ear = new Ear(ctx, stream, { hop: 0.045 }), takes = [], t0 = ctx.currentTime;
     let run = [], quiet = 1;
     timer = setInterval(() => {
-      an.getFloatTimeDomainData(buf);
-      const { pitch } = yin(buf, ctx.sampleRate), ok = Number.isFinite(pitch), last = takes.at(-1), mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+      for (const { pitch } of ear.read()) {
+      const ok = Number.isFinite(pitch), last = takes.at(-1), mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
       if (!ok) { quiet++; if (quiet > 4) run = []; }
       else {
         // 高さが動いたら、次の音として数えなおす
@@ -109,6 +107,7 @@ function Voice({ step, onRight, onWrong }) {
         if (run.length >= 14 && moved) { takes.push(run); run = []; quiet = 0; setMids(takes.map(mid)); }
         else if (run.length >= 14) run = run.slice(-6);
         if (moved === false) quiet = 0;
+      }
       }
       if (takes.length < 3 && ctx.currentTime - t0 < 15) return;
       end();
