@@ -51,11 +51,23 @@ export class World {
     this.grid = buf(gl.ARRAY_BUFFER, new Float32Array(g)); this.ix = buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix)); this.nix = ix.length; this.quad = buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
     gl.enableVertexAttribArray(0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); this.fb = null;
   }
-  put(name, img, live) {
+  flat(name) { return { premultiplyAlpha: /-d$/.test(name) ? "none" : "premultiply", colorSpaceConversion: "none" }; }
+  // 裏側で広げた絵が、上下も透け方も正しく写る端末か。小さな絵（上は半分すけた赤、下は青）を1枚写して確かめる
+  async quick() {
+    if (!this.ok || !window.createImageBitmap) return false;
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 2; const x = c.getContext("2d"); x.fillStyle = "rgba(255,0,0,.5)"; x.fillRect(0, 0, 2, 1); x.fillStyle = "#00f"; x.fillRect(0, 1, 2, 1);
+      const b = await createImageBitmap(await new Promise((r) => c.toBlob(r)), this.flat("")), gl = this.gl, t = gl.createTexture(), f = gl.createFramebuffer(), o = new Uint8Array(16);
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.readPixels(0, 0, 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, o);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); return [128, 0, 0, 128, 0, 0, 255, 255].every((v, k) => Math.abs(o[k < 4 ? k : k + 4] - v) < 4);
+    } catch { return false; }
+  }
+  put(name, img, live, flat) {
+    if (flat) (this.flats ||= {})[name] = flat; // 写し終えるまで持っておく
     this.fresh.push(name); this.src[name] = img; this.size[name] = [img.naturalWidth || img.width, img.naturalHeight || img.height]; if (!this.ok || this.lost) return;
     if (this.soft && !live && !this.using) { if (this.tex[name]) { this.gl.deleteTexture(this.tex[name]); delete this.tex[name]; } return; } // 軽いほうでは、画面に出る時に渡す
     const gl = this.gl, t = this.tex[name] || (this.tex[name] = gl.createTexture()), data = /-d$/.test(name); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !data); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !data); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, this.flats?.[name] || img); this.flats?.[name]?.close(); if (this.flats) delete this.flats[name];
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (!live && !data && !this.soft) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }

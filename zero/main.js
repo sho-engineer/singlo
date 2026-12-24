@@ -327,7 +327,15 @@ function draw(now) {
 // ---- 読みこみ: はじめの場面（小さな絵で先に出す）→ はじめの場面のきれいな絵 → 雨 → 町 → 店 の順に先読みする
 // あとから来る絵は、手の空いた時に1枚ずつ渡す（まとめて渡すと、動きが止まる）
 const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 500 }) : setTimeout(r, 24)));
-let wait = true; const load = (n, file = n, calmly) => new Promise((r) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => calmly && idle()).then(() => { pics[n] = i; world.put(n, i); r(); }); i.onerror = () => r(); i.src = url(file); });
+let wait = true; const quick = world.quick();
+async function load(n, file = n, calmly) {
+  if (calmly && world.soft && world.has(n)) return; // 軽い描き方では、小さな絵のままで足りる
+  const i = new Image(), src = url(file), come = new Promise((r) => { i.onload = () => r(1); i.onerror = () => r(0); }); let flat = null;
+  // 絵の展開は裏側で済ませ、広げ終わったもの（flat）を渡す。できない端末では、これまでどおり絵のまま渡す
+  if ((await quick) && !(calmly && world.soft)) try { const b = await (await fetch(src)).blob(); flat = await createImageBitmap(b, world.flat(n)); i.src = URL.createObjectURL(b); } catch { flat = null; }
+  if (!flat) i.src = src;
+  if (!(await come)) return; if (!flat) await i.decode?.().catch(() => 0); if (calmly) await idle(); pics[n] = i; world.put(n, i, 0, flat);
+}
 async function start() {
   // 待つのは、最初に見える字だけの小さな書体（使う字の範囲が書いてあるもの）だけ。大きな書体は、必要になった時に読まれる
   const names = { zh: ["Mashan Zero", "Song Zero", "Shippori Zero"], th: ["Charm Zero", "Thai Zero", "Shippori Zero"] }[LANG] || ["Yuji Zero", "Shippori Zero"], small = [...(document.fonts || [])].filter((f) => names.includes(f.family.replace(/["']/g, "")) && !/^U\+0+-10FFFF$/i.test(f.unicodeRange));
