@@ -53,7 +53,8 @@ export function Finder({ first = "", onPick }) {
       <p className="tip"><Captions size={20} aria-hidden="true" /><span>歌詞つきのカラオケ動画をえらぶと、見ながら歌えます。</span></p>
       {(msg || busy) && <p role="status">{msg || "動画をさがしています"}</p>}
       {!!list.length && <ul>{list.map((v) => <li key={v.id}><button onClick={() => onPick(v.id, v.sec)}><img src={v.image} alt="" /><span>{v.title}<small>{v.channel}・YouTube</small></span></button></li>)}</ul>}
-      <p className="fine">動画を開くとYouTubeに接続します。<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube利用規約</a>と<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleプライバシーポリシー</a>が適用されます。</p>
+      <p className="fine"><span className="nb">動画を開くとYouTubeに接続し、</span><span className="nb">次のきまりが適用されます。</span></p>
+      <p className="fine ytrules"><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube利用規約</a><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleプライバシーポリシー</a></p>
     </div>
   );
 }

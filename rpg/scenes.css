@@ -479,3 +479,5 @@
 @media (max-height: 700px) and (max-aspect-ratio: 9/10) { .rpg.title .acts > button:not(.go) small { display: none; } }
 /* 空の絵が届くまでの色。読みこみ中の表紙と同じ */
 .title .bg-dawn { background: linear-gradient(#3b3a6b, #a4574f 52%, #16203f 70%, #0c1530); }
+
+.rpg .fine.ytrules{display:flex;flex-wrap:wrap;gap:0 16px}.rpg .fine.ytrules a{white-space:nowrap}
