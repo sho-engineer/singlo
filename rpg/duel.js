@@ -23,6 +23,41 @@ export function hushPages(pages, rank) {
 export const HEAVY = 1.7; // 自分の歌（1曲ぶん、またはサビまるごと）
 export const barHp = (hp, n) => Math.round(hp * Math.max(1, (n / 4) * 0.9));
 
+// ── 歌の長さ ──────────────────────
+// ふつうの戦いはサビをまるごと、話のさいごの戦いは1番をまるごと。歌いきるまで、敵は倒れない
+export const LONG = 1.5; // 1番まるごとのときの、敵の力の倍率
+const RULE = { // [ここまで歌えば、声が止まったところで歌いきりとみなす秒, 声が止まってからの秒, 止まらなくても歌いきりとみなす秒]
+  sabi: [18, 4.5, 80], // サビの始まりに印をつけた歌
+  free: [20, 4, 50], // 印のない歌: サビだけ
+  long: [45, 4, 100], // 印のない歌: 1番まるごと
+};
+export class Span {
+  // hook / end = 動画の中の、サビの始まりと終わり（秒）。わからなければ null。video = 伴奏が動画か
+  constructor({ long = false, hook = null, end = null, video = false }) { Object.assign(this, { long, hook, end, video, since: 0, silent: 0, held: 0, begun: false, marked: false, over: false, before: hook != null }); }
+  sabi() { this.before = false; this.marked = this.begun = true; this.since = this.silent = 0; }
+  // on = いま声があるか、at = 動画の秒、run = 伴奏が進んでいるか、wait = 伴奏が消えている間は、終わりにしない。ちょうど歌いきった瞬間だけ true
+  tick(dt, { on, at = null, run = true, wait = false, ended = false }) {
+    if (this.over) return false;
+    if (on && !this.before) this.begun = true;
+    this.silent = on || wait ? 0 : this.silent + dt;
+    if (this.begun && run) this.since += dt;
+    if (!this.begun || wait) return false;
+    const [need, rest, most] = RULE[this.marked ? "sabi" : this.long ? "long" : "free"], known = this.marked && this.end != null && at != null;
+    // 動画の歌で印がないうちは、間奏と終わりの区別がつかないので、声が止まっても続ける
+    return (this.over = ended || (known ? at >= this.end : this.since >= most || (this.since >= need && this.silent >= rest && (this.marked || !this.video))));
+  }
+  done() { return this.over ? false : (this.over = true); }
+  get enough() { return this.begun && this.since >= (this.marked || !this.long ? 14 : 40); } // 自分で「歌いきった」と決めてよい長さか
+  // 歌いきりまでの長さ（秒）。終わりがわからない歌は、見当をつける
+  get goal() { return this.marked ? (this.end != null ? Math.max(12, this.end - this.hook) : 32) : this.long ? 60 : 32; }
+  // 敵の残りは、歌の進みより先には減らない（0〜1）。先に届いた分はためておき、歌いきったときに、まとめて届く
+  least(full) { return Math.ceil(full * 0.05); } // 歌いきるまでは、必ずこれだけ残る。ここまで減ったら「ほどけはじめた」
+  floor(hushed) { return this.over ? 0 : this.before ? 0.62 : Math.max(0.05, hushed ? 0 : 0.35, 0.6 * (1 - this.since / this.goal)); }
+  cut(hp, d, full, hushed) { const f = Math.min(hp, Math.ceil(full * this.floor(hushed))), left = Math.max(f, hp - d, 0); this.held += Math.max(0, left - (hp - d)); return left; }
+  // 歌いきった、さいごの一声。ここまでの出来が、そのまま力になる
+  blow(scores, full) { const d = this.held + (scores.length ? Math.round(full * (0.08 + 0.2 * (scores.reduce((a, x) => a + x, 0) / scores.length))) : 0); this.held = 0; return d; }
+}
+
 // ── まねっこ ───────────────────────
 // 歌い出しの高さは自由。samples: { t: 秒, p: 音の高さ（無声は NaN）}、notes: { t, len: 拍, p }、sec: 1拍の秒数
 export function matchEcho(samples, notes, sec) {

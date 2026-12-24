@@ -9,20 +9,21 @@ export const BODY = {
   hero_m: { hip: 0.56, mid: 0.55, face: -1, legs: true }, hero_f: { hip: 0.62, mid: 0.52, face: -1, legs: true },
   riku: { hip: 0.55, mid: 0.5, face: -1, legs: true }, ai: { hip: 0.78, mid: 0.52, face: -1, legs: true }, hibiki: { hip: 0.56, mid: 0.44, face: -1, legs: true },
   kanade: { hip: 0.55, mid: 0.5, face: -1, legs: true }, noboru: { hip: 0.62, mid: 0.46, face: 1, legs: true }, mio: { hip: 0.72, mid: 0.5, face: -1, legs: true },
+  old: { hip: 0.6, mid: 0.5, face: 1, legs: true }, mother: { hip: 1, face: -1 },
   mute: { hip: 1, face: -1 }, shihan: { hip: 1, face: 1 }, lolo: { hip: 1, face: -1, float: true }, noise: { hip: 1, face: 1 },
 };
 const ROWS = 54;
 const pulse = (k) => (k <= 0 || k >= 1 ? 0 : k < 0.35 ? Math.sin((k / 0.35) * (Math.PI / 2)) : Math.cos(((k - 0.35) / 0.65) * (Math.PI / 2)));
 export const LENGTH = { attack: 0.5, hit: 0.5, joy: 1.6, magic: 0.8, guard: 0.9 };
-// action: idle / walk / attack / hit / joy / magic / guard。age = その動きを始めてからの秒数
-export function puppet(g, name, x, foot, H, { t = 0, dir = 1, action = "idle", age = 0, shade = 0, alpha = 1, still = false } = {}) {
+// action: idle / walk / attack / hit / joy / magic / guard。age = その動きを始めてからの秒数、sway = 立ったままの体の傾き
+export function puppet(g, name, x, foot, H, { t = 0, dir = 1, action = "idle", age = 0, shade = 0, alpha = 1, still = false, sway = 0 } = {}) {
   const img = sprite(name), b = BODY[name];
   if (!img.naturalWidth || !b) return;
   const iw = img.naturalWidth, ih = img.naturalHeight, W = (H * iw) / ih, flip = dir === b.face ? 1 : -1, k = LENGTH[action] ? age / LENGTH[action] : 0, p = pulse(k);
   if (LENGTH[action] && k >= 1) action = "idle";
   if (still && action === "idle") t = 0;
   const step = Math.sin(t * 9), walk = action === "walk";
-  let lift = walk ? Math.abs(Math.cos(t * 9)) * H * 0.012 : b.float ? Math.sin(t * 2.2) * H * 0.04 + H * 0.06 : 0, lean = walk ? 0.02 : 0, slide = 0, squash = 1 + (walk || still ? 0 : Math.sin(t * 2) * 0.004);
+  let lift = walk ? Math.abs(Math.cos(t * 9)) * H * 0.012 : b.float ? Math.sin(t * 2.2) * H * 0.04 + H * 0.06 : 0, lean = walk ? 0.02 : sway, slide = 0, squash = 1 + (walk || still ? 0 : Math.sin(t * 2) * 0.004);
   if (action === "attack") { lean = 0.16 * p; slide = 0.2 * p; }
   if (action === "magic") { lift += 0.09 * p * H; squash += 0.03 * p; lean = -0.03 * p; }
   if (action === "guard") { squash -= 0.05 * p; lean = -0.05 * p; }

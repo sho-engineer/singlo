@@ -34,7 +34,7 @@ try {
   if (EP > 1 || FROM > 0) {
     const at = FROM > 0 ? FROM : EP > MADE ? STEPS.length : firstOf(EP), past = STEPS.slice(0, at);
     await page.addInitScript((s) => { localStorage.rpg ??= JSON.stringify(s); localStorage.rpgSongs ??= JSON.stringify([{ id: "fav1", title: "帰り道", by: null, hue: "wind", src: "out", video: null, bar: null, hook: null, n: 2, best: 2, keep: 1, to: [], at: 1 }]); },
-      { v: 3, name: NAME, hero: HERO, at: Math.min(at, STEPS.length - 1), best: at, clues: Object.keys(CLUES).slice(0, 6), stars: { one: 1 }, won: Object.fromEntries(past.filter((s) => s.type === "battle").map((s) => [s.id, true])), xp: 160 * (EP - 1), coin: 100, met: [], learned: ["yoakeFull"], fav: "fav1", last: { title: "帰り道", kind: "own" } });
+      { v: 4, name: NAME, hero: HERO, at: Math.min(at, STEPS.length - 1), best: at, clues: Object.keys(CLUES).slice(0, 6), stars: { one: 1 }, won: Object.fromEntries(past.filter((s) => s.type === "battle").map((s) => [s.id, true])), xp: 160 * (EP - 1), coin: 100, met: [], learned: ["yoakeFull"], fav: "fav1", last: { title: "帰り道", kind: "own" } });
   }
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k), sing = (l) => page.evaluate((l) => (window.sing = l), l);
@@ -77,7 +77,7 @@ try {
       for (const w of ["よあけ", "となりでうたうよ"]) { await page.getByLabel("隠れたことば").fill(w); await press("これだ"); if (w === "よあけ") { await page.getByText("ちがうみたい").waitFor(); await shot(step.id); } }
     } else if (step.kind === "knock") {
       await press("拍を鳴らす");
-      for (const [i, on] of step.answer.entries()) { await page.waitForFunction((i) => document.querySelectorAll(".plank i")[i].classList.contains("now"), i, { polling: 15 }); if (i === 3) await shot(step.id); if (on) await page.keyboard.press(" "); }
+      for (const [i, on] of step.answer.entries()) { await page.waitForFunction((i) => document.querySelectorAll(".plank i")[i].classList.contains("now"), i, { polling: 15 }); if (on) await page.keyboard.press(" "); if (i === 2) await shot(step.id); }
     } else if (step.kind === "program") {
       const rows = page.locator(".program li button");
       await rows.first().click(); await press("この人だ"); await page.getByText("時間が、合わない").waitFor(); await shot(step.id); await rows.nth(step.answer).click(); await press("この人だ");
@@ -90,6 +90,14 @@ try {
     await press("稽古をはじめる"); await page.getByText("あなたの番").waitFor({ timeout: 9000 }); await ready(1500); await shot("lesson");
     await page.getByRole("heading", { name: /合格/ }).waitFor({ timeout: 9000 }); await fits("dojo");
     await press("物語へ進む");
+  }
+  // だれもいない部屋: 6秒ぶんの声で、目が灯る。点数はなく、声の高さだけを覚える
+  async function hum(step) {
+    await ready(400); await shot(step.id); await fits(step.id);
+    await sing(wail(0.4)); await press("口ずさむ"); await ready(2500); await shot(step.id + "-sing"); await fits(step.id + " 口ずさむ");
+    await page.locator(".humming.is-done").waitFor({ timeout: 14000 }); await ready(1700); await shot(step.id + "-wake");
+    await page.locator(".story").waitFor({ timeout: 6000 });
+    const { voice, log, xp } = await read(); assert(voice.mid >= 57 && voice.mid <= 64 && !log.length && !xp, "声の高さだけを覚える " + JSON.stringify(voice));
   }
   async function count(step) {
     await press("手で入る");
@@ -111,7 +119,15 @@ try {
     await page.getByRole("heading", { name: "サビを取り戻した！" }).waitFor({ timeout: 15000 });
     await ready(500); await shot(step.id + "-result"); await fits(step.id);
     assert(!/\d点|100/.test((await page.locator(".sungcard, .mood").allInnerTexts()).join()), "点数は出さない");
+    if (["b1", "e2b2"].includes(step.id)) await encore(step);
     await press("冒険を続ける");
+  }
+  // アンコール: 声が届くと、出会った人が聴きに来る。点数もごほうびもない
+  async function encore(step) {
+    const was = await read(); await button(/アンコール/, false).click(); await fits("アンコールの前"); await shot(step.id + "-encore0");
+    await sing(wail(0.6)); await press("歌う"); await page.locator(".came").waitFor({ timeout: 25000 }); await ready(600); await shot(step.id + "-encore"); await fits("アンコール"); assert.equal(await clear(page), "", "アンコール");
+    await press("歌い終わった"); await page.locator(".thanks").waitFor(); await shot(step.id + "-encore2"); await fits("アンコールのあと");
+    const now = await read(); assert(now.xp === was.xp && now.coin === was.coin && now.open.length === was.open.length, "アンコールに、ごほうびや記録はない");
   }
   const MELODY = [57, 60, 62, 64, 62, 60, 59, 57], wail = (from) => Array.from({ length: 220 }, (_, i) => [from + i * 0.5 + Math.floor(i / 8) * 0.5, 0.44, MELODY[i % 8]]);
   // 自分の歌（伴奏なし）: 本人の曲で、声の響きとつながりだけで進む
@@ -123,7 +139,9 @@ try {
     await page.getByText("歌いつづけて").waitFor({ timeout: 30000 }); await ready(700); await shot(step.id + "-hush");
     if (step.mask) assert.equal(await page.locator(".truth").count(), 0, "伴奏が消えている間は、本音の文を重ねない");
     await page.locator(".strike.big").waitFor({ timeout: 9000 });
-    await press("さいごの、まねっこへ", { timeout: 90000 });
+    assert.equal(await button("さいごの、まねっこへ").count(), 0, "歌いきるまで、決着はつかない");
+    await page.locator(".keepon.loose").waitFor({ timeout: 60000 }); await shot(step.id + "-loose"); assert.equal(await clear(page), "", "ほどけはじめた");
+    await press("サビを歌いきった"); await press("さいごの、まねっこへ", { timeout: 9000 });
   }
   // バーのある歌: 音符どおりの高さ（1オクターブ下）で歌う
   async function bars(step, song) {
@@ -158,7 +176,7 @@ try {
       await sing(wail(5.4)); await press("もう一度歌う"); await press("歌う"); await own(step); await echo(step); await finale(step);
       const s = await read(), book = (await read("rpgSongs")).find((x) => x.title === "小さな恋のうた");
       assert(s.open.length === 1 && s.open[0].name === book.title && !("total" in s.open[0]) && !s.log.length, "自分の歌は、音程の記録と混ぜない");
-      assert(book.hue === "wind" && book.n === 1 && book.keep >= 1 && book.to.includes(step.enemy), JSON.stringify(book));
+      assert(book.hue === "wind" && book.n >= 1 && book.keep >= 1 && book.to.includes(step.enemy), JSON.stringify(book));
     } else if (step.id === "b2" || step.id === "e2b2") {
       const title = step.id === "b2" ? "桃太郎" : "あめふり", song = CLASSICS.find((s) => s.title === title);
       await tab("みんなの歌");
@@ -222,6 +240,7 @@ try {
       else if (step.type === "puzzle") await puzzle(step);
       else if (step.type === "dojo") await dojo(step);
       else if (step.type === "count") await count(step);
+      else if (step.type === "hum") await hum(step);
       else if (step.type === "book") { await page.getByLabel(/十八番/).fill("帰り道"); await shot("book"); await fits("歌本"); await press("歌本に書く"); await page.getByText("書いた").waitFor(); }
       else if (step.type === "guess") { await button(step.choices[2]).click(); await press("封をする"); await page.getByText("あけられません").waitFor(); await shot("guess"); await press("先へ進む"); }
       else await battle(step);

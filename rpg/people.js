@@ -18,3 +18,16 @@ export function known(c, save, flags) {
   return c.before && save.met.includes(c.id) ? { name: c.alias, role: c.role, text: c.before } : null;
 }
 export const callOf = (id, flags) => { const c = CAST.find((x) => x.id === id); return c.after && flags.includes(c.after) ? c.name : c.alias || c.name; };
+
+// ── アンコール ─────────────────────
+// 聴きに来る人: [絵, いつから, 名前, 来たとき, 歌い終わりのひとこと]。しぐさも言葉も、その人の暮らしから出ている
+export const GUESTS = [
+  ["old", "open", "常連の客", "常連の客が、足を止めた", "サビの前で、俺まで息を止めちまった。……いい夜だ。"],
+  ["shihan", "down", "師範", "師範が、戸を開けて出てきた", "届いたぞ。……戸は、開けておく。"],
+  ["mother", "e2home", "お母さん", "お母さんが、買い物かごを置いた", "いい歌ね。……拍手を、二人ぶん、しそうになったの。どうしてかしら。"],
+  ["riku", "e2under", "陸", "陸が、ばちを置いた", "八つ数えるの、忘れてた。……ずっと、歌があったから。"],
+  ["ai", "e3bath", "藍", "藍が、となりに立った", "いっしょに、口が動いてました。……声も、すこし。"],
+];
+const FIRST = { 1: "old", 2: "riku", 3: "ai" }; // その話でいちばん近くにいた人が、先に来る
+export const guestsOf = (flags, ep) => GUESTS.filter((g) => flags.includes(g[1])).sort((a, b) => (b[0] === FIRST[ep]) - (a[0] === FIRST[ep]));
+export const comers = (voice, n) => (voice < 2.5 ? 0 : Math.min(n, 1 + (voice - 2.5) / 6)); // 声が入っていた秒 → 何人目まで来たか

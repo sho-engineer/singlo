@@ -44,4 +44,7 @@ export const CLUES = {
 };
 // 前の版（第1話だけのころ）の場面の並び。保存を引きつぐのに使う
 export const V1 = ["open", "q1", "down", "first", "alley", "b1", "bridge", "b2", "gate", "q2", "thief", "b3", "before", "boss", "end", "q3", "last"];
+export const V3 = ["open", "q1", "down", "first", "send", "mybook", "alley", "b1", "thanks", "bridge", "b2", "gate", "q2", "thief", "b3", "before", "boss", "end", "q3", "last",
+  "e2home", "e2shop", "e2under", "e2count", "e2rope", "e2b1", "e2wait", "e2store", "e2q1", "e2room", "e2q2", "e2seventeen", "e2b2", "e2once", "e2hole", "e2boss", "e2nine", "e2last",
+  "e3class", "e3ai", "e3q1", "e3bath", "e3b1", "e3paper", "e3deep", "e3b2", "e3laugh", "e3q2", "e3me", "e3boss", "e3voice", "e3guess", "e3last"];
 export const V2 = ["open", "q1", "down", "first", "send", "alley", "b1", "thanks", "bridge", "b2", "gate", "q2", "thief", "b3", "before", "boss", "end", "q3", "last"];

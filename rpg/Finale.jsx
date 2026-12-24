@@ -1,10 +1,11 @@
 // 歌い終わり: 曲の札、成長、くわしい結果。勝ったときは、明るくなった舞台で見せる
 import React, { useRef } from "react";
-import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw } from "lucide-react";
+import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic } from "lucide-react";
 import { NAMES } from "../technique";
 import { AXES, FEELS } from "./feel";
 import { nameOf } from "./hero";
 import { lit } from "./scene";
+import { moodOf } from "./mood";
 import { Listener } from "./Listener";
 import { Stage } from "./Stage";
 import { Brush, Roll, named } from "./ui";
@@ -52,16 +53,17 @@ export function Result({ r, save, children }) {
   );
 }
 // 物語の戦いに勝ったあと
-export function Finale({ step, save, r, onNext, onAgain }) {
-  const api = useRef();
+export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
+  const api = useRef(), mood = moodOf(r);
   return (
     <div className="rpg battle in-result won">
-      <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1 })} /></div>
+      <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>
       <h2 className="victory">サビを取り戻した！<Brush /></h2>
       <section className="slip split result">
         <Result r={r} save={save}>
           <button className="go" onClick={onNext}><Compass size={24} />冒険を続ける</button>
-          <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度歌う</button>
+          <button onClick={onEncore}><Mic size={18} />アンコール<small>1曲まるごと</small></button>
+          <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度戦う</button>
         </Result>
       </section>
     </div>

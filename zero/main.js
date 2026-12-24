@@ -316,7 +316,7 @@ function draw(now) {
   caps.forEach((c) => fade(c.p, s.item || c.talk ? 0 : smooth(c.a, c.a + .22, q) * (1 - smooth(c.b - .22, c.b, q)))); const inM = s.item === "clock" && on; memo.forEach((c) => fade(c.p, inM ? smooth(c.a - .05, c.a + .02, s.f) * (1 - smooth(c.b - .07, c.b - .03, s.f)) : 0)); if (inM && s.f > .9) find("clock");
   const show = on && s.a > .86 && (s.item !== "dojo" || s.f > .8); $("#panel").classList.toggle("on", show || (on && s.item === "clock" && s.a > .5)); const lv = q > 15.75 && q < 16.95 && !s.item; if (lend.hidden === lv) { lend.hidden = !lv; if (lv) { if (mem.lit && mode === "idle" && !heard) lendView(T.lend.again); else lendView(); } } const bar = lend.querySelector(".bar i"); if (bar) bar.style.transform = `scaleX(${clamp(heard / 2)})`;
   const tl = q > TITLE - .15; if (title.hidden === tl) { title.hidden = !tl; if (tl) titleView(); } title.style.opacity = smooth(TITLE - .15, TITLE + .3, q); bk.hidden = q > TITLE - .2; stage.classList.toggle("look", inRoom() && !locked());
-  sound.frame({ song: q < 2.12 && !on ? .5 : inM && s.f > .4 && s.f < .86 ? .4 : mode === "done" || (q > 16.9 && mem.lit) ? .5 : 0, rain: q < 2.3 ? 0 : (q > 16.9 && mem.lit) || (inM && s.f > .4) ? .02 : .13 * (q > 2.3 && q < 3 ? smooth(2.3, 3, q) : 1), muffle: q > 8 && q < 16.9 && s.item !== "window" });
+  sound.frame({ song: q < 2.12 && !on ? .5 : inM && s.f > .4 && s.f < .86 ? .4 : mode === "done" || (q > 16.9 && mem.lit) ? .5 : 0, rain: q < 2.3 ? 0 : (q > 16.9 && mem.lit) || (inM && s.f > .4) ? .014 : .055 * (q > 2.3 && q < 3 ? smooth(2.3, 3, q) : 1), muffle: q > 8 && q < 16.9 && s.item !== "window" });
 }
 
 // ---- 読みこみ: はじめの場面 → 町 → 店 の順に先読みする

@@ -1,6 +1,6 @@
 // 曲えらび: 曲を決めるのは、いつも歌う人。相手が出すのは「お題」だけ
 import React, { useEffect, useMemo, useState } from "react";
-import { X, Palette, Plus, Trash2, Star, RefreshCw, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check } from "lucide-react";
+import { X, Palette, Plus, Trash2, Star, RefreshCw, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check, Flag } from "lucide-react";
 import { generateBattle, DIFFICULTY } from "../engine/songbattle";
 import { levelOf } from "./hero";
 import { SONGS } from "./songs";
@@ -22,7 +22,8 @@ export function Rules({ open }) {
         <li><Palette aria-hidden="true" /><span><b>歌の色が合うと、よく届く</b><Hues /></span></li>
         <li><AudioLines aria-hidden="true" /><span><b>歌うほど、ほどける</b>バーのある歌は音の高さ。自分の歌は、声の響きとつながり。</span></li>
         <li><VolumeX aria-hidden="true" /><span><b>伴奏が消えても、歌いつづける</b>声がつながっていれば、大きく届く。</span></li>
-        <li><MicVocal aria-hidden="true" /><span><b>さいごは、ロロのまねっこ</b>短いひとふしを、自分の高さで返す。</span></li>
+        <li><Flag aria-hidden="true" /><span><b>サビを歌いきって、とどめ</b>話のさいごの戦いは、1番をまるごと。</span></li>
+        <li><MicVocal aria-hidden="true" /><span><b>おしまいは、ロロのまねっこ</b>短いひとふしを、自分の高さで返す。</span></li>
       </ol>
       <p>大きな声や高い声で、有利にはなりません。</p>
     </details>
@@ -30,7 +31,8 @@ export function Rules({ open }) {
 }
 export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
   const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [ask, setAsk] = useState(null), [back, setBack] = useState(false);
-  const learned = (save.learned || []).filter((k) => SONGS[k]), fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
+  const learned = (save.learned || []).filter((k, _, all) => SONGS[k] && !all.some((x) => SONGS[x]?.sabi === k)), // 1番まで覚えた歌は、サビだけの版を並べない
+    fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
   useEffect(() => { amb.scene(step?.bg || "room", rain); return () => amb.leave(); }, []);
   const hints = useMemo(() => hintsFor(step?.tags), []), [page, setPage] = useState(0), fresh = hints.filter((h) => !list.some((s) => s.title === h.title)), few = Math.min(5, fresh.length);
   const add = (x) => { const s = newSong(x); setList(putSong(s)); setTitle(""); pick(s); }, write = (e, bar = null) => { e.preventDefault(); if (title.trim()) add({ title, bar }); };

@@ -21,8 +21,10 @@ export function YtPane({ id, player, onState, error, onError, onClose }) {
 // first = 曲名の欄に書いたことば（本人が書いたもの）。検索のはじめの文字にする
 export function Finder({ first = "", onPick }) {
   const [q, setQ] = useState(first), [on, setOn] = useState(false), [busy, setBusy] = useState(false), [list, setList] = useState([]), [msg, setMsg] = useState("");
+  const found = useRef(null);
   const code = videoId(q), web = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q + " カラオケ");
   useEffect(() => { fetch("/api/youtube").then((r) => r.json()).then((x) => setOn(x.enabled === true)).catch(() => {}); }, []);
+  useEffect(() => { if (list.length) found.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [list]); // 見つかった動画が、欄の下に隠れたままにならないように
   async function go(e) {
     e.preventDefault();
     if (code) return onPick(code);
@@ -42,7 +44,7 @@ export function Finder({ first = "", onPick }) {
   return (
     <div className="finder">
       <form onSubmit={go}><label htmlFor="ytq">曲名、またはYouTubeの共有リンク</label><div><input id="ytq" type="search" value={q} maxLength={150} onChange={(e) => { setQ(e.target.value); setMsg(""); }} /><button className="go" disabled={busy || !q.trim()}>{code ? <Video size={18} /> : <Search size={18} />}{code ? "開く" : busy ? "検索中" : "検索"}</button></div></form>
-      <p className="tip"><Captions size={20} aria-hidden="true" /><span>歌詞つきのカラオケ動画をえらぶと、見ながら歌えます。</span></p>
+      <p className="tip" ref={found}><Captions size={20} aria-hidden="true" /><span>歌詞つきのカラオケ動画をえらぶと、見ながら歌えます。</span></p>
       {msg && <p role="status">{msg}</p>}
       {!!list.length && <ul>{list.map((v) => <li key={v.id}><button onClick={() => onPick(v.id)}><img src={v.image} alt="" /><span>{v.title}<small>{v.channel}・YouTube</small></span></button></li>)}</ul>}
       <p className="fine">動画を開くとYouTubeに接続します。<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube利用規約</a>と<a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleプライバシーポリシー</a>が適用されます。</p>

@@ -2,7 +2,8 @@
 // 書き方: 「歌詞 音の高さ:長さ（拍）」。1行 = 1フレーズ = 1回の攻撃
 const parse = (text) => text.trim().split(/\s+/).map((w) => { const m = w.match(/^(.+?)(\d+):([\d.]+)$/); return { x: m[1], p: +m[2], len: +m[3] }; });
 export const COUNT = 4; // 歌い出しの前の拍
-function song({ id, title, hue, bpm, verse = [], chorus, chords, verseChords = [], show = [], still = false }) {
+// sabi = サビだけの版の番号（1番まるごとの歌にだけある）
+function song({ id, title, hue, bpm, verse = [], chorus, chords, verseChords = [], show = [], still = false, sabi = null }) {
   const notes = [], lines = [], bars = [];
   let at = COUNT;
   const add = (rows, ch, part) => {
@@ -19,7 +20,7 @@ function song({ id, title, hue, bpm, verse = [], chorus, chords, verseChords = [
   if (verse.length) at += 4;
   const chorusAt = at;
   add(chorus, chords, "chorus");
-  return { id, title, hue, bpm, notes, show, lines, bars, drop, chorusAt, still, end: at + 2, rpg: true };
+  return { id, title, hue, bpm, notes, show, lines, bars, drop, chorusAt, still, sabi, end: at + 2, rpg: true };
 }
 // 夜明けのうた: 各行の頭の文字をつなぐと「となりでうたうよ」になる（第1話の謎。歌詞を変えるときは壊さないこと）
 const YOAKE = [
@@ -28,6 +29,20 @@ const YOAKE = [
   "う76:.5 つ76:1 む74:.5 く72:.5 き72:.5 み74:.5 へ72:.5 と69:2.5",
   "よ67:.5 あ69:1 け72:.5 を74:.5 よ76:.5 ぼ74:1 う72:3",
 ];
+const TSUGI = [
+  "つ72:.5 ぎ72:.5 は74:.5 き76:1 み74:.5 の72:.5 ば74:1 ん74:2",
+  "やっ76:1 つ74:.5 か72:.5 ぞ71:.5 え72:1 て69:2.5",
+  "へ69:.5 た72:1 な74:.5 ま76:.5 ま76:1 で74:.5 い72:.5 い74:2.5",
+  "こ72:.5 こ74:.5 で76:1 あ74:.5 お72:.5 う71:.5 ぜ72:3",
+];
+const TC = ["F", "G", "C", "Am", "Dm", "G", "G", "C"], TS = ["次(つぎ)は君(きみ)の番(ばん)", "八(やっ)つ数(かぞ)えて", "下手(へた)なままでいい", "ここで会(あ)おうぜ"];
+const MINASOKO = [
+  "み64:1 ず67:.5 の69:1 そ72:.5 こ71:.5 で69:.5 も69:2.5",
+  "と69:.5 も72:.5 る74:1 あ76:1 か74:.5 り72:.5 は71:2.5",
+  "ふ72:1 る74:.5 え76:1 て74:.5 る72:.5 か74:.5 ら76:2.5",
+  "い74:.5 き72:.5 て71:1 い72:.5 る69:.5 ん71:.5 だ69:3",
+];
+const MC = ["Am", "F", "F", "G", "F", "C", "G", "Am"], MS = ["水(みず)の底(そこ)でも", "灯(とも)る明(あか)りは", "震(ふる)えてるから", "生(い)きているんだ"];
 const YC = ["C", "Am", "F", "G", "Am", "F", "G", "C"];
 const YS = ["歌(うた)で起(お)こそう", "たとえ下手(へた)でも", "うつむく君(きみ)へと", "夜明(よあ)けを呼(よ)ぼう"];
 export const SONGS = {
@@ -45,7 +60,7 @@ export const SONGS = {
   ] }),
   // 夜明けのうただけは、歌い出しの前を数える音が鳴らない（画面の数字で数える）
   yoake: song({ still: true, hue: "water", show: YS, id: "rpg-yoake", title: "夜明けのうた（サビ）", bpm: 132, chords: YC, chorus: YOAKE }),
-  yoakeFull: song({ still: true, hue: "wind", show: ["時計(とけい)が眠(ねむ)る街(まち)", "名前(なまえ)も忘(わす)れて", "両手(りょうて)を広(ひろ)げて", "出口(でぐち)を探(さが)すよ", ...YS], id: "rpg-yoake-full", title: "夜明けのうた", bpm: 132, chords: YC, chorus: YOAKE, verseChords: ["Am", "F", "C", "G", "Am", "F", "Dm", "G"], verse: [
+  yoakeFull: song({ still: true, sabi: "yoake", hue: "wind", show: ["時計(とけい)が眠(ねむ)る街(まち)", "名前(なまえ)も忘(わす)れて", "両手(りょうて)を広(ひろ)げて", "出口(でぐち)を探(さが)すよ", ...YS], id: "rpg-yoake-full", title: "夜明けのうた", bpm: 132, chords: YC, chorus: YOAKE, verseChords: ["Am", "F", "C", "G", "Am", "F", "Dm", "G"], verse: [
     "と64:.5 け64:.5 い67:.5 が64:.5 ね64:.5 む62:.5 る64:1 ま62:.5 ち60:2",
     "な60:.5 ま60:.5 え64:1 も62:.5 わ60:.5 す62:1 れ64:.5 て62:2",
     "りょ64:.5 う64:.5 て67:1 を64:.5 ひ64:.5 ろ62:.5 げ64:1 て60:2",
@@ -64,11 +79,12 @@ export const SONGS = {
     "な76:.5 ら76:.5 な74:.5 かっ72:1 た74:.5 お72:.5 と71:.5 も69:2.5",
     "き67:.5 み69:.5 は71:1 き72:.5 い74:1 て71:.5 た72:3",
   ] }),
-  tsugi: song({ hue: "fire", show: ["次(つぎ)は君(きみ)の番(ばん)", "八(やっ)つ数(かぞ)えて", "下手(へた)なままでいい", "ここで会(あ)おうぜ"], id: "rpg-tsugi", title: "次はサビ", bpm: 132, chords: ["F", "G", "C", "Am", "Dm", "G", "G", "C"], chorus: [
-    "つ72:.5 ぎ72:.5 は74:.5 き76:1 み74:.5 の72:.5 ば74:1 ん74:2",
-    "やっ76:1 つ74:.5 か72:.5 ぞ71:.5 え72:1 て69:2.5",
-    "へ69:.5 た72:1 な74:.5 ま76:.5 ま76:1 で74:.5 い72:.5 い74:2.5",
-    "こ72:.5 こ74:.5 で76:1 あ74:.5 お72:.5 う71:.5 ぜ72:3",
+  tsugi: song({ hue: "fire", show: TS, id: "rpg-tsugi", title: "次はサビ", bpm: 132, chords: TC, chorus: TSUGI }),
+  tsugiFull: song({ sabi: "tsugi", hue: "fire", show: ["空(から)の缶(かん)鳴(な)らし", "弦(げん)が切(き)れても", "ポスターの中(なか)で", "まだ笑(わら)ってる", ...TS], id: "rpg-tsugi-full", title: "次はサビ", bpm: 132, chords: TC, chorus: TSUGI, verseChords: ["C", "G", "Am", "Em", "F", "C", "Dm", "G"], verse: [
+    "か60:.5 ら62:.5 の64:1 か64:.5 ん62:.5 な60:.5 ら62:.5 し62:2",
+    "げ64:.5 ん67:.5 が69:1 き67:.5 れ67:.5 て64:1 も64:2.5",
+    "ポ65:.5 ス67:.5 ター69:1 の67:.5 な65:.5 か64:.5 で64:2.5",
+    "ま62:.5 だ65:.5 わ67:1 らっ69:1 て69:.5 る71:2.5",
   ] }),
   // 第3話
   tenkou: song({ hue: "fire", show: ["知(し)らない歌(うた)を", "隣(となり)の席(せき)で", "口(くち)だけ動(うご)かし", "覚(おぼ)えていった"], id: "rpg-tenkou", title: "となりの席", bpm: 96, chords: ["C", "Am", "F", "G", "C", "Am", "F", "C"], chorus: [
@@ -83,13 +99,16 @@ export const SONGS = {
     "ち69:.5 い69:.5 さ72:1 な71:.5 こ69:.5 え67:1 で69:.5 も71:2",
     "き72:.5 え74:.5 な72:1 い69:.5 ひ67:.5 か69:1 り72:3",
   ] }),
-  minasoko: song({ hue: "wind", show: ["水(みず)の底(そこ)でも", "灯(とも)る明(あか)りは", "震(ふる)えてるから", "生(い)きているんだ"], id: "rpg-minasoko", title: "水の底の声", bpm: 92, chords: ["Am", "F", "F", "G", "F", "C", "G", "Am"], chorus: [
-    "み64:1 ず67:.5 の69:1 そ72:.5 こ71:.5 で69:.5 も69:2.5",
-    "と69:.5 も72:.5 る74:1 あ76:1 か74:.5 り72:.5 は71:2.5",
-    "ふ72:1 る74:.5 え76:1 て74:.5 る72:.5 か74:.5 ら76:2.5",
-    "い74:.5 き72:.5 て71:1 い72:.5 る69:.5 ん71:.5 だ69:3",
+  minasoko: song({ hue: "wind", show: MS, id: "rpg-minasoko", title: "水の底の声", bpm: 92, chords: MC, chorus: MINASOKO }),
+  minasokoFull: song({ sabi: "minasoko", hue: "wind", show: ["息(いき)を止(と)めたまま", "泡(あわ)を数(かぞ)えた", "口(くち)だけの歌(うた)は", "だれも知(し)らない", ...MS], id: "rpg-minasoko-full", title: "水の底の声", bpm: 92, chords: MC, chorus: MINASOKO, verseChords: ["Am", "Em", "F", "C", "Dm", "Am", "F", "G"], verse: [
+    "い64:.5 き64:.5 を69:1 と67:.5 め64:.5 た67:.5 ま64:.5 ま64:2",
+    "あ65:.5 わ69:1 を67:.5 か65:.5 ぞ64:.5 え67:1 た64:2.5",
+    "く62:.5 ち65:.5 だ69:1 け67:.5 の65:.5 う64:.5 た62:.5 は64:2",
+    "だ65:.5 れ67:.5 も69:1 し69:.5 ら67:.5 な69:1 い71:2.5",
   ] }),
 };
+
+export const wholeOf = (s) => Object.values(SONGS).find((x) => x.sabi && SONGS[x.sabi].id === s.id) || s; // サビだけの版なら、1番まるごとの版
 
 // 画面に大きく出す歌詞。show の「漢字(かな)」をほどいて、1文字ごとに歌いはじめの拍をつける
 export const kanaOf = (line) => line.replace(/[^()　]+?\(([^)]*)\)/g, (m, k) => m.slice(0, m.indexOf("(")).replace(/[一-龠々]+$/, "") + k).replace(/　/g, "");

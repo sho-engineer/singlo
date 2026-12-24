@@ -1,7 +1,7 @@
 // ロロの歌声: 歌詞の母音に合わせて声の色を変える、小さな合成の声。録音した素材は使わない
 const ROWS = { a: "あかさたなはまやらわがざだばぱぁゃ", i: "いきしちにひみりぎじぢびぴぃ", u: "うくすつぬふむゆるぐずづぶぷぅゅ", e: "えけせてねへめれげぜでべぺぇ", o: "おこそとのほもよろをごぞどぼぽぉょ", n: "んっ" };
 const SHAPE = { a: [900, 1450, 2900], i: [360, 2600, 3500], u: [420, 1400, 2700], e: [560, 2200, 3000], o: [560, 1000, 2800], n: [330, 1100, 2300] }; // 口の形ごとの響き（Hz）
-export const vowelOf = (x) => { const c = [...x].findLast((k) => k !== "ー" && k !== "っ") || "あ"; return Object.keys(ROWS).find((v) => ROWS[v].includes(c)) || "a"; };
+export const vowelOf = (x) => { const c = ([...x].findLast((k) => k !== "ー" && k !== "っ") || "あ").replace(/[ァ-ヶ]/, (k) => String.fromCharCode(k.charCodeAt(0) - 96)); return Object.keys(ROWS).find((v) => ROWS[v].includes(c)) || "a"; };
 const hz = (p) => 440 * 2 ** ((p - 69) / 12);
 // notes: { x: 文字, t: 拍, len: 拍, p: 高さ }。at = はじめる時刻（秒）、sec = 1拍の秒数。戻り値は、止める関数
 export function sing(ctx, out, notes, { at, sec, gain = 0.5, key = 0 }) {

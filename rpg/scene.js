@@ -1,8 +1,12 @@
 // 戦闘の舞台（canvas）: 絵の背景に、主人公・ロロ・ノイズを別々に重ねて動かす。
 // 座標は元の絵（横528）を基準にした長さで書き、画面に合わせて拡大する
 import { puppet, sprite, BODY } from "./puppet";
+import { air } from "./air";
 const PAINT = 528, SLICES = 46, EYE = [408, 262], MIC = [206, 268]; // EYE = 敵の中心、MIC = 声の出どころ
 const INDOOR = ["under", "deep"]; // 雨の当たらない舞台
+const SEAT = [[436, 0, 262], [486, -74, 262], [350, -10, 250], [398, -70, 254], [508, -4, 246], [330, -78, 246]]; // アンコールを聴く人の [横, 足もと（画面の下を0とする）, 背の高さ]
+const TALL = { shihan: 1.06, mother: 0.94, ai: 0.92, old: 0.95 };
+export const clear = (stage) => (["rain", "shop"].includes(stage) ? stage + "-dry" : stage); // 雨があがった舞台
 export const lit = (stage) => (INDOOR.includes(stage) ? stage : "dawn"); // 勝ったあとの舞台
 export class Scene {
   constructor(canvas, names = []) {
@@ -13,6 +17,8 @@ export class Scene {
     this.stage = null;
     this.eye = EYE;
     this.eat = this.warm = 0;
+    this.pale = null;
+    this.bloom = -9;
     ["spark", "lolo", ...names].forEach(sprite);
   }
   size() {
@@ -105,6 +111,29 @@ export class Scene {
       g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
   }
+  // サビの前は、町の色がうすい。サビの最初の一声で、マイクから色が広がる
+  color(g, t, quiet) {
+    const u = quiet ? 1 : Math.min(1, (t - this.bloom) / 1.5), r = 30 + (1 - (1 - u) ** 3) * 1150, [x, y] = MIC;
+    const gray = (a) => { g.save(); g.globalCompositeOperation = "saturation"; g.fillStyle = `rgba(128,128,128,${0.86 * a})`; g.fill("evenodd"); g.restore(); g.fillStyle = `rgba(10,16,46,${0.34 * a})`; g.fill("evenodd"); };
+    g.beginPath(); g.rect(-20, -20, PAINT + 40, 2400);
+    if (this.pale > 0.02) return gray(this.pale);
+    if (u >= 1) return;
+    g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); g.closePath(); gray(1);
+    // 広がっていく光のふち
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (const [w, a] of [[46, 0.16], [16, 0.35], [4, 0.9]]) { g.strokeStyle = `rgba(255,226,150,${a * (1 - u)})`; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }
+    g.restore();
+  }
+  // アンコールを聴きに来る人。come = 何人目まで着いたか（小数は、歩いてくる途中）
+  crowd(g, names, come, t, still, foot, z) {
+    names.slice(0, SEAT.length).map((n, i) => ({ n, i, u: Math.max(0, Math.min(1, come - i)) })).filter((p) => p.u > 0 && BODY[p.n]).sort((a, b) => SEAT[a.i][1] - SEAT[b.i][1]).forEach(({ n, i, u }) => {
+      const [x, d, h] = SEAT[i], y = foot + d * z, H = h * z * (TALL[n] || 1), at = x + (still ? 0 : (1 - u) * 260), sway = still ? 0 : Math.sin(t * 2.5 + i * 0.4) * 0.035;
+      puppet(g, n, at, y, H, { t: t + i * 1.7, dir: -1, action: u < 1 && !still ? "walk" : "idle", still, sway });
+      if (u < 1) return;
+      const lx = at - 30 + (still ? 0 : Math.sin(t * 2.5 + i * 0.4) * 12), ly = y - H - 14, q = g.createRadialGradient(lx, ly, 0, lx, ly, 26);
+      q.addColorStop(0, "rgba(255,244,206,.95)"); q.addColorStop(0.3, "rgba(255,206,110,.5)"); q.addColorStop(1, "rgba(255,180,80,0)"); g.fillStyle = q; g.fillRect(lx - 26, ly - 26, 52, 52);
+    });
+  }
   wave(g, a, b, t, loud, pop) {
     const dx = b[0] - a[0], dy = b[1] - a[1], n = 72, amp = 8 + loud * 9;
     g.save();
@@ -126,12 +155,16 @@ export class Scene {
     }
     g.restore();
   }
-  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0 }) {
+  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0, pale = 0, mood = null, crowd = [], come = 0 }) {
     const { s, w, h } = this.size(), g = this.c.getContext("2d"), t = ms / 1000, quiet = calm || still;
     if (!w || !h) return;
     if (stage !== this.stage) { this.before = this.stage; this.stage = stage; this.turned = this.before ? t : -9; }
     const { k, top } = this.view(w, h), hurt = Math.max(0, 1 - (t - this.hitAt) / 0.5) * (this.power || 0.5), shake = quiet ? 0 : hurt * 5;
     this.gone += ((dead ? 1 : hp <= 0 ? 0.09 : 0) - this.gone) * 0.035; // 力を失うと、少しずつほどけはじめる
+    // 色のうすさ。0 に変わった瞬間に、色が広がる
+    if (this.pale == null) this.pale = pale;
+    else if (!pale && this.pale > 0.3) { this.pale = 0; this.bloom = still ? -9 : t; }
+    else this.pale += (pale - this.pale) * (still ? 1 : 0.08);
     this.eat += (eat - this.eat) * (still ? 1 : 0.12); this.warm += (chorus - this.warm) * (still ? 1 : 0.05);
     g.setTransform(s, 0, 0, s, 0, 0);
     g.clearRect(0, 0, w, h);
@@ -141,7 +174,10 @@ export class Scene {
     const back = (n, a) => { const i = sprite("stage-" + n); if (!i.naturalWidth || a <= 0) return; g.globalAlpha = a; const W = PAINT + 16; g.drawImage(i, -8, -8, W, (W * i.naturalHeight) / i.naturalWidth); g.globalAlpha = 1; };
     if (mix < 1) back(this.before, 1);
     back(stage, mix);
-    if (this.warm > 0.02) this.lights(g, t, this.warm * (1 - this.eat), quiet);
+    this.color(g, t, still);
+    const wide = this.warm * (1 - this.eat), clock = quiet ? 3.7 : t;
+    if (mood) air(g, mood, clock, wide);
+    if (this.warm > 0.02) this.lights(g, t, wide * (mood ? 0.55 : 1), quiet);
     const float = quiet ? 0 : Math.sin(t * 1.7) * 7, bx = this.box(foe, boss), ex = bx.x, ey = EYE[1] + float, size = bx.H * (1 + this.eat * 0.14), sea = stage === "deep";
     this.eye = [ex, EYE[1]];
     if (this.eat > 0.02) this.swallow(g, ex, ey, t, this.eat, quiet);
@@ -168,8 +204,11 @@ export class Scene {
       const since = t - this.hitAt, pop = since >= 0 && since < 0.55 ? 1 - since / 0.55 : 0;
       this.voice = (this.voice || 0) + (Math.max(0, Math.min(1, voice)) - (this.voice || 0)) * 0.25;
       const loud = Math.max(this.voice, pop);
-      if (loud > 0.04 && !joy) this.wave(g, MIC, [ex - size * 0.24, ey + 6], quiet ? 0 : t, loud, pop);
+      const z = Math.max(0.7, Math.min(1, h / k / 430)), foot = Math.min(830, top + h / k + 84 * z); // 足もとは画面の下に少し隠す
+      if (loud > 0.04 && !joy) this.wave(g, MIC, crowd.length ? [470, Math.min(330, foot - 366 * z)] : [ex - size * 0.24, ey + 6], quiet ? 0 : t, loud, pop);
+      if (crowd.length && come > 0) this.crowd(g, crowd, come, t, still, foot, z);
     }
+    if (mood) air(g, mood, clock, wide, true);
     g.setTransform(s, 0, 0, s, 0, 0);
     // 名前とゲージを読めるように、上だけ暗くする
     const shade = g.createLinearGradient(0, 0, 0, Math.min(150, h * 0.36));

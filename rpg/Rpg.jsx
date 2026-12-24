@@ -8,6 +8,7 @@ import { amb } from "./amb";
 import { Story } from "./Story";
 import { Puzzle } from "./Puzzle";
 import { Count } from "./Count";
+import { Hum } from "./Hum";
 import { Book, Guess } from "./Paper";
 import { Card, Closing } from "./Closing";
 import { Sing } from "./Sing";
@@ -29,7 +30,7 @@ import "./scenes.css";
 
 const DRY = STEPS.findIndex((s) => s.id === "e2nine"); // この場面で、雨があがる
 const AWAY = { e2store: ["riku"], e2hole: ["riku"], e3ai: ["ai"], e3deep: ["ai"] }; // 物語でいっしょにいる人は、町に立っていない
-const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", count: "拍", guess: "予想" };
+const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
 export function Rpg({ exit }) {
   const [save, setSave] = useState(load), [view, setView] = useState("title"), [name, setName] = useState(save.name), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false), [ended, setEnded] = useState(1), [open, setOpen] = useState(null);
   const latest = useRef(save);
@@ -81,11 +82,12 @@ export function Rpg({ exit }) {
   else if (view === "play" && step.type === "puzzle") page = <Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "dojo") page = <Dojo key={save.at} save={save} onPass={pass} only={step.lesson} onBack={back} onNext={next} />;
   else if (view === "play" && step.type === "story") page = <Story key={save.at} step={step} name={nameOf(save)} hero={save.hero} song={save.last?.title} clues={save.clues} rain={rain} onClue={note} onDone={next} onExit={back} />;
+  else if (view === "play" && step.type === "hum") page = <Hum key={save.at} step={step} onDone={(voice) => { if (voice) put({ voice: { ...voice, at: Date.now() } }); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "count") page = <Count key={save.at} step={step} onDone={next} onExit={back} />;
   else if (view === "play" && step.type === "book") page = <Book key={save.at} step={step} save={save} onDone={(id) => { if (id) put({ fav: id }); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "guess") page = <Guess key={save.at} step={step} save={save} onDone={(text) => { if (text) put({ guess: { ...latest.current.guess, [step.id]: { text, at: Date.now() } } }); next(); }} onExit={back} />;
   else if (view === "play")
-    page = <Sing key={save.at} step={step} save={save} rain={rain} onExit={back}
+    page = <Sing key={save.at} step={step} save={full} rain={rain} onExit={back}
       onEnd={(r) => {
         if (r.stay) { keep(step.id, r); return put({ damage: { ...latest.current.damage, [step.id]: r.left } }); }
         if (r.dojo) return setView("dojo");

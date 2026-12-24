@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 globalThis.localStorage = {};
 const { MINNA } = await import("./minna.js"), { JPOP, hintsFor, recall } = await import("./jpop.js"), { hits } = await import("../hits.js");
 const { CLASSICS, classicOf, classicBy, fits, newSong, putSong, loadSongs, dropSong, clock } = await import("./songbook.js");
-const { HUES, against, reach, bestFor, feelOf, WILD } = await import("./hue.js"), { hushResult, hushPower, hushPages, barHp, matchEcho, entryOf, lampOf } = await import("./duel.js");
-const { STEPS, V1, V2, firstOf } = await import("./story.js"), { SONGS } = await import("./songs.js"), { WAVES } = await import("./open.js"), { FOES } = await import("../engine/songbattle.js");
+const { HUES, against, reach, bestFor, feelOf, WILD } = await import("./hue.js"), { hushResult, hushPower, hushPages, barHp, matchEcho, entryOf, lampOf, Span } = await import("./duel.js");
+const { STEPS, V1, V2, V3, firstOf } = await import("./story.js"), { SONGS, wholeOf } = await import("./songs.js"), { WAVES } = await import("./open.js"), { FOES } = await import("../engine/songbattle.js");
 const { pagesOf, gradeOf } = await import("../phrase.js"), { strike } = await import("./core.js"), { upgrade, progress } = await import("./save.js");
+const { rangeOf, middle, keyFor } = await import("./range.js"), { moodOf, SCENERY } = await import("./mood.js"), { AIRS } = await import("./air.js"), { GUESTS, guestsOf, comers, CAST } = await import("./people.js");
 const battles = STEPS.filter((s) => s.type === "battle");
 
 // ── みんなの歌: 権利の切れた歌だけ。歌詞と音符の数、拍がそろっている
@@ -49,6 +50,29 @@ const play = (b, s, hue, acc) => {
 };
 for (const b of battles) for (const s of [...CLASSICS, SONGS[b.song]]) for (const hue of Object.keys(HUES)) { assert.equal(play(b, s, hue, 0.7), 0, `${b.id} ${s.title} ${hue}: 7割で勝てる`); assert(play(b, s, hue, 0.2) > 0, `${b.id} ${s.title}: 2割では勝てない`); }
 
+// ── 歌の長さ: 歌いきるまで敵は倒れず、歌いきった瞬間に決着がつく
+const sing = (o, { on = () => true, sec = 120, start = 0, chorus = null, dmg = 0, wait = () => false } = {}) => {
+  const s = new Span(o); let hp = 100, at = null;
+  for (let t = 0; t < sec; t += 0.1) { if (chorus != null && s.before && t >= chorus) s.sabi(); if (dmg) hp = s.cut(hp, dmg, 100, true); if (s.tick(0.1, { on: on(t), at: o.video ? start + t : null, wait: wait(t) })) { at = Math.round(t); break; } assert(hp > 0, "歌いきる前には倒れない"); }
+  return { s, hp, at };
+};
+{
+  const a = sing({ video: true, hook: 60, end: 95 }, { start: 48, chorus: 12, dmg: 50 }); assert.equal(a.at, 47, "サビの終わりで決着"); assert(a.hp === 5 && a.s.blow([], 100) >= 95 && a.s.blow([], 100) === 0, "先に届いた分は、歌いきったときにまとめて届く");
+  assert.equal(sing({ video: true, hook: 60 }, { start: 48, chorus: 12, on: (t) => t < 50 }).at, 54, "終わりの印がなければ、声が止まったところ");
+  assert.equal(sing({ video: true, long: true }, { on: (t) => t < 60, sec: 90 }).at, null, "印のない動画は、間奏で終わりにしない");
+  assert.equal(sing({}, { on: (t) => t < 25 }).at, 29); assert.equal(sing({}, { on: (t) => t < 10, sec: 60 }).at, 20, "短いサビは、20秒まで待ってから締める"); assert.equal(sing({ long: true }, { on: (t) => t < 25, sec: 60 }).at, 45, "1番まるごとは、サビの長さでは終わらない");
+  assert.equal(sing({}, { on: (t) => t < 21, wait: (t) => t > 21 && t < 28 }).at, 32, "伴奏が消えている間は、終わりにしない"); assert.equal(sing({}, { on: () => false, sec: 90 }).at, null, "歌わなければ、終わらない");
+  for (const full of [383, 422, 459, 943, 1001]) { const s = new Span({}); s.tick(0.1, { on: true }); for (let i = 0; i < 400; i++) s.tick(0.1, { on: true }); assert.equal(s.cut(full, full, full, true), s.least(full), "残りの数え方が、合図とそろっている"); }
+  const b = new Span({ long: true }); for (let i = 0; i < 300; i++) b.tick(0.1, { on: true }); assert(!b.enough, "1番まるごとは、30秒では歌いきりにできない"); for (let i = 0; i < 110; i++) b.tick(0.1, { on: true }); assert(b.enough && b.done() && !b.done());
+}
+for (const s of battles.filter((x) => x.boss)) { const f = SONGS[s.song]; assert(f.sabi && f.lines.length === 8 && SONGS[f.sabi].lines.join() === f.lines.slice(4).join() && wholeOf(SONGS[f.sabi]) === f && wholeOf(f) === f && s.echo === s.song, s.id + ": 話のさいごは、1番まるごと"); }
+
+// ── 歌の景色とアンコール
+assert.deepEqual([...AIRS].sort(), Object.keys(SCENERY).sort()); for (const s of [...JPOP.map((h) => ({ title: h.title, by: h.artist, hue: "fire" })), ...CLASSICS, ...Object.values(SONGS)]) assert(AIRS.includes(moodOf(s)), s.title);
+assert(moodOf(null) === null && moodOf({ title: "" }) === null && moodOf({ title: "だれも知らない歌" }) === null && moodOf({ title: "だれも知らない歌", hue: "fire" }) === "ember" && moodOf({ title: "春の雨" }) === "shower" && moodOf({ title: "さくらんぼ", by: "大塚愛" }) === "hanabi");
+assert.deepEqual([0, 2, 3, 8.6, 60].map((v) => Math.floor(comers(v, 3))), [0, 0, 1, 2, 3]); assert.equal(comers(60, 0), 0);
+assert.deepEqual(guestsOf(["open"], 1).map((g) => g[0]), ["old"], "まだ会っていない人は来ない"); assert.equal(guestsOf(GUESTS.map((g) => g[1]), 3)[0][0], "ai"); for (const g of GUESTS) { const c = CAST.find((x) => x.id === g[0]); assert(c.after === g[1] && c.name.includes(g[2]), g[0] + ": 出会ってから来る"); }
+
 // ── 伴奏が消える時間・まねっこ・数えて入る・小さい声
 const beatsOf = (n, on) => Array.from({ length: n }, (_, i) => on(i));
 assert.equal(hushResult(beatsOf(60, () => true), 0.045).grade, "keep"); assert.equal(hushResult(beatsOf(60, () => false), 0.045).grade, "gone"); assert.equal(hushResult(beatsOf(60, (i) => i % 3 === 0), 0.045).grade, "cut"); assert.equal(hushPower(hushResult([], 0.045), 4), 0);
@@ -65,7 +89,18 @@ assert(lampOf(beatsOf(9, () => 0.02), 0.05, 0.9).ok && !lampOf(beatsOf(9, () => 
 // ── 保存の引きつぎ: 前の版で進めた人は、同じ場面から続けられる
 assert.equal(STEPS[upgrade({ v: 2, at: 5, best: 5 }).at].id, V2[5]); assert.equal(STEPS[upgrade({ at: 3, best: 3 }).at].id, V1[3]);
 for (const o of [{ v: 2, at: V2.length - 1, best: V2.length }, { at: V1.length - 1, best: V1.length }]) assert.equal(upgrade(o).at, firstOf(2), "第1話を終えた人は、第2話から");
-assert.equal(upgrade({ v: 3, at: 999, best: 999 }).at, STEPS.length - 1); assert.deepEqual([0, firstOf(2), firstOf(3), STEPS.length].map((best) => progress(upgrade({ v: 3, at: Math.min(best, STEPS.length - 1), best }))), [0, 10, 20, 23]);
+for (const [at, best] of [[0, 0], [1, 1], [5, 9], [18, 19], [21, 30], [38, 38], [51, 52]]) { const s = upgrade({ v: 3, at, best, damage: { b1: 0.4 } }); assert.deepEqual([STEPS[s.at].id, STEPS[s.best].id, s.damage.b1, s.v], [V3[at], V3[best], 0.4, 4], "場面が増えても、同じ所から"); }
+{ const s = upgrade({ v: 3, at: V3.length - 1, best: V3.length }); assert(s.best === STEPS.length && STEPS[s.at].id === V3.at(-1), "三話まで終えた人は、終えたまま"); }
+assert.equal(upgrade({ v: 4, at: 999, best: 999 }).at, STEPS.length - 1); assert.deepEqual([0, firstOf(2), firstOf(3), STEPS.length].map((best) => progress(upgrade({ v: 4, at: Math.min(best, STEPS.length - 1), best }))), [0, 10, 20, 23]);
+
+// ── 声の高さとキー: いちばん近い高さへ、半音6つまで
+{
+  const say = (p, n = 100) => Array.from({ length: n }, (_, i) => p + [0, 2, 4, 2][i >> 3 & 3]), song = SONGS.yoakeFull.notes, m = middle(song), near = (v) => { const k = keyFor(song, v), d = (((v.mid - m - k) % 12) + 12) % 12; return Math.abs(k) <= 6 && Math.min(d, 12 - d) <= 0.5; };
+  assert(rangeOf(say(60, 39)) === null && rangeOf([NaN, NaN]) === null && keyFor(song, null) === 0, "短い声では決めない");
+  assert.deepEqual(rangeOf([...say(50), NaN, NaN]), { low: 50, mid: 52, high: 54 });
+  for (let p = 40; p < 78; p++) assert(near(rangeOf(say(p))), "オクターブちがいは、同じ高さ " + p);
+  assert.equal(keyFor(song, { mid: m }), 0); assert.equal(keyFor(song, { mid: m - 12 }), 0); assert.equal(keyFor(song, { mid: m + 3 }), 3); assert.equal(keyFor(song, { mid: m - 15 }), -3);
+}
 
 // ── 台本: 話の途中で切らない所、絵のない人、まだ言わないこと
 for (const s of STEPS.filter((x) => x.type === "story")) for (const l of s.lines) assert(l[1].length <= 64, `1行が長い: ${s.id} ${l[1]}`);
