@@ -116,11 +116,13 @@ try {
     await page.locator(".is-hit").waitFor({ timeout: 20000 });
     assert(!(await page.locator(".strike.big").innerText()).includes("重なった"), "まねっこが、助けなしで決まる");
   }
+  let taped = false; // この話の戦いで、声だけを録れたか
   async function finale(step) {
     await page.getByRole("heading", { name: "サビを取り戻した！" }).waitFor({ timeout: 15000 });
     await ready(500); await shot(step.id + "-result"); await fits(step.id);
     assert(!/\d点|100/.test((await page.locator(".sungcard, .mood").allInnerTexts()).join()), "点数は出さない");
     if (["b1", "e2b2"].includes(step.id)) await encore(step);
+    if (await page.locator(".toend").count()) { taped = true; assert(await page.locator(".toend input").isChecked()); } else assert(!step.boss, "ボスの歌は、話のおわりに流せる");
     await press("冒険を続ける");
   }
   // アンコール: 声が届くと、出会った人が聴きに来る。点数もごほうびもない
@@ -251,9 +253,11 @@ try {
       else if (step.type === "guess") { await button(step.choices[2]).click(); await press("封をする"); await page.getByText("あけられません").waitFor(); await shot("guess"); await press("先へ進む"); }
       else await battle(step);
     }
-    // 結び: 黒 → 題字 → 次回
+    // 結び: 黒 →（自分の声）→ 題字 → 次回
     await page.locator(".endtitle").waitFor({ timeout: 12000 });
-    await page.locator(".endtitle.s1 .credit").waitFor({ timeout: 25000 }); await shot(`credit-${ep}`);
+    // 戦いで録れた自分の声が、題字の前に流れる（メモリーの中だけ）
+    if (taped) { taped = false; await page.locator(".endtitle .mine").waitFor({ timeout: 9000 }); await page.waitForTimeout(4200); await shot(`mine-${ep}`); const h = await page.evaluate(() => [...document.querySelectorAll(".mine i")].map((e) => +e.style.getPropertyValue("--h"))); assert(h.length > 30 && Math.max(...h) > 0.5, "声の線が出る"); }
+    await page.locator(".endtitle.s1 .credit").waitFor({ timeout: 45000 }); await shot(`credit-${ep}`);
     await page.locator(".nextep").waitFor({ timeout: 12000 }); await ready(700); await shot(`next-${ep}`); await fits("次回");
     const s = await read(); assert.equal(s.best, lastOf(ep) + 1, `第${ep}話を終えた`);
     if (EP || ep === MADE) break;

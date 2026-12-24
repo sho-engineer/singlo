@@ -1,10 +1,11 @@
-// 話の頭の題字と、話の結び。結びは、黒い画面 → 曲と題字 → 次回の予告、の順
+// 話の頭の題字と、話の結び。結びは、黒い画面 →（自分の歌声）→ 曲と題字 → 次回の予告、の順
 import React, { useEffect, useState } from "react";
 import { ChevronRight, Footprints } from "lucide-react";
 import { EPISODES, MADE, TITLE } from "./story";
 import { amb } from "./amb";
 import { still } from "./Stage";
 import { nameOf } from "./hero";
+import { hasVoice, openMine, playMine, stopMine } from "./myvoice";
 import { Backdrop, art } from "./ui";
 
 export const EPNO = ["一", "二", "三", "四", "五", "六"];
@@ -20,18 +21,25 @@ export function Card({ ep, onDone }) {
   );
 }
 export function Closing({ ep, save, onNext, onTown }) {
-  const [step, setStep] = useState(0), [title, say, who, , left] = EPISODES[ep - 1], coming = EPISODES[ep], ready = ep < MADE;
-  // 黒 → 題字 → 次回
+  // mine = この話で歌った自分の声 → black = 黒い画面 → title = 曲と題字 → next = 次回
+  const [step, setStep] = useState(() => (hasVoice(ep) && amb.on ? "mine" : "black")), [mine, setMine] = useState(null), [title, , , , left] = EPISODES[ep - 1], coming = EPISODES[ep], ready = ep < MADE, place = ep === 1 ? "dawn" : ep === 2 ? "under" : "deep";
+  useEffect(() => { amb.leave(); return () => { stopMine(); amb.stopTheme(); }; }, []);
   useEffect(() => {
-    amb.leave();
-    let b = 0;
-    const a = setTimeout(() => { b = setTimeout(() => setStep(1), amb.theme() * 1000); }, still() ? 0 : 1100);
-    return () => { clearTimeout(a); clearTimeout(b); amb.stopTheme(); };
-  }, []);
-  useEffect(() => { if (step !== 1) return; const id = setTimeout(() => setStep(2), still() ? 2500 : 6200); return () => clearTimeout(id); }, [step]);
-  if (step < 2) return (
-    <button className={"rpg endtitle s" + step} onClick={() => setStep(2)} aria-label="次へ">
-      {step === 1 && <><Backdrop name={ep === 1 ? "dawn" : ep === 2 ? "under" : "deep"} /><div className="credit"><h1>{TITLE}</h1><p>第{EPNO[ep - 1]}話　{title}</p>{save.last && <small>劇中歌「{save.last.title}」　うた　{nameOf(save)}</small>}<small>ロロの歌声　VOICEVOX:満別花丸</small></div></>}
+    let gone = false, id = 0;
+    const wait = (f, ms) => { id = setTimeout(() => !gone && f(), ms); };
+    if (step === "mine") openMine(ep, amb.ac?.state === "running" ? amb.ac : null).then((m) => {
+      if (gone) return;
+      if (!m) return setStep("black");
+      setMine(m); wait(() => { playMine(amb.ac, amb.out, m); wait(() => setStep("black"), m.sec * 1000 + 400); }, 900);
+    });
+    if (step === "black") { stopMine(); wait(() => wait(() => setStep("title"), amb.theme() * 1000), still() ? 0 : mine ? 500 : 1100); }
+    if (step === "title") wait(() => setStep("next"), still() ? 2500 : 6200);
+    return () => { gone = true; clearTimeout(id); };
+  }, [step]);
+  if (step !== "next") return (
+    <button className={"rpg endtitle" + (step === "title" ? " s1" : " s0")} onClick={() => setStep(step === "mine" ? "black" : "next")} aria-label="次へ">
+      {step === "mine" && mine && <div className="mine" style={{ "--sec": mine.sec + "s" }}><Backdrop name={place} /><img src={art("sing_" + save.hero.slice(-1))} alt="" /><p><small>うた　{nameOf(save)}</small><b>{mine.title}</b></p><div aria-hidden="true">{mine.wave.map((h, i) => <i key={i} style={{ "--h": h.toFixed(2), "--i": (i / mine.wave.length).toFixed(3) }} />)}</div></div>}
+      {step === "title" && <><Backdrop name={place} /><div className="credit"><h1>{TITLE}</h1><p>第{EPNO[ep - 1]}話　{title}</p>{save.last && <small>劇中歌「{save.last.title}」　うた　{nameOf(save)}</small>}<small>ロロの歌声　VOICEVOX:満別花丸</small></div></>}
     </button>
   );
   return (

@@ -33,10 +33,13 @@ function cookies(headers) {
     remove(id)            利用者・保存データ・ログイン状態をすべて消す
     open(tokenHash, id, expiresMs) / find(tokenHash) → {id, name} | null / close(tokenHash)
     read(id) → JSON文字列 | null / write(id, json)
+    readGame(id) → JSON文字列 | null / writeGame(id, json)   サビどろぼうの続き。上の data とは別の場所に置き、互いに消し合わない
     blocked(ip) → boolean / failed(ip)
   req: {method, path, headers, ip, secure, body}
   戻り値: {status, json?, cookie?}
 */
+// サーバーに預けてよいもの: 物語の進み・歌本・歌ごとのキー。声の録音は、名前ごと入れていない
+const GAME = ["rpg", "rpgSongs", "rpgKeys"];
 export function authHandler(store) {
   const secure = (req) =>
     req.secure || req.headers["x-forwarded-proto"] === "https";
@@ -194,6 +197,28 @@ export function authHandler(store) {
         if (typeof v !== "string") return { status: 400 };
       await store.write(u.id, JSON.stringify(d));
       return { json: { ok: true } };
+    },
+
+    // サビどろぼうの続き。rev = 何回目の保存か。ほかの端末が先に進めていたら、だまって上書きせず 409 で今の内容を返す
+    "GET game": async (req) => {
+      const u = await current(req);
+      if (!u) return { status: 401 };
+      return { json: { game: parse(await store.readGame(u.id)) } };
+    },
+    "PUT game": async (req) => {
+      const u = await current(req);
+      if (!u) return { status: 401 };
+      const { d, rev, force } = req.body || {};
+      if (!Number.isInteger(rev) || rev < 0 || !d || typeof d !== "object" || Array.isArray(d) || typeof d.rpg !== "string") return { status: 400 };
+      for (const [k, v] of Object.entries(d)) {
+        if (!GAME.includes(k) || typeof v !== "string") return { status: 400 };
+        try { JSON.parse(v); } catch { return { status: 400 }; }
+      }
+      const now = parse(await store.readGame(u.id));
+      if (now && now.rev !== rev && force !== true) return { status: 409, json: { game: now } };
+      const game = { rev: (now?.rev || 0) + 1, at: Date.now(), d };
+      await store.writeGame(u.id, JSON.stringify(game));
+      return { json: { rev: game.rev, at: game.at } };
     },
   };
 

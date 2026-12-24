@@ -22,6 +22,7 @@ import { spotOf, fair, Rise, sharedSpot, shareSpot } from "./spot";
 import { Bout, FINISH, TRICKS, paceOf } from "./foe";
 import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
 import { Talk, afterword } from "./words";
+import { askTalk } from "./aitalk";
 import { Se, loadSe } from "./se";
 import { amb } from "./amb";
 import { Hue, Truth, reach } from "./Hue";
@@ -131,6 +132,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       clash = new Clash({ bout, se, scene: () => scene.current, foe: foe.name }), shown = {};
     clash.hint = () => !(asks && !chorus);
     const talk = new Talk({ id: step?.id, again: book.current.n > 0, match: !!hue() && reach(hue(), heart.hue).power > 1, boss: !!step?.boss });
+    askTalk("fight", book.current, { id: step?.id || "free" }).then((x) => run.current === r && talk.learn(x));
     Object.assign(r, { scores: [], phrases: [], techs: {}, beaten: 0, foes: [], ph, match });
     if (r.alone && window.MediaRecorder) try { r.chunks = []; r.rec = new MediaRecorder(r.stream); r.rec.ondataavailable = (e) => e.data.size && r.chunks.push(e.data); r.rec.start(); r.recAt = r.ctx.currentTime; } catch { r.rec = null; }
     setPhase("sing");
@@ -291,7 +293,8 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     quit();
     setCut(null);
     if (heard) change({ axes: mood?.axes ?? was.axes, n: was.n + 1, best: mood ? Math.max(was.best ?? 0, mood.level) : was.best, keep: was.keep + s.kept, to: won && !was.to.includes(step.enemy) ? [...was.to, step.enemy] : was.to });
-    const out = { word: heard && !s.lost ? afterword({ id: step?.id, count: book.current.n, axes: mood?.axes, was: was.axes, kept: [s.kept, s.hushes] }) : null, kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: book.current.n, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
+    const say = heard && !s.lost ? afterword({ id: step?.id, count: book.current.n, axes: mood?.axes, was: was.axes, kept: [s.kept, s.hushes] }) : null;
+    const out = { voice: won && r.alone && blob?.size ? { blob, end: mood?.best.end ?? list.at(-1)?.end, title: song.title } : null, word: say && { ...say, ask: askTalk("after", song, { id: step?.id || "free", fact: say.fact }) }, kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: book.current.n, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
     onEnd({ stay: true, won, lost: s.lost, left: story && !won ? s.hp / full : 1, gain, foes: r.foes, last: heard ? { title: song.title, kind: "own" } : null, open: heard ? { at: Date.now(), name: song.title, feel: mood?.level ?? null, beaten: story ? +won : r.beaten, v: 3 } : null });
     if (won) return onWon(out);
     setResult(out);

@@ -1,6 +1,6 @@
 // サビどろぼう: 表紙、物語、道場、戦い、町をつなぐ
 import React, { useEffect, useRef, useState } from "react";
-import { X, ChevronDown, Check, Swords, MicVocal, BookOpen, NotebookPen, UserRound, MessageSquare, Lock, Footprints, SlidersHorizontal } from "lucide-react";
+import { X, ChevronDown, Check, Swords, MicVocal, BookOpen, NotebookPen, UserRound, MessageSquare, Lock, Footprints, SlidersHorizontal, CloudDownload } from "lucide-react";
 import { STEPS, EPISODES, MADE, TITLE, CLUES, firstOf, lastOf } from "./story";
 import { load, store, progress } from "./save";
 import { SONGS } from "./songs";
@@ -21,6 +21,7 @@ import { KEEP } from "./voice";
 import { Feedback } from "./Feedback";
 import { Craft, Library, Status } from "./Places";
 import { Settings } from "./Settings";
+import { Handover, useCloud } from "./Handover";
 import { dress } from "./config";
 import { Backdrop, art } from "./ui";
 import "@fontsource/dela-gothic-one";
@@ -35,7 +36,9 @@ const AWAY = { e2store: ["riku"], e2hole: ["riku"], e3ai: ["ai"], e3deep: ["ai"]
 const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
 export function Rpg({ exit }) {
   const [save, setSave] = useState(load), [view, setView] = useState("title"), [name, setName] = useState(save.name), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false), [ended, setEnded] = useState(1), [open, setOpen] = useState(null);
-  const latest = useRef(save);
+  const latest = useRef(save), sky = useCloud(), via = useRef("title"); // via = 引き継ぎの画面から、もどる先
+  // ログインしている人だけ: アカウントの続きと合わせる。置きかわったら、新しい続きで表紙から
+  useEffect(() => { sky.start(() => { const s = load(); latest.current = s; setSave(s); setName(s.name); setView((v) => (v === "account" ? v : "title")); }); return () => sky.rest(); }, []);
   // 条件を満たした装備は、その場で手に入る
   const put = (patch) => {
     const s = { ...latest.current, ...patch }, gift = [["mic2", s.tapes.length >= TAPES.length], ["wear2", Object.values(s.stars).reduce((a, b) => a + b, 0) >= 3], ["charm3", s.best >= firstOf(2)]].filter(([id, ok]) => ok && !s.items.includes(id)).map(([id]) => id);
@@ -104,7 +107,8 @@ export function Rpg({ exit }) {
   else if (view === "craft") page = <Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
   else if (view === "library") page = <Library save={save} onBack={town} onReplay={goTo} />;
   else if (view === "status") page = <Status save={full} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} onProfile={put} onFeedback={() => setView("feedback")} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
-  else if (view === "settings") page = <Settings rain={rain} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} />;
+  else if (view === "account") page = <Handover rain={rain} backLabel="もどる" onBack={() => setView(via.current)} />;
+  else if (view === "settings") page = <Settings rain={rain} onAccount={() => { via.current = "settings"; setView("account"); }} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} />;
   else if (view === "feedback") page = <Feedback step={step.id} onBack={back} />;
   if (page) return <>{page}{got && <p className="gift" role="status">「{got}」を手に入れた</p>}</>;
 
@@ -145,6 +149,8 @@ export function Rpg({ exit }) {
           <button onClick={() => { setHome(true); setView("dojo"); }}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
           <button onClick={() => { setHome(true); setView("status"); }}><UserRound size={19} />マイページ</button>
         </div>
+        {!started && sky.state === "out" && <button className="quietbtn fromelse" onClick={() => { via.current = "title"; setView("account"); }}><CloudDownload size={17} />ほかの端末の続きから</button>}
+        {sky.state === "clash" && <button className="elsewhere" onClick={() => { via.current = "title"; setView("account"); }}><CloudDownload size={20} /><span>ほかの端末で進めた続きがあります<small>どちらで遊ぶか、えらぶ</small></span></button>}
         {riddle && <blockquote className="riddle"><small>いまの謎</small>{riddle}</blockquote>}
         </section>
         <h2 className="chapter">第一章</h2>

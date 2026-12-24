@@ -26,7 +26,7 @@ export async function openVoice(ctx, id) {
 }
 // 部屋の、ごく短い響き
 let room = null;
-function echoOf(ctx) {
+export function echoOf(ctx) {
   if (room?.sampleRate !== ctx.sampleRate) { const n = Math.round(ctx.sampleRate * 0.9); room = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); let low = 0; for (let i = 0; i < n; i++) { low += ((Math.random() * 2 - 1) - low) * 0.42; d[i] = low * (1 - i / n) ** 3.2 * (i < 300 ? i / 300 : 1); } } }
   const c = ctx.createConvolver(); c.buffer = room; return c;
 }

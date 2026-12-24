@@ -85,7 +85,7 @@ export function Band({ v, hide }) {
   return null;
 }
 // 歌に答える、敵やとなりの人のひとこと。x = words.js の Talk.view()、foe = 敵の名前
-export const Say = ({ x, foe }) => (x ? <div key={x.id} className={"keepon talk" + (x.who ? " mate" : "")} role="status"><small>{x.who || foe}</small><b>{x.text}</b></div> : null);
+export const Say = ({ x, foe }) => (x ? <div key={x.id} className={"keepon talk" + (x.who ? " mate" : "")} role="status"><small>{x.who || foe}{x.ai && <i className="byai">AI</i>}</small><b>{x.text}</b></div> : null);
 // 主人公の帯: 顔・名前・HPと、必殺技のボタン。mark = 押すと「ここからサビ」になるとき
 export function Vital({ hero, name, lv, st, v, hue, mark, onFire }) {
   const me = v?.me ?? st.hp, max = v?.max ?? st.hp, power = v?.power ?? 0, ready = !!v?.ready || mark, w = (me / max) * 100 + "%";

@@ -1,5 +1,5 @@
 // 歌い終わり: 曲の札、成長、くわしい結果。勝ったときは、明るくなった舞台で見せる
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic } from "lucide-react";
 import { NAMES } from "../technique";
 import { AXES, FEELS } from "./feel";
@@ -8,6 +8,7 @@ import { lit } from "./scene";
 import { moodOf } from "./mood";
 import { Listener } from "./Listener";
 import { Stage } from "./Stage";
+import { keepVoice, dropVoice } from "./myvoice";
 import { Brush, Roll, art, named } from "./ui";
 import { amb } from "./amb";
 
@@ -23,7 +24,8 @@ export function Result({ r, save, children }) {
       {r.lost && <p className="carry">ロロが、のど飴をくれた。<span className="nb">つぎは、少し打たれ強い。</span></p>}
       {r.heard && <>
         <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
-        {r.word && <p className="word"><span className={"round " + r.word.face}><img src={art(r.word.face)} alt="" /></span><span><small>{r.word.who}</small>{r.word.text}</span></p>}
+        {r.word && <Word w={r.word} />}
+        {r.ep && r.voice && <ToEnd ep={r.ep} take={r.voice} />}
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
           <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={r.after.next ?? 1} aria-valuenow={r.after.next ? r.after.into : 1}><u style={{ width: (r.after.next ? r.after.into / r.after.next : 1) * 100 + "%" }} /></i>
@@ -56,6 +58,18 @@ export function Result({ r, save, children }) {
   );
 }
 // 物語の戦いに勝ったあと
+// 歌い終わりのひとこと。AIの返事が2秒で届けばそれを、届かなければ用意した言葉を出す（あとから書きかえない）
+function Word({ w }) {
+  const [t, setT] = useState(w.ask ? null : w.text);
+  useEffect(() => { if (!w.ask) return; let on = true; Promise.race([w.ask, new Promise((ok) => setTimeout(ok, 2000, null))]).then((x) => on && setT(x?.say ? { ai: x.say } : w.text)); return () => { on = false; }; }, []);
+  return <p className="word"><span className={"round " + w.face}><img src={art(w.face)} alt="" /></span><span><small>{w.who}{t?.ai && <i className="byai">AI</i>}</small>{t?.ai || t || "……"}</span></p>;
+}
+// 話のおわりに、いまの歌声を流すか
+function ToEnd({ ep, take }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => { if (on) keepVoice(ep, take); else dropVoice(ep, take); }, [on]);
+  return <label className="toend"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /><span>この歌声を、話のおわりに流す<small>どこにも送りません。ゲームを閉じると消えます。</small></span></label>;
+}
 export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
   const api = useRef(), mood = moodOf(r);
   useEffect(() => { amb.se("win"); }, []);
@@ -64,7 +78,7 @@ export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>
       <h2 className="victory">サビを取り戻した！<Brush /></h2>
       <section className="slip split result">
-        <Result r={r} save={save}>
+        <Result r={{ ...r, ep: step.ep }} save={save}>
           <button className="go" onClick={onNext}><Compass size={24} />冒険を続ける</button>
           <button onClick={onEncore}><Mic size={18} />アンコール<small>1曲まるごと</small></button>
           <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度戦う</button>

@@ -34,6 +34,7 @@ const MATE = {
 };
 // となりにいる人。ここにない戦いは、ロロ
 const BY = { e2b2: "riku", e2boss: "riku", e3b1: "ai", e3b2: "ai" };
+export const said = (id) => (Object.hasOwn(FOE, id) ? FOE[id] : null); // その敵の、もとのせりふ
 export const mateOf = (id) => MATE[BY[id]] || MATE.lolo;
 const last = {}; // 同じ言い方を、続けて使わない
 const one = (key, list, rnd) => { const l = list.length > 1 ? list.filter((x) => x !== last[key]) : list; return (last[key] = l[Math.floor(rnd() * l.length)]); };
@@ -46,8 +47,14 @@ export class Talk {
     if (this.used[kind] || (!foe && !pal)) return false;
     if (["steady", "long", "yure", "land", "just"].includes(kind) && this.praise-- <= 0) return false; // ほめ言葉は、しつこくしない
     this.used[kind] = true;
-    this.queue.push({ who: foe ? null : this.mate.name, text: foe || one(this.mate.name + kind, pal, this.rnd), till: now + keep, rank: ["stand", "peril"].includes(kind) ? 0 : foe ? 1 : 2 });
+    this.queue.push({ kind, who: foe ? null : this.mate.name, text: foe || one(this.mate.name + kind, pal, this.rnd), till: now + keep, rank: ["stand", "peril"].includes(kind) ? 0 : foe ? 1 : 2 });
     return true;
+  }
+  // AIが、この歌のために考えたせりふ（aitalk.js）。まだ言っていない分だけ、入れかえる
+  learn(x) {
+    if (!x) return;
+    this.ai = new Set(Object.values(x)); this.foe = { ...this.foe, ...x };
+    this.queue.forEach((q) => { const t = !q.who && x[q.kind === "match" ? "open" : q.kind]; if (t) q.text = t; });
   }
   // 測れた1フレーズから、ほめるところをひとつ
   praiseFor(p, now) { const list = [p.techs?.includes("vibrato") && "yure", p.long && "long", p.steady && "steady", p.just && "just", p.land && "land"].filter((k) => k && !this.used[k]); return list.length ? this.hear(list[Math.floor(this.rnd() * list.length)], now) : false; }
@@ -55,7 +62,7 @@ export class Talk {
     this.queue = this.queue.filter((x) => x.till > now);
     if (!idle || now < this.free || this.left <= 0 || !this.queue.length) return null;
     this.queue.sort((a, b) => a.rank - b.rank);
-    const x = this.queue.shift(); this.left--; this.free = now + SPAN.say + SPAN.gap; return { ...x, ms: SPAN.say };
+    const x = this.queue.shift(); this.left--; this.free = now + SPAN.say + SPAN.gap; return { ...x, ai: !!this.ai?.has(x.text), ms: SPAN.say };
   }
   // 画面に出すもの。ほかの大事な文に場所をゆずり、読めないうちに消えたせりふは、あとで一度だけ言いなおす
   view(now, idle) {
@@ -66,19 +73,34 @@ export class Talk {
     return (this.now = x && { ...x, id: ++this.count, at: now });
   }
 }
+// 町の人が、いちばん新しく歌った曲に触れるひとこと。同じ人は、同じ歌に一度だけ
+const TOWN = {
+  noboru: { fire: "さっきの「{song}」、灯台まで聞こえた。……胸の、奥のほうに来るな。", wind: "さっきの「{song}」。……足が、勝手に拍を取ってた。久しぶりだ。", water: "さっきの「{song}」、最後まで聴いたよ。……夜が、少し短くなった。" },
+  ai: { fire: "あの、さっきの「{song}」……わたしも、口が、動いてました。", wind: "あの、「{song}」……お風呂で、まねしても、いいですか。", water: "あの、さっきの「{song}」。……ふるえる所が、いちばん好きでした。" },
+  hibiki: { fire: "「{song}」、熱かったぜ！　……二秒、だまっちまった。オレが。", wind: "さっきの「{song}」！　カメラ、回しっぱなしで踊ってたわ！", water: "「{song}」な。……いや、なんでもない。風が、目に入っただけ！" },
+  kanade: { fire: "「{song}」、最後まで録ってあります。……消しません。", wind: "「{song}」のあいだ、兄が、しずかでした。……すごいことです。", water: "「{song}」の、音が消えるところ。……三回、聴きました。" },
+  riku: { from: 10, fire: "「{song}」か。……あのサビ、太鼓を入れたくなる。", wind: "さっきの「{song}」、八つ目で止まらなかったな。……いい歌だ。", water: "「{song}」。……ゆっくりな歌は、数えるのを忘れる。" },
+};
+const told = new Set();
+export function townWord(who, song, hue, n = 0, line = null) {
+  const w = TOWN[who], key = who + "|" + song?.title;
+  if (!w || !song?.title || n < (w.from || 0) || told.has(key)) return null;
+  told.add(key);
+  return line || (w[hue] || w.water).replace("{song}", song.title);
+}
 const AXIS = { settle: ["前より、落ち着いて聴こえた", "落ち着いた声だった"], smooth: ["前より、ずっとなめらかだった", "なめらかな声だった"], mood: ["前より、気持ちが見えた", "気持ちの見える声だった"], land: ["前より、終わりがやさしい", "終わりの、やさしい歌だった"] };
 const POLITE = { "ロロ": (n, x) => `${n}回目だね。${x}よ。`, "陸": (n, x) => `${n}回目か。${x.replace("だった", "だったな").replace(/やさしい$/, "やさしいな").replace(/えた$/, "えたな")}。`, "藍": (n, x) => `あの、${n}回目、ですね。${x.replace(/だった$/, "でした").replace(/えた$/, "えました").replace(/やさしい$/, "やさしいです")}。` };
 // 歌い終わりのひとこと。前に歌った同じ歌と、同じ物差し（feel.js の4つ）でくらべて、よくなった所だけを言う
 export function afterword({ id, count = 1, axes, was, acc, wasAcc, kept = [0, 0] }) {
   const mate = mateOf(id), who = mate.name, face = mate.face;
-  if (count > 1 && acc != null && wasAcc != null && acc - wasAcc >= 0.04) return { who, face, text: { "ロロ": `${count}回目だね。前より、音がぴったりだったよ。`, "陸": `${count}回目か。前より、はまってたな。`, "藍": `あの、${count}回目、ですね。前より、音が合ってました。` }[who] };
+  if (count > 1 && acc != null && wasAcc != null && acc - wasAcc >= 0.04) return { who, face, fact: "pitch", text: { "ロロ": `${count}回目だね。前より、音がぴったりだったよ。`, "陸": `${count}回目か。前より、はまってたな。`, "藍": `あの、${count}回目、ですね。前より、音が合ってました。` }[who] };
   if (axes && was && count > 1) {
     const [k, d] = Object.keys(AXIS).map((x) => [x, (axes[x] ?? 0) - (was[x] ?? 0)]).sort((a, b) => b[1] - a[1])[0];
-    if (d >= 0.06) return { who, face, text: POLITE[who](count, AXIS[k][0]) };
+    if (d >= 0.06) return { who, face, fact: k, text: POLITE[who](count, AXIS[k][0]) };
   }
-  if (kept[1] > 0 && kept[0] === kept[1]) return { who, face, text: mate.alone[count % mate.alone.length] + "。" };
-  if (count > 1) return { who, face, text: { "ロロ": `${count}回目だね。ぼく、もう覚えちゃった。`, "陸": `${count}回目か。……好きなんだな、それ。`, "藍": `あの、${count}回目、ですね。わたしも、覚えました。` }[who] };
+  if (kept[1] > 0 && kept[0] === kept[1]) return { who, face, fact: "kept", text: mate.alone[count % mate.alone.length] + "。" };
+  if (count > 1) return { who, face, fact: "more", text: { "ロロ": `${count}回目だね。ぼく、もう覚えちゃった。`, "陸": `${count}回目か。……好きなんだな、それ。`, "藍": `あの、${count}回目、ですね。わたしも、覚えました。` }[who] };
   if (!axes) return null;
   const best = Object.keys(AXIS).sort((a, b) => axes[b] - axes[a])[0], x = AXIS[best][1];
-  return { who, face, text: { "ロロ": `はじめて聴いた。${x}ね。`, "陸": `へえ。${x}な。`, "藍": `あの、${x.replace(/だった$/, "でした")}。` }[who] };
+  return { who, face, fact: "first", text: { "ロロ": `はじめて聴いた。${x}ね。`, "陸": `へえ。${x}な。`, "藍": `あの、${x.replace(/だった$/, "でした")}。` }[who] };
 }

@@ -16,5 +16,5 @@ assert.equal(readdirSync(D).filter((x) => x.endsWith(".mp3")).length, songs.leng
   for (const k of [-6, -3, 2, 5]) { const y = shift(x, sr, () => hz, 2 ** (k / 12)); assert.equal(y.length, x.length); const got = yin(y.slice(sr / 2, sr / 2 + 2048), sr, 0.001).pitch, want = 69 + 12 * Math.log2(hz / 440) + k; assert(Math.abs(got - want) < 0.15, `${k} ${got} ${want}`); assert(y.every((v) => Math.abs(v) < 1.4)); }
   assert.equal(shift(x, sr, () => hz, 1), x); assert(shift(x, sr, () => 0, 1.2).every(Number.isFinite), "息だけの所もこわれない"); assert.equal(onsetOf(new Float32Array(100), sr), null); }
 // 設定
-assert.deepEqual(conf(), { air: 1, se: 1, text: 1, fx: 1 }); setConf({ air: 0.5 }); assert.equal(JSON.parse(localStorage.rpgConf).air, 0.5); assert.equal(conf().se, 1);
+assert.deepEqual(conf(), { air: 1, se: 1, text: 1, fx: 1, ai: 1 }); setConf({ air: 0.5 }); assert.equal(JSON.parse(localStorage.rpgConf).air, 0.5); assert.equal(conf().se, 1);
 console.log("lolo ok", songs.length, "曲");

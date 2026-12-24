@@ -1,6 +1,10 @@
 // 凪ヶ浦を歩く。絵の中の道を進み、人と話し、施設に入り、落とし物を拾う
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Menu, Map, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House, SlidersHorizontal } from "lucide-react";
+import { townWord } from "./words";
+import { townAi, townAsk } from "./aitalk";
+import { cardOf } from "./cards";
+import { loadSongs } from "./songbook";
 import { WIDTH, PLACES, PEOPLE, TAPES, DOORS, lineOf, place, revive, textAt } from "./townmap";
 import { puppet, sprite } from "./puppet";
 import { callOf } from "./people";
@@ -18,6 +22,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
   const [near, setNear] = useState(null), [talk, setTalk] = useState(null), [menu, setMenu] = useState(false), [edge, setEdge] = useState({});
   const live = useRef({}), quiet = still();
   live.current = { goal, talk, menu, save, near };
+  useEffect(() => { townAsk(save.last); }, []);
   const known = (p) => !p.after || save.flags?.includes(p.after), folk = PEOPLE.filter((p) => !away.includes(p.id));
 
   // 次に立ち止まる場所（人・場所・落とし物）
@@ -106,7 +111,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     s.go = 0; s.to = null;
     if (near.type === "goal") return onReach();
     if (near.type === "tape") { const q = TAPES[near.id]; onTape(near.id); return setTalk({ name: q.label, lines: [`テープを拾った。「${q.label}」`, q.text], i: 0 }); }
-    if (near.type === "man") { const p = PEOPLE.find((x) => x.id === near.id); onMeet(p.id); return setTalk({ who: p.id, name: near.name, lines: lineOf(p, n), i: 0 }); }
+    if (near.type === "man") { const p = PEOPLE.find((x) => x.id === near.id); onMeet(p.id); const song = save.last, more = townWord(p.id, song, song && (loadSongs().find((x) => x.title === song.title)?.hue || cardOf(song)?.hue), n, townAi(p.id, song)); return setTalk({ who: p.id, name: near.name, lines: more ? [more, ...lineOf(p, n)] : lineOf(p, n), i: 0 }); }
     const p = place(near.id);
     if (DOORS.includes(p.id) && known(p)) return onEnter(p.id);
     setTalk({ name: p.name, lines: [p.closed || (!known(p) ? "のれんの奥は、まだ暗い。" : textAt(p, n))], i: 0 });

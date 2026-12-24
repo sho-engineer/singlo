@@ -24,6 +24,7 @@ export function sqliteStore(db) {
       .some((c) => c.name === "google")
   )
     db.exec("ALTER TABLE users ADD COLUMN google TEXT");
+  if (!db.prepare("PRAGMA table_info(users)").all().some((c) => c.name === "game")) db.exec("ALTER TABLE users ADD COLUMN game TEXT");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google)");
 
   const q = {
@@ -41,6 +42,8 @@ export function sqliteStore(db) {
     close: db.prepare("DELETE FROM sessions WHERE token = ?"),
     read: db.prepare("SELECT data FROM users WHERE id = ?"),
     write: db.prepare("UPDATE users SET data = ? WHERE id = ?"),
+    readGame: db.prepare("SELECT game FROM users WHERE id = ?"),
+    writeGame: db.prepare("UPDATE users SET game = ? WHERE id = ?"),
   };
 
   // 総当たり対策: IPごとに15分で20回まで失敗を許す
@@ -81,6 +84,8 @@ export function sqliteStore(db) {
     async write(id, data) {
       q.write.run(data, id);
     },
+    async readGame(id) { return q.readGame.get(id)?.game || null; },
+    async writeGame(id, data) { q.writeGame.run(data, id); },
     async blocked(ip) {
       const f = fails.get(ip);
       if (f && f.until < Date.now()) fails.delete(ip);

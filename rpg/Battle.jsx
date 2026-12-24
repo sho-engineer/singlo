@@ -20,6 +20,7 @@ import { hushPages, barHp, KEEP_ROW } from "./duel";
 import { Bout, FINISH, TRICKS, paceOf, forceOf } from "./foe";
 import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
 import { Talk, afterword } from "./words";
+import { askTalk } from "./aitalk";
 import { Se, loadSe } from "./se";
 import { amb } from "./amb";
 import { feelOf, WILD } from "./hue";
@@ -128,7 +129,8 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
 
   function run(ctx, stream, se) {
     let rec, chunks = [];
-    if (consent && window.MediaRecorder) try { rec = new MediaRecorder(stream); rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); rec.start(); } catch { rec = null; }
+    let recAt = 0;
+    if (window.MediaRecorder) try { recAt = ctx.currentTime; rec = new MediaRecorder(stream); rec.ondataavailable = (e) => e.data.size && chunks.push(e.data); rec.start(); } catch { rec = null; }
     const quiet = still(), scene = new Scene(scenec.current, ["sing_" + save.hero.slice(-1), foe]), fx = new Fx(fxc.current),
       an = ctx.createAnalyser(), buf = new Float32Array(2048),
       eng = song.bars ? band(ctx, song, { key, back: phones ? 0.6 : 0.42, guide: phones ? 0.4 : 0 }) : arrange(ctx, song, 0, key, 1, phones ? 1.1 : 0.8, phones ? 0.4 : 0), bps = song.bpm / 60,
@@ -137,6 +139,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
       bout = new Bout({ st, attack: free ? Math.round(free.plan.reduce((a, p) => a + p.attack, 0) / free.plan.length) : step.foe, moves: step.moves || TRICKS[free.foe.id], big: step.big, rank: step.rank || RANK[free?.difficulty] || 1, boss: !!step.boss, help: save.help?.[step.id], endless: !!free, gentle: step.gentle, pace: paceOf({ bar: true, boss: step.boss }), force: forceOf({ bar: true, boss: step.boss, gentle: step.gentle }) }),
       clash = new Clash({ bout, se, scene: () => scene, foe: step.enemy }),
       talk = new Talk({ id: step.id, again: save.log.some((x) => x.sid === song.id), match: !!song.hue && reach(song.hue, feelOf(mind, startHp / full).hue).power > 1, boss: !!step.boss });
+    if (!song.rpg) askTalk("fight", { title: song.title, by: song.artist }, { id: free ? "free" : step.id }).then((x) => !over && talk.learn(x));
     an.fftSize = 2048;
     ctx.createMediaStreamSource(stream).connect(an);
     // 伴奏が消えるフレーズ。バーは残し、音だけを消す
@@ -188,7 +191,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
       if (critical) crit = false;
       if (keep) { bout.hush(keep); talk.hear(keep === "keep" ? "kept" : "broke", performance.now()); }
       else if (acc >= 0.6) talk.praiseFor({ techs: kinds, just: acc >= 0.85, long: page.notes.some((x) => x.len >= 3 && noteHit(hits.get(x))) }, performance.now());
-      done.push({ text: lineOf(page), acc, grade, techs: kinds, damage: b.damage, verse });
+      done.push({ text: lineOf(page), acc, grade, techs: kinds, damage: b.damage, verse, end: ctx.currentTime - recAt });
       techs = [];
       if (last) timers.push(setTimeout(() => { if (hp > 0 && bout.ready) fire(); }, 900)); // 使わなかった必殺技は、さいごの一声で出る
       if (last && bout.ready) hold = performance.now() + 2900;
@@ -239,10 +242,12 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
         gain = reward({ base: step.xp || free?.base || 30, won, phrases: done, first: !save.won?.[step.id] }), after = levelOf(save.xp + gain.xp),
         was = save.log.findLast((r) => r.sid === song.id && r.key === key && r.mode === "quest");
       if (entry) entry.best = best;
-      if (rec) rec.addEventListener("stop", () => { if (heard && chunks.length) keepTake(song.id, key, new Blob(chunks, { type: rec.mimeType }), entry); }, { once: true });
+      // 録音は、メモリーの中だけ。端末に残すのは、本人が選んだときだけ
+      const tape = rec ? new Promise((ok) => rec.addEventListener("stop", () => ok(new Blob(chunks, { type: rec.mimeType })), { once: true })) : null, top = done.filter((d) => d.acc != null && !d.verse).sort((a, b) => b.acc - a.acc)[0];
+      if (tape && consent && heard) tape.then((b) => b.size && keepTake(song.id, key, b, entry));
       setCut(null);
       setUi((u) => ({ ...u, hp }));
-      const count = save.log.filter((r) => r.sid === song.id).length + 1, out = { word: heard && !fell ? afterword({ id: step.id, count, acc: entry?.axes.acc, wasAcc: was?.axes.acc, kept: [kept, quiets.length] }) : null, kind: "bar", title: song.title, by: song.rpg ? null : song.artist, free: !!free, won, heard, phrases: done, left: hp, full, best, gain, after, from: level, acc: entry?.axes.acc, was: was?.axes.acc, wasBest: was?.best, advice: battleAdvice(done, errors), kept: [kept, quiets.length], first: count === 1, count, hue: song.hue, lost: !!fell };
+      const count = save.log.filter((r) => r.sid === song.id).length + 1, say = heard && !fell ? afterword({ id: step.id, count, acc: entry?.axes.acc, wasAcc: was?.axes.acc, kept: [kept, quiets.length] }) : null, out = { voice: won && tape ? { blob: tape, end: top?.end, title: song.title } : null, word: say && { ...say, ask: song.rpg ? null : askTalk("after", { title: song.title, by: song.artist }, { id: free ? "free" : step.id, fact: say.fact }) }, kind: "bar", title: song.title, by: song.rpg ? null : song.artist, free: !!free, won, heard, phrases: done, left: hp, full, best, gain, after, from: level, acc: entry?.axes.acc, was: was?.axes.acc, wasBest: was?.best, advice: battleAdvice(done, errors), kept: [kept, quiets.length], first: count === 1, count, hue: song.hue, lost: !!fell };
       if (won) amb.se(onWon ? "stand" : "win");
       onEnd({ won, lost: !!fell, left: won ? 1 : hp / full, stay: true, entry, gain, last: heard ? { title: song.title, kind: song.rpg ? "learned" : "bar" } : null, kept });
       if (won && onWon) return onWon(out);

@@ -110,6 +110,8 @@ export function kvStore(config) {
     async write(id, data) {
       await one("HSET", P + "u:" + id, "data", data);
     },
+    async readGame(id) { return (await one("HGET", P + "u:" + id, "game")) || null; },
+    async writeGame(id, data) { await one("HSET", P + "u:" + id, "game", data); },
     // 総当たり対策: IPごとに15分で20回まで失敗を許す（IPはハッシュにして15分で消える）
     async blocked(ip) {
       return Number(await one("GET", P + "f:" + ip)) >= 20;

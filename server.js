@@ -7,6 +7,7 @@ import { officeGate, sqliteGate } from "./office.js";
 import { statsHandler, sqliteStats } from "./stats.js";
 import { listenHandler, memoryCount, MAX } from "./listen.js";
 import { spotHandler, memorySpots } from "./spots.js";
+import { talkHandler } from "./talk.js";
 import { songHandler, memoryCards } from "./songcard.js";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -75,7 +76,16 @@ app.all("/api/spot", express.json({ limit: "1kb" }), async (req, res, next) => {
     next(e);
   }
 });
-const card = songHandler(memoryCards(), memoryCount());
+const card = songHandler(memoryCards(), memoryCount()), talk = talkHandler(memoryCards(), memoryCount());
+app.all("/api/talk", express.json({ limit: "1kb" }), async (req, res, next) => {
+  try {
+    const out = await talk({ method: req.method, headers: req.headers, ip: req.ip, body: req.body });
+    res.set("Cache-Control", "no-store").status(out.status);
+    out.json ? res.json(out.json) : res.end();
+  } catch (e) {
+    next(e);
+  }
+});
 app.all("/api/song", express.json({ limit: "1kb" }), async (req, res, next) => {
   try {
     const out = await card({ method: req.method, headers: req.headers, ip: req.ip, body: req.body });
