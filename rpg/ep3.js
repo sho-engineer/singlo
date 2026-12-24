@@ -61,7 +61,7 @@ export default [
     [R, "なにを、知ってるの？"],
     [I, "……たぶん。知らない、って言ってるんです。わたしも、よくやるから。"],
   ] },
-  { type: "battle", id: "e3b1", feel: [["wind"]], name: "口だけの校歌", song: "tenkou", echo: "tenkou", theme: "ひとりのとき、お風呂で歌う歌", tags: ["お風呂", "ひとり"], enemy: "くらげのノイズ", from: "知らない、と言えなかった声", foeArt: "foe-jelly", hp: 280, rec: 5, xp: 110, foe: 21, rank: 2, stage: "deep", bg: "deep", trick: "lamp" },
+  { type: "battle", id: "e3b1", feel: [["wind"]], name: "口だけの校歌", song: "tenkou", echo: "tenkou", theme: "ひとりのとき、お風呂で歌う歌", tags: ["お風呂", "ひとり"], enemy: "くらげのノイズ", from: "知らない、と言えなかった声", foeArt: "foe-jelly", hp: 280, rec: 5, xp: 110, foe: 21, moves: ["知ってる", "うつむいた歌"], big: "口だけの校歌", rank: 2, stage: "deep", bg: "deep", trick: "lamp" },
   { type: "story", id: "e3paper", name: "机の奥の紙", lines: [
     [N, "テープの中で、教室の床がきしむ。朝の会の校歌。", { bg: "class", mem: 1, se: "tape" }],
     [T, "「転校生さん、校歌、知ってる？」「……うん。知ってる」", { mem: 1 }],
@@ -94,7 +94,7 @@ export default [
     [N, "舞台の上で、青いテープが、ゆっくりと手をあげた。半分だけ。", { fx: "shake", show: "foe-hand" }],
     [Z, "ハンブン　ダケ　アゲタ　ダレモ　ミナカッタ", { fx: "noise" }],
   ] },
-  { type: "battle", id: "e3b2", feel: [["fire"]], name: "半分だけの手", song: "hanbun", echo: "hanbun", theme: "ほんとうは、だれかに聴いてほしい歌", tags: ["ひとり", "いっしょに"], enemy: "手のノイズ", from: "半分だけ挙げた手", foeArt: "foe-hand", hp: 290, rec: 6, xp: 120, foe: 22, rank: 2, stage: "deep", bg: "deep", trick: "lamp" },
+  { type: "battle", id: "e3b2", feel: [["fire"]], name: "半分だけの手", song: "hanbun", echo: "hanbun", theme: "ほんとうは、だれかに聴いてほしい歌", tags: ["ひとり", "いっしょに"], enemy: "手のノイズ", from: "半分だけ挙げた手", foeArt: "foe-hand", hp: 290, rec: 6, xp: 120, foe: 22, moves: ["半分だけ、挙げた", "見えない手"], big: "つぎの人、どうぞ", rank: 2, stage: "deep", bg: "deep", trick: "lamp" },
   { type: "story", id: "e3laugh", name: "笑わなかった人", lines: [
     [T, "「ソロを歌いたい人。……いないか？」", { bg: "hall", mem: 1, se: "tape" }],
     [N, "手を、半分だけ挙げた。半分なら、見つからなくても、あきらめがつくから。", { mem: 1 }],
@@ -139,7 +139,7 @@ export default [
     [R, "叱ってるみたいに見える。……でも、ひとりぼっちの声だ。"],
     [I, "…………歌います。口だけじゃ、なくて。"],
   ] },
-  { type: "battle", id: "e3boss", mask: true, feel: [["fire"], ["water", "となりに、いて", 0.6]], name: "閉じた口", song: "minasokoFull", echo: "minasokoFull", theme: "いちばん、大事にしている歌", tags: ["大事"], enemy: "閉じた口", from: "口だけ動かしていなさい", foeArt: "foe-lips", hp: 305, rec: 7, xp: 200, foe: 26, rank: 3, stage: "deep", bg: "deep", trick: "lamp", boss: true, steals: true },
+  { type: "battle", id: "e3boss", mask: true, feel: [["fire"], ["water", "となりに、いて", 0.6]], name: "閉じた口", song: "minasokoFull", echo: "minasokoFull", theme: "いちばん、大事にしている歌", tags: ["大事"], enemy: "閉じた口", from: "口だけ動かしていなさい", foeArt: "foe-lips", hp: 305, rec: 7, xp: 200, foe: 26, moves: ["口だけ動かしていなさい", "そろった列"], big: "ぜんぶ、口だけ", rank: 3, stage: "deep", bg: "deep", trick: "lamp", boss: true, steals: true },
   { type: "story", id: "e3voice", name: "ふるえる声", lines: [
     [N, "ほどけたテープから、やさしい声。藍が二年間、くり返してきた、あの一言。", { bg: "music", mem: 1, se: "tape" }],
     [T, "「きみは、口だけ動かしていなさい」", { mem: 1 }],

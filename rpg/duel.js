@@ -53,7 +53,8 @@ export class Span {
   // 敵の残りは、歌の進みより先には減らない（0〜1）。先に届いた分はためておき、歌いきったときに、まとめて届く
   least(full) { return Math.ceil(full * 0.05); } // 歌いきるまでは、必ずこれだけ残る。ここまで減ったら「ほどけはじめた」
   floor(hushed) { return this.over ? 0 : this.before ? 0.62 : Math.max(0.05, hushed ? 0 : 0.35, 0.6 * (1 - this.since / this.goal)); }
-  cut(hp, d, full, hushed) { const f = Math.min(hp, Math.ceil(full * this.floor(hushed))), left = Math.max(f, hp - d, 0); this.held += Math.max(0, left - (hp - d)); return left; }
+  cut(hp, d, full, hushed, deep = 0) { const f = Math.min(hp, Math.ceil(full * Math.max(this.over ? 0 : 0.05, this.floor(hushed) - deep))), left = Math.max(f, hp - d, 0); this.held += Math.max(0, left - (hp - d)); return left; }
+  // deep = 必殺技は、ふだんの声より深くまで届く
   // 歌いきった、さいごの一声。ここまでの出来が、そのまま力になる
   blow(scores, full) { const d = this.held + (scores.length ? Math.round(full * (0.08 + 0.2 * (scores.reduce((a, x) => a + x, 0) / scores.length))) : 0); this.held = 0; return d; }
 }

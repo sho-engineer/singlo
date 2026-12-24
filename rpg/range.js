@@ -19,3 +19,7 @@ export function keyFor(notes, voice) {
   const d = Math.round(voice.mid - middle(notes)), k = ((d % 12) + 12) % 12;
   return k > KEYS ? k - 12 : k;
 }
+// その歌のキー: 自分で変えた値（曲ごとに覚える）→ 声に合わせた値 → もとのまま
+const kept = () => { try { return JSON.parse(localStorage.rpgKeys || "{}") || {}; } catch { return {}; } };
+export function keyOf(song, voice) { const k = kept()[song.id]; return Number.isInteger(k) && Math.abs(k) <= KEYS ? { key: k, auto: false } : { key: keyFor(song.notes, voice), auto: !!voice }; }
+export function setKey(id, key) { const all = kept(); if (key == null) delete all[id]; else all[id] = Math.max(-KEYS, Math.min(KEYS, key)); try { localStorage.rpgKeys = JSON.stringify(all); } catch { /* しまえない端末では、その場だけ */ } }

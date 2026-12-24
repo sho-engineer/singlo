@@ -14,6 +14,9 @@ export class Scene {
     this.hitAt = -9;
     this.gone = 0;
     this.act = ["idle", 0];
+    this.move = ["idle", -9]; // 敵の動き
+    this.quake = [0, -9]; // 主人公が受けたときの、画面のゆれ
+    this.fire = [null, -9]; // 必殺技の光
     this.stage = null;
     this.eye = EYE;
     this.eat = this.warm = 0;
@@ -38,8 +41,27 @@ export class Scene {
   }
   heart(rel) { return this.at(this.eye, rel); } // 攻撃の光が飛ぶ先
   mic(rel) { return this.at(MIC, rel); }
-  // 味方の動き: attack / magic / guard / hit / joy
+  // 味方の動き: attack / magic / guard / hit / evade / joy
   play(name) { this.act = [name, performance.now() / 1000]; }
+  // 敵の動き: strike（攻撃）/ counter（切り返し）/ dodge（よける）/ stagger（ひるむ）/ rage（怒る）
+  foe(name) { this.move = [name, performance.now() / 1000]; }
+  // 主人公が受けた。power = 0〜1
+  hurt(power) { const t = performance.now() / 1000; this.act = ["hit", t]; this.quake = [Math.max(0.25, Math.min(1, power)), t]; }
+  // 必殺技。色の光が、マイクから敵へまっすぐ飛ぶ
+  finish(color) { const t = performance.now() / 1000; this.fire = [color, t]; this.act = ["magic", t]; }
+  // 敵の体の、ふだんの場所からのずれ [横, 縦, 大きさ, 残像]
+  drift(t, menace, still) {
+    const [name, from] = this.move, a = Math.max(0, t - from), pull = still ? 0 : menace; // 予告の間は、うしろへ引いて、力をためる
+    let dx = pull * 20, dy = -pull * 6, z = 1 + pull * 0.07, ghost = 0;
+    if (still) return [0, 0, 1, 0];
+    const leap = (sec, far) => { if (a < 0 || a > sec) return; const u = a / sec, k = u < 0.3 ? (u / 0.3) ** 2 : 1 - ((u - 0.3) / 0.7) ** 1.6; dx = 20 * Math.max(0, 1 - u * 6) - far * k; dy = 26 * k; z = 1 + 0.16 * k; };
+    if (name === "strike") leap(0.52, 112);
+    if (name === "counter") leap(0.4, 78);
+    if (name === "dodge" && a < 0.62) { const k = Math.sin(Math.PI * Math.min(1, a / 0.62) ** 0.7); dx = 34 * k; dy = -66 * k; z = 1 - 0.06 * k; ghost = 1 - a / 0.62; }
+    if (name === "stagger" && a < 0.6) { const k = 1 - a / 0.6; dx = 22 * k + Math.sin(a * 70) * 9 * k; dy = 8 * k; z = 1 - 0.05 * k; }
+    if (name === "rage" && a < 1.1) { const k = Math.sin((Math.PI * a) / 1.1); dx = Math.sin(a * 80) * 6 * k; z = 1 + 0.17 * k; }
+    return [dx, dy, z, ghost];
+  }
   hit(damage) {
     this.hitAt = performance.now() / 1000;
     this.power = Math.min(1, damage / 140);
@@ -75,9 +97,10 @@ export class Scene {
     const img = sprite((joy ? "joy_" : "sing_") + name.slice(-1)), p = still ? 0 : age < 0.45 ? Math.sin((age / 0.45) * Math.PI) : 0, breath = still ? 0 : Math.sin(t * 2) * 0.004;
     if (!img.naturalWidth) return;
     // 絵の左端で切れているので、左下を留めたまま伸び縮みさせる
-    const W = joy ? 464 : 320, H = (W * img.naturalHeight) / img.naturalWidth, y = joy ? 118 : 158, push = action === "attack" || action === "magic" ? 0.05 * p : 0, back = action === "hit" ? 0.05 * p : 0;
+    const W = joy ? 464 : 320, H = (W * img.naturalHeight) / img.naturalWidth, y = joy ? 118 : 158, push = action === "attack" || action === "magic" ? 0.05 * p : 0, back = action === "hit" ? 0.09 * p : action === "evade" ? 0.07 * p : 0;
     g.save();
-    g.translate(0, y + H);
+    if (down === 2) g.filter = "brightness(.62) saturate(.7)"; // ひざをついている
+    g.translate(action === "evade" ? -26 * p : action === "hit" ? -10 * p : 0, y + H + (down === 2 ? 64 : 0));
     g.transform(1 + push, 0, -0.05 * (push - back) * 6, 1 + push * 0.5 + breath - (down ? 0.035 : 0), 0, 0);
     g.drawImage(img, 0, -H, W, H);
     g.restore();
@@ -134,6 +157,43 @@ export class Scene {
       q.addColorStop(0, "rgba(255,244,206,.95)"); q.addColorStop(0.3, "rgba(255,206,110,.5)"); q.addColorStop(1, "rgba(255,180,80,0)"); g.fillStyle = q; g.fillRect(lx - 26, ly - 26, 52, 52);
     });
   }
+  // 敵の攻撃: 黒と赤のとがった波が、主人公へ走る
+  dark(g, a, b, t, u, still) {
+    const n = 26, dx = b[0] - a[0], dy = b[1] - a[1], head = Math.min(1, u * 2.4), tail = Math.max(0, (u - 0.34) * 1.7);
+    if (tail >= 1) return;
+    g.save(); g.lineJoin = "miter"; g.lineCap = "round";
+    for (const [w, c, z] of [[30, "rgba(30,2,12,.72)", 1], [13, "rgba(214,26,44,.85)", 1], [4, "rgba(255,214,190,.95)", 0.8]]) {
+      g.strokeStyle = c; g.lineWidth = w * (1 - tail * 0.6); g.beginPath();
+      for (let i = 0; i <= n; i++) { const v = tail + (head - tail) * (i / n), e = Math.sin(Math.PI * v); g[i ? "lineTo" : "moveTo"](a[0] + dx * v, a[1] + dy * v + (i % 2 ? 1 : -1) * (13 + 15 * Math.sin(i * 2.3 + (still ? 0 : t * 30))) * e * z); }
+      g.stroke();
+    }
+    g.restore();
+  }
+  // 声の盾
+  shield(g, age) {
+    const u = age / 0.75; if (u >= 1) return;
+    const [x, y] = [MIC[0] + 44, MIC[1] + 26], k = (1 - u) ** 0.7;
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (const [r, w, a] of [[88, 16, 0.22], [88, 4, 0.95], [116, 2.4, 0.6], [146, 1.6, 0.36]]) { g.strokeStyle = `rgba(140,255,226,${a * k})`; g.lineWidth = w; g.beginPath(); g.arc(x - 60, y, r + u * 26, -0.95, 0.95); g.stroke(); }
+    g.restore();
+  }
+  // 必殺技の光（0〜0.7秒 = 声が集まる、そのあと敵へ飛ぶ）
+  beam(g, a, b, t, still) {
+    const [color, from] = this.fire, age = t - from; if (!color || age < 0 || age > 1.75) return;
+    const [x, y] = a, dx = b[0] - x, dy = b[1] - y, L = Math.hypot(dx, dy);
+    g.save(); g.globalCompositeOperation = "lighter";
+    if (age < 0.74) { // 集まる光
+      const u = age / 0.74;
+      for (let i = 0; i < 22; i++) { const q = i * 2.399, r = (1 - ((u * 1.7 + i * 0.31) % 1)) * 190 * (still ? 0.6 : 1); g.fillStyle = color; g.globalAlpha = 0.75 * u; g.beginPath(); g.arc(x + Math.cos(q) * r, y + Math.sin(q) * r, 2.4 + (i % 3), 0, 7); g.fill(); }
+      const q = g.createRadialGradient(x, y, 0, x, y, 26 + 70 * u); q.addColorStop(0, "#fff"); q.addColorStop(0.35, color); q.addColorStop(1, "transparent"); g.globalAlpha = u; g.fillStyle = q; g.fillRect(x - 110, y - 110, 220, 220);
+    } else {
+      const u = (age - 0.74) / 1.01, k = u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 1.3;
+      g.translate(x, y); g.rotate(Math.atan2(dy, dx));
+      for (const [w, c, al] of [[150, color, 0.22], [92, color, 0.55], [40, "#fff", 0.95]]) { const h = w * k * (still ? 1 : 1 + Math.sin(t * 60 + w) * 0.07), q = g.createLinearGradient(0, -h / 2, 0, h / 2); q.addColorStop(0, "transparent"); q.addColorStop(0.5, c); q.addColorStop(1, "transparent"); g.globalAlpha = al * Math.min(1, k * 1.6); g.fillStyle = q; g.fillRect(-6, -h / 2, L * Math.min(1, u * 9 + 0.2) + 60, h); }
+      for (const d of [0, 0.16, 0.34]) { const v = u - d; if (v <= 0) continue; g.globalAlpha = Math.max(0, 1 - v * 1.7); g.strokeStyle = d ? color : "#fff"; g.lineWidth = 12 * (1 - v) + 1; g.beginPath(); g.arc(L, 0, 30 + v * 330, 0, 7); g.stroke(); }
+    }
+    g.restore();
+  }
   wave(g, a, b, t, loud, pop) {
     const dx = b[0] - a[0], dy = b[1] - a[1], n = 72, amp = 8 + loud * 9;
     g.save();
@@ -155,11 +215,11 @@ export class Scene {
     }
     g.restore();
   }
-  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0, pale = 0, mood = null, crowd = [], come = 0 }) {
+  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0, pale = 0, mood = null, crowd = [], come = 0, menace = 0, rage = false }) {
     const { s, w, h } = this.size(), g = this.c.getContext("2d"), t = ms / 1000, quiet = calm || still;
     if (!w || !h) return;
     if (stage !== this.stage) { this.before = this.stage; this.stage = stage; this.turned = this.before ? t : -9; }
-    const { k, top } = this.view(w, h), hurt = Math.max(0, 1 - (t - this.hitAt) / 0.5) * (this.power || 0.5), shake = quiet ? 0 : hurt * 5;
+    const { k, top } = this.view(w, h), hurt = Math.max(0, 1 - (t - this.hitAt) / 0.5) * (this.power || 0.5), jolt = still ? 0 : Math.max(0, 1 - (t - this.quake[1]) / 0.42) * this.quake[0], blast = still ? 0 : Math.max(0, 1 - Math.abs(t - this.fire[1] - 0.95) / 0.5), shake = quiet ? 0 : hurt * 5 + jolt * 13 + blast * 9;
     this.gone += ((dead ? 1 : hp <= 0 ? 0.09 : 0) - this.gone) * 0.035; // 力を失うと、少しずつほどけはじめる
     // 色のうすさ。0 に変わった瞬間に、色が広がる
     if (this.pale == null) this.pale = pale;
@@ -178,20 +238,26 @@ export class Scene {
     const wide = this.warm * (1 - this.eat), clock = quiet ? 3.7 : t;
     if (mood) air(g, mood, clock, wide);
     if (this.warm > 0.02) this.lights(g, t, wide * (mood ? 0.55 : 1), quiet);
-    const float = quiet ? 0 : Math.sin(t * 1.7) * 7, bx = this.box(foe, boss), ex = bx.x, ey = EYE[1] + float, size = bx.H * (1 + this.eat * 0.14), sea = stage === "deep";
-    this.eye = [ex, EYE[1]];
+    const [mx, my, mz, ghost] = this.drift(t, menace, still), float = quiet ? 0 : Math.sin(t * (rage ? 2.6 : 1.7)) * 7, bx = this.box(foe, boss), ex = bx.x + mx, ey = EYE[1] + float + my, size = bx.H * (1 + this.eat * 0.14) * mz, sea = stage === "deep";
+    this.eye = [bx.x, EYE[1]];
+    if (menace > 0.01) { // 攻撃の予告: まわりが赤黒く沈む
+      const q = g.createRadialGradient(ex, ey, size * 0.3, ex, ey, 620); q.addColorStop(0, `rgba(190,14,30,${0.42 * menace})`); q.addColorStop(0.4, `rgba(60,0,18,${0.5 * menace})`); q.addColorStop(1, `rgba(10,0,10,${0.62 * menace})`);
+      g.fillStyle = q; g.fillRect(-20, -20, PAINT + 40, 2400);
+    }
     if (this.eat > 0.02) this.swallow(g, ex, ey, t, this.eat, quiet);
     if (!joy && this.gone < 0.97) {
       const live = 1 - this.gone;
-      // ノイズの後ろの火花
-      const glow = g.createRadialGradient(ex, ey, 10, ex, ey, size * 0.72);
-      glow.addColorStop(0, `rgba(${sea ? "120,214,255" : "255,140,50"},${(0.55 + hurt * 0.4) * live})`);
+      const heat = Math.max(menace, rage ? 0.6 + (quiet ? 0 : Math.sin(t * 7) * 0.2) : 0);
+      // ノイズの後ろの火花。怒っているとき・力をためているときは、赤くなる
+      const glow = g.createRadialGradient(ex, ey, 10, ex, ey, size * (0.72 + heat * 0.12));
+      glow.addColorStop(0, heat > 0.3 ? `rgba(255,42,48,${(0.55 + heat * 0.4) * live})` : `rgba(${sea ? "120,214,255" : "255,140,50"},${(0.55 + hurt * 0.4) * live})`);
       glow.addColorStop(1, sea ? "rgba(70,150,230,0)" : "rgba(255,110,30,0)");
       g.fillStyle = glow;
       g.fillRect(ex - size, ey - size, size * 2, size * 2);
       for (let i = 0; i < 3; i++) this.spark(g, ex, ey, size * (1.02 + (quiet ? 0 : Math.sin(t * 3 + i * 2) * 0.03) + hurt * 0.35), i * 2.1 + (quiet ? 0 : Math.floor(t * 5 + i) * 0.35), ((sea ? 0.2 : 0.62) + hurt * 0.4) * live);
       if (boss && foe === "noise") for (const d of [-1, 1]) this.body(g, foe, ex + d * 118 - 20, ey + 170 + float * d, 130, t + d * 2, hurt, quiet);
-      this.body(g, foe, ex, ey, size, t, hurt, quiet);
+      if (ghost > 0) { g.save(); g.filter = "brightness(.5)"; const a = this.gone; this.gone = Math.max(a, 1 - ghost * 0.55); this.body(g, foe, bx.x, EYE[1], bx.H, t, 0, true); this.gone = a; g.restore(); }
+      this.body(g, foe, ex, ey, size, t, Math.max(hurt, this.move[0] === "stagger" && t - this.move[1] < 0.5 && !still ? 0.8 : 0, menace * 0.35), quiet);
       if (hurt > 0.05 && !calm) { g.globalCompositeOperation = "lighter"; g.save(); g.globalAlpha = hurt; this.body(g, foe, ex, ey, size, t, hurt, calm); g.restore(); g.globalCompositeOperation = "source-over"; }
     }
     if (hero) {
@@ -206,10 +272,14 @@ export class Scene {
       const loud = Math.max(this.voice, pop);
       const z = Math.max(0.7, Math.min(1, h / k / 430)), foot = Math.min(830, top + h / k + 84 * z); // 足もとは画面の下に少し隠す
       if (loud > 0.04 && !joy) this.wave(g, MIC, crowd.length ? [470, Math.min(330, foot - 366 * z)] : [ex - size * 0.24, ey + 6], quiet ? 0 : t, loud, pop);
+      if (action === "guard" && !still) this.shield(g, age);
+      const lunge = t - this.move[1]; if ((this.move[0] === "strike" || this.move[0] === "counter") && lunge < 0.62 && !joy) this.dark(g, [ex - size * 0.3, ey], [MIC[0] - 46, MIC[1] + 60], t, lunge / 0.62, still);
+      this.beam(g, MIC, [bx.x, EYE[1]], t, still);
       if (crowd.length && come > 0) this.crowd(g, crowd, come, t, still, foot, z);
     }
     if (mood) air(g, mood, clock, wide, true);
     g.setTransform(s, 0, 0, s, 0, 0);
+    if (jolt > 0.02) { g.fillStyle = `rgba(255,30,40,${0.34 * jolt})`; g.fillRect(0, 0, w, h); }
     // 名前とゲージを読めるように、上だけ暗くする
     const shade = g.createLinearGradient(0, 0, 0, Math.min(150, h * 0.36));
     shade.addColorStop(0, "rgba(5,10,30,.82)");

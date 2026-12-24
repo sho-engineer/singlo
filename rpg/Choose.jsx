@@ -1,13 +1,14 @@
 // 曲えらび: 曲を決めるのは、いつも歌う人。相手が出すのは「お題」だけ
 import React, { useEffect, useMemo, useState } from "react";
-import { X, Palette, Plus, Trash2, Star, RefreshCw, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check, Flag } from "lucide-react";
+import { X, Palette, Plus, Trash2, Star, RefreshCw, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check, Flame, ShieldCheck } from "lucide-react";
 import { generateBattle, DIFFICULTY } from "../engine/songbattle";
 import { levelOf } from "./hero";
 import { SONGS } from "./songs";
 import { loadSongs, newSong, putSong, dropSong, CLASSICS, classicOf, classicBy, fits, clock } from "./songbook";
 import { hintsFor, recall } from "./jpop";
 import { feelOf, WILD } from "./hue";
-import { Hue, Hues, Heart, AskHue, reach } from "./Hue";
+import { Hue, Hues, Heart, reach } from "./Hue";
+import { cardOf, askCard, aiOn } from "./cards";
 import { FEELS } from "./feel";
 import { LEVELS } from "./open";
 import { amb } from "./amb";
@@ -19,10 +20,11 @@ export function Rules({ open }) {
     <details className="rules" open={open}>
       <summary>勝ちかた<ChevronDown size={17} /></summary>
       <ol>
-        <li><Palette aria-hidden="true" /><span><b>歌の色が合うと、よく届く</b><Hues /></span></li>
-        <li><AudioLines aria-hidden="true" /><span><b>歌うほど、ほどける</b>バーのある歌は音の高さ。自分の歌は、声の響きとつながり。</span></li>
+        <li><Palette aria-hidden="true" /><span><b>歌の色が合うと、よく届く</b><Hues />色は、曲から自動で決まる。</span></li>
+        <li><ShieldCheck aria-hidden="true" /><span><b>敵も、攻めてくる</b>技の名前が出たら、声を切らさない。それが盾になる。</span></li>
+        <li><Flame aria-hidden="true" /><span><b>歌の力がたまったら、必殺技</b>右下のボタンを押す。サビに入ると、一気にたまる。</span></li>
         <li><VolumeX aria-hidden="true" /><span><b>伴奏が消えても、歌いつづける</b>声がつながっていれば、大きく届く。</span></li>
-        <li><Flag aria-hidden="true" /><span><b>サビを歌いきって、とどめ</b>話のさいごの戦いは、1番をまるごと。</span></li>
+        <li><AudioLines aria-hidden="true" /><span><b>サビを歌いきって、とどめ</b>話のさいごの戦いは、1番をまるごと。</span></li>
         <li><MicVocal aria-hidden="true" /><span><b>おしまいは、ロロのまねっこ</b>短いひとふしを、自分の高さで返す。</span></li>
       </ol>
       <p>大きな声や高い声で、有利にはなりません。</p>
@@ -30,15 +32,18 @@ export function Rules({ open }) {
   );
 }
 export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
-  const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [ask, setAsk] = useState(null), [back, setBack] = useState(false);
+  const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [back, setBack] = useState(false);
   const learned = (save.learned || []).filter((k, _, all) => SONGS[k] && !all.some((x) => SONGS[x]?.sabi === k)), // 1番まで覚えた歌は、サビだけの版を並べない
     fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
   useEffect(() => { amb.scene(step?.bg || "room", rain); return () => amb.leave(); }, []);
   const hints = useMemo(() => hintsFor(step?.tags), []), [page, setPage] = useState(0), fresh = hints.filter((h) => !list.some((s) => s.title === h.title)), few = Math.min(5, fresh.length);
+  const [ai, setAi] = useState(false); // 一覧にない歌の色を、AIにたずねる仕組みが動いているか
   const add = (x) => { const s = newSong(x); setList(putSong(s)); setTitle(""); pick(s); }, write = (e, bar = null) => { e.preventDefault(); if (title.trim()) add({ title, bar }); };
   const known = (h) => add({ title: h.title, by: h.artist, src: "yt" }); // 名前の知られた歌は、YouTubeでさがすところから始める
-  const pick = (s) => { if (!s.hue) return setAsk(s); const c = classicBy(s.bar); onPick(c ? { kind: "bar", song: { ...c, hue: s.hue }, own: s.id, level } : { kind: "own", song: s, level }); };
-  const paint = (hue) => { const s = { ...ask, hue }; setList(putSong(s)); setAsk(null); pick(s); }; // 色は、本人が一度だけ決める
+  // 色は、たずねずに決める。いま分からない歌は、歌っている声で決まる
+  const tint = (s, c) => { if (s.hue || !c) return s; const t = { ...s, hue: c.hue, mood: c.mood }; setList(putSong(t)); return t; };
+  const pick = (x) => { const s = tint(x, cardOf(x)), c = classicBy(s.bar); onPick(c ? { kind: "bar", song: { ...c, hue: s.hue || c.hue }, own: s.id, level } : { kind: "own", song: s, level }); };
+  useEffect(() => { list.filter((s) => !s.hue).forEach((s) => { const c = cardOf(s); if (c) tint(s, c); else askCard(s).then((c) => tint(s, c)); }); aiOn().then(setAi); }, []);
   // 敵の気持ち。見せかけかもしれないうちと、三つがまざっているときは、合う歌に印をつけない
   const heart = feelOf(step, save.damage?.[step?.id] ?? 1), seen = !!heart.say, sure = heart.hue && !step.mix && (!step.mask || seen), good = (hue, foe) => { const { word } = reach(hue, foe || (sure ? heart.hue : null)); return word && <em className={word === "よく届く" ? "" : "low"}>{word}</em>; };
   const rank = (s) => fits(s, step?.tags) + (sure ? reach(s.hue, heart.hue).power * 4 : 0), sorted = [...CLASSICS].sort((a, b) => rank(b) - rank(a));
@@ -68,7 +73,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
                   <li key={s.id} className={black === s.id ? "black" : ""}>
                     <button className="song" onClick={() => (black === s.id ? setBack(true) : pick(s))} aria-label={black === s.id ? "黒くぬられた題" : undefined}>
                       <b>{s.id === save.fav && <Star size={17} aria-label="十八番" />}{s.title}</b>
-                      <small><Hue k={s.hue} />{good(s.hue)}{[s.by, classicBy(s.bar) ? "バーと歌詞つき" : s.video ? "YouTube" + (s.hook != null ? "　サビ " + clock(s.hook) : "") : null, s.n ? s.n + "回歌った" : "まだ歌っていない", s.best != null ? FEELS[s.best] : null].filter(Boolean).join("　")}</small>
+                      <small>{s.hue ? <Hue k={s.hue} /> : <span className="hue none">色は、歌うと分かる</span>}{good(s.hue)}{[s.by, classicBy(s.bar) ? "バーと歌詞つき" : s.video ? "YouTube" + (s.hook != null ? "　サビ " + clock(s.hook) : "") : null, s.n ? s.n + "回歌った" : "まだ歌っていない", s.best != null ? FEELS[s.best] : null].filter(Boolean).join("　")}</small>
                     </button>
                     {black !== s.id && <button className={"drop" + (drop === s.id ? " sure" : "")} aria-label={drop === s.id ? `「${s.title}」を本当に消す` : `「${s.title}」を歌本から消す`} onBlur={() => setDrop(null)} onClick={() => (drop === s.id ? (setList(dropSong(s.id)), setDrop(null)) : setDrop(s.id))}>{drop === s.id ? "消す" : <Trash2 size={16} />}</button>}
                   </li>
@@ -77,6 +82,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
               <form className="write" onSubmit={write}>
                 <label htmlFor="newsong">{list.length ? "新しく書く" : "歌える歌を、ひとつ書こう"}</label>
                 <div><input id="newsong" value={title} maxLength={40} placeholder="曲名" autoComplete="off" onChange={(e) => setTitle(e.target.value)} /><button disabled={!title.trim()}><Plus size={18} />書いて歌う</button></div>
+                {ai && <p className="fine">歌の色は、曲名と歌手名だけをAIに見せて決めます。一度決まった色は、みんなで同じです。</p>}
                 {bar && <button type="button" className="near" onClick={(e) => write(e, bar.id)}><AudioLines size={20} /><span>{bar.artist}の「{bar.title}」のこと？<small>それなら、バーと歌詞つきで歌えます</small></span></button>}
               </form>
               {title.trim() ? <Names list={recall(title)} onPick={known} /> : !!few && <div className="jpop">
@@ -103,7 +109,6 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
         {step && <button className="quietbtn skip" onClick={onSkip}>声を出さずに、物語だけ進める</button>}
         {onNormal && <button className="quietbtn skip" onClick={onNormal}><Mic size={18} />戦わずに、ふつうに歌う</button>}
       </div>
-      {ask && <AskHue title={ask.title} onPick={paint} onExit={() => setAsk(null)} />}
     </div>
   );
 }

@@ -1,6 +1,8 @@
 // 物語の音: 雨・波・しずくと、短い効果音。素材は使わず、その場で合成する。マイクを使う画面では必ず止める
 import { SONGS } from "./songs";
 import { band } from "./band";
+import { Se, AT } from "./se";
+import { conf } from "./config";
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 // 場所ごとの、[雨や波の大きさ, こもり具合（Hz）, 低いうなり]
 const AIR = { street: [0.12, 4600, 0], shop: [0.12, 4600, 0], roof: [0.13, 4200, 0], counter: [0.06, 900, 0], room: [0.055, 800, 0], dojo: [0.025, 400, 0], under: [0.085, 1500, 0.035], home: [0.045, 700, 0.02], store: [0.035, 2600, 0.015], class: [0.025, 600, 0], music: [0.025, 600, 0], hall: [0.018, 500, 0.015], bath: [0.03, 700, 0], deep: [0.07, 260, 0.1], dawn: [0.09, 1600, 0] };
@@ -22,6 +24,7 @@ class Amb {
     this.noise = a.createBuffer(1, a.sampleRate * 3, a.sampleRate);
     const d = this.noise.getChannelData(0); let p = 0;
     for (let i = 0; i < d.length; i++) d[i] = p = p * 0.6 + (Math.random() * 2 - 1) * 0.4;
+    this.fx = new Se(a, 0.8, this.out);
     const s = a.createBufferSource(); s.buffer = this.noise; s.loop = true;
     this.lp = a.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 900;
     this.air = a.createGain(); this.air.gain.value = 0;
@@ -38,21 +41,26 @@ class Amb {
     const a = this.ac;
     if (!a) return;
     const [v, cut, low] = AIR[name] || [0, 500, 0], t = a.currentTime, on = this.on ? 1 : 0;
-    this.air.gain.setTargetAtTime(v * on * (rain ? 1 : 0.7), t, name ? 0.35 : 0.05);
+    this.air.gain.setTargetAtTime(v * on * conf().air * (rain ? 1 : 0.7), t, name ? 0.35 : 0.05);
     this.lp.frequency.setTargetAtTime(rain ? cut : Math.min(cut, 900), t, 0.3);
     this.depth.gain.setTargetAtTime(rain ? 0.05 : 0.6, t, 0.4);
     this.low.gain.setTargetAtTime(low * on, t, 0.3);
   }
+  // 効果音の大きさを変えたとき
+  tune() { this.fx?.set(this.fx.level); }
   hush() { this.stopTheme(); if (this.ac) { const t = this.ac.currentTime; this.air.gain.setTargetAtTime(0, t, 0.05); this.low.gain.setTargetAtTime(0, t, 0.05); } }
   // マイクを使う画面へ行くとき
   leave() { this.now = null; this.hush(); }
+  // 戦いの前の太鼓。戻り値を呼ぶと止まる
+  tension() { if (!this.on || !this.ac) return () => {}; const stop = this.fx.loop(0.8); return () => stop(0.3); }
   puff(at, len, vol, freq, q = 1.2, to = null) { const a = this.ac, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at; s.buffer = this.noise; s.loop = true; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, len / 4)); g.gain.exponentialRampToValueAtTime(0.0006, t + len); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 2); s.stop(t + len + 0.05); }
   tone(at, len, vol, freq, type = "sine", to = null) { const a = this.ac, o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at; o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.012, len / 3)); g.gain.exponentialRampToValueAtTime(0.0005, t + len); o.connect(g).connect(this.out); o.start(t); o.stop(t + len + 0.03); }
   bell(at, len, vol, freq) { this.tone(at, len, vol, freq); this.tone(at, len * 0.7, vol * 0.3, freq * 2.01); this.tone(at, len * 0.4, vol * 0.12, freq * 4.1); }
   wood(at, long) { this.tone(at, long ? 0.42 : 0.1, 0.5, long ? 190 : 230, "sine", long ? 150 : 190); this.puff(at, 0.04, 0.35, 1400); }
   drum(at, v = 1) { this.tone(at, 0.3, 0.6 * v, 170, "sine", 62); this.puff(at, 0.12, 0.3 * v, 1900, 0.7); this.tone(at, 0.16, 0.08 * v, 640, "square", 420); }
   se(kind) {
-    if (!this.on || !this.ac || this.ac.state !== "running") return;
+    if (!kind || !this.on || !this.ac || this.ac.state !== "running") return;
+    if (AT[kind]) return this.fx.play(kind);
     const S = {
       clock: () => { for (const [k, at] of [0, 0.62, 1.24].entries()) { this.puff(at, 0.035, 0.5 - k * 0.12, 2600, 5); this.tone(at, 0.05, 0.12, k % 2 ? 900 : 1150); } },
       knock4: () => { this.wood(0, true); this.wood(0.62); this.wood(0.86); this.wood(1.12, true); },

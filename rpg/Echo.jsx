@@ -5,10 +5,11 @@ import { yin } from "../sound";
 import { microphone } from "../Player";
 import { SONGS, lyric } from "./songs";
 import { matchEcho, entryOf, lampOf } from "./duel";
-import { sing } from "./lolo";
+import { sing, fetchVoice, openVoice } from "./lolo";
 import { lit } from "./scene";
 import { Stage } from "./Stage";
 import { widthOf } from "./ui";
+import { amb } from "./amb";
 
 const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1], TAIL = 0.75, LAG = 0.05;
 // 拍の音: 木（まねっこの合図）と太鼓（八つ数える）
@@ -33,7 +34,7 @@ export function Echo({ step, save, onDone, onExit }) {
   const [phase, setPhase] = useState("ready"), [ui, setUi] = useState({}), [say, setSay] = useState(SAY[trick][0]), [error, setError] = useState(""), [tries, setTries] = useState(0), [turn, setTurn] = useState(0);
   const run = useRef(null), scene = useRef(), canvas = useRef(), usual = useRef(null), view = useRef({}), seen = useRef({ samples: [], off: 0 });
   const stop = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); r.hush?.(); r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
-  useEffect(() => { paint(canvas.current, notes, span, {}); return stop; }, []);
+  useEffect(() => { fetchVoice(song.id); paint(canvas.current, notes, span, {}); return stop; }, []);
   view.current = { hp: 0, foe: step.foeArt, boss: step.boss, hero: save.hero, stage: phase === "hit" ? lit(step.stage) : step.stage, chorus: 1, dead: phase === "hit", voice: ui.on ? 0.5 : 0 };
 
   async function start(k = turn) {
@@ -44,6 +45,7 @@ export function Echo({ step, save, onDone, onExit }) {
       r.ctx = new AudioContext();
       await r.ctx.resume();
       r.stream = await microphone();
+      r.lolo = await Promise.race([openVoice(r.ctx, song.id), new Promise((f) => setTimeout(f, 2500, null))]);
     } catch {
       stop();
       setPhase("ready");
@@ -55,7 +57,7 @@ export function Echo({ step, save, onDone, onExit }) {
     ctx.createMediaStreamSource(r.stream).connect(an);
     // 二度目（小さな声）は、お手本なしで合図から
     const call = small ? demo : demo + long * sec, lead = trick === "count" ? 16 : 4, mine = call + lead * sec, end = mine + span * sec + TAIL;
-    if (!small) r.hush = sing(ctx, ctx.destination, notes, { at: demo, sec, gain: 0.55 });
+    if (!small) r.hush = sing(ctx, ctx.destination, notes, { at: demo, sec, gain: 0.55, voice: r.lolo, from: base - song.notes[0].t });
     for (let i = 0; i < (trick === "count" ? 8 : 4); i++) beat(ctx, call + i * sec, trick === "count", i % 4 === 0);
     setPhase("run");
     const samples = seen.current.samples;
@@ -83,17 +85,17 @@ export function Echo({ step, save, onDone, onExit }) {
     if (trick === "count") { const e = entryOf(onset(samples)); ok = res.pass && e.ok; word = e.ok ? "" : e.word; }
     if (small) { const l = lampOf(voiced.map((s) => s.rms), usual.current, heard); ok = l.ok && (res.pass || (res.score >= 0.4 && res.dir >= 0.5)); word = l.ok ? "" : l.word; }
     // 灯の一度目: ふつうの声の大きさを覚えて、二度目へ
-    if (trick === "lamp" && !small && ok) { usual.current = mid(voiced.map((s) => s.rms)); setTurn(1); setPhase("next"); return setSay("いいね。こんどは、ささやくくらいの声で。灯がともるよ。"); }
+    if (trick === "lamp" && !small && ok) { usual.current = mid(voiced.map((s) => s.rms)); setTurn(1); setPhase("next"); amb.se("good"); return setSay("いいね。こんどは、ささやくくらいの声で。灯がともるよ。"); }
     const n = tries + 1;
     if (ok || n >= 3) {
       setPhase("hit");
       setSay(ok ? "" : "ぼくも、いっしょに歌うよ。");
       setUi({ hit: ok ? (small ? "灯が、ともった" : trick === "count" ? "頭から、入れた" : "響きあった") : "ふたりの声が、重なった" });
-      scene.current?.play("magic"); scene.current?.hit(220);
+      scene.current?.play("magic"); scene.current?.hit(220); amb.se(ok ? "finish" : "hit3");
       return void (run.current = { timer: setTimeout(() => { run.current = null; onDone({ ok, tries: n }); }, 2100) });
     }
     setTries(n);
-    setPhase("again");
+    setPhase("again"); amb.se("bad");
     setSay(word ? word + "。もう一回。" : heard < 0.35 ? "声が、聞こえなかったよ。もう一回。" : res.dir < 0.5 ? "上がるところと、下がるところ。形を、まねしてみて。" : "おしい！　もう一回。");
   }
   const Icon = SAY[trick][1], text = ui.part === "demo" ? "ロロが歌う" : ui.part === "mine" ? (turn ? "小さな声で" : "きみの番") : ui.n ? ui.n : "";

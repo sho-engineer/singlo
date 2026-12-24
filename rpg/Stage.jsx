@@ -5,7 +5,8 @@ import { STEPS } from "./story";
 // 好きな曲で戦うときの、敵の姿。物語で会ったものだけが出てくる
 const LOOK = { wide: "foe-rope", swift: "foe-horn", guard: "foe-cymbal", twin: "foe-pair" };
 export const foeLook = (id, save) => (STEPS.some((s) => s.foeArt === LOOK[id] && save.won?.[s.id]) ? LOOK[id] : "noise");
-export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export { still } from "./config";
+import { still } from "./config";
 export function Stage({ read, api, names }) {
   const c = useRef(), f = useRef(read);
   f.current = read;

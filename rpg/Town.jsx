@@ -1,10 +1,11 @@
 // 凪ヶ浦を歩く。絵の中の道を進み、人と話し、施設に入り、落とし物を拾う
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Menu, Map, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, Map, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House, SlidersHorizontal } from "lucide-react";
 import { WIDTH, PLACES, PEOPLE, TAPES, DOORS, lineOf, place, revive, textAt } from "./townmap";
 import { puppet, sprite } from "./puppet";
 import { callOf } from "./people";
 import { Face } from "./ui";
+import { still } from "./config";
 import { levelOf, statsOf, nameOf } from "./hero";
 import { LAY, picNames, segment, view, ahead, back, mark } from "./street";
 import { TownMap } from "./TownMap";
@@ -15,7 +16,7 @@ const REACH = 72;
 export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, onEnter, onMeet, onTape, onMove, onExit }) {
   const c = useRef(), st = useRef({ x: save.x ?? 1100, dir: 1, go: 0, to: null, walking: false });
   const [near, setNear] = useState(null), [talk, setTalk] = useState(null), [menu, setMenu] = useState(false), [edge, setEdge] = useState({});
-  const live = useRef({}), quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const live = useRef({}), quiet = still();
   live.current = { goal, talk, menu, save, near };
   const known = (p) => !p.after || save.flags?.includes(p.after), folk = PEOPLE.filter((p) => !away.includes(p.id));
 
@@ -171,6 +172,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
             <div className="spots">
               <button onClick={() => onEnter("status")}><UserRound size={20} />マイページ</button>
               <button onClick={() => setMenu("map")}><Map size={20} />町の案内</button>
+              <button onClick={() => onEnter("settings")}><SlidersHorizontal size={20} />設定</button>
               <button onClick={onExit}><House size={20} />表紙へもどる</button>
             </div>
           </section>

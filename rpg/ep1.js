@@ -118,7 +118,7 @@ export default [
     [R, "となりで泣かれるより、となりで跳ねてくれるほうが、うれしいもん。"],
     [R, "……むかし、だれかに、そうしてもらった気がするんだ。"],
   ] },
-  { type: "battle", id: "b1", feel: [["water"]], name: "忘れられた鼻歌", song: "ame", echo: "ame", theme: "眠っているだれかを、起こす歌", tags: ["元気", "いっしょに"], enemy: "ノイズ", from: "忘れられた鼻歌", foeArt: "noise", hp: 225, rec: 1, xp: 60, foe: 12, rank: 1, stage: "rain", bg: "street" },
+  { type: "battle", id: "b1", feel: [["water"]], name: "忘れられた鼻歌", song: "ame", echo: "ame", theme: "眠っているだれかを、起こす歌", tags: ["元気", "いっしょに"], enemy: "ノイズ", from: "忘れられた鼻歌", foeArt: "noise", hp: 225, rec: 1, xp: 60, foe: 12, moves: ["今日も、起きない", "止まった鼻歌"], big: "しずかな朝", gentle: true, rank: 1, stage: "rain", bg: "street" },
   { type: "story", id: "thanks", name: "もう一回", lines: [
     [N, "ほどけたテープから、台所の音がした。豆腐屋の、朝の三時。", { bg: "m-kitchen", mem: 1, se: "tape" }],
     [T, "「お父さん、それ、また音がちがう」", { mem: 1 }],
@@ -156,7 +156,7 @@ export default [
     [R, "ふたりいる！　ふたりとも、同じことを言ってる。"],
     [R, "こわくて、言えなかった気持ちだ。こわいやつには、燃える歌。灯りを、つけてあげて。"],
   ] },
-  { type: "battle", id: "b2", feel: [["wind"]], name: "言えなかった「またね」", song: "hashi", echo: "hashi", theme: "別れぎわに、となりで歌いたい歌", tags: ["帰り道", "別れ"], enemy: "ふたつのノイズ", from: "言えなかった「またね」", foeArt: "foe-pair", hp: 245, rec: 1, xp: 70, foe: 14, rank: 1, stage: "rain", bg: "roof" },
+  { type: "battle", id: "b2", feel: [["wind"]], name: "言えなかった「またね」", song: "hashi", echo: "hashi", theme: "別れぎわに、となりで歌いたい歌", tags: ["帰り道", "別れ"], enemy: "ふたつのノイズ", from: "言えなかった「またね」", foeArt: "foe-pair", hp: 245, rec: 1, xp: 70, foe: 14, moves: ["まだ、いってない", "すれちがい"], big: "二人ぶんの沈黙", rank: 1, stage: "rain", bg: "roof" },
   { type: "story", id: "both", name: "まだ、いってない", lines: [
     [N, "テープの中で、波が鳴っている。堤防に、ランドセルがふたつ。", { bg: "m-hill", mem: 1, se: "tape" }],
     [T, "「引っ越すって、あいつに言った？」「……まだ、言ってない」", { mem: 1 }],
@@ -211,7 +211,7 @@ export default [
     [Z, "マタ　カケル　……マタ　カケル", { fx: "noise" }],
     [R, "くやしくて、鳴ってる。……くやしいやつには、泣ける歌だ。先に、泣いてあげて。"],
   ] },
-  { type: "battle", id: "b3", feel: [["fire"]], name: "盗めなかったサビ", song: "yoake", echo: "yoake", theme: "だれかの留守番電話に、入れておきたい歌", tags: ["思い出", "大事"], enemy: "ラッパのノイズ", from: "置いていかれた声", foeArt: "foe-horn", hp: 265, rec: 2, xp: 80, foe: 16, rank: 2, stage: "rain", bg: "street" },
+  { type: "battle", id: "b3", feel: [["fire"]], name: "盗めなかったサビ", song: "yoake", echo: "yoake", theme: "だれかの留守番電話に、入れておきたい歌", tags: ["思い出", "大事"], enemy: "ラッパのノイズ", from: "置いていかれた声", foeArt: "foe-horn", hp: 265, rec: 2, xp: 80, foe: 16, moves: ["また、かける", "消えない発信音"], big: "留守番電話", rank: 2, stage: "rain", bg: "street" },
   { type: "story", id: "phone", name: "再生しない電話", lines: [
     [N, "暗い廊下で、赤い灯りが点滅している。留守番電話が、一件。", { bg: "m-phone", mem: 1, se: "tape" }],
     [T, "「もしもし、父さんだ。今日は大漁だぞ。……なんだ、もう寝たか」", { mem: 1 }],
@@ -245,7 +245,7 @@ export default [
     [R, "最後のとどめは、ぼくのあとに続けて。きみも知ってる、あの歌だよ。"],
     [R, "音が、ぜんぶ消える。……そこで、止まらないで。"],
   ] },
-  { type: "battle", id: "boss", mix: true, feel: [["fire"], ["wind", "わらわれるのが、こわい", 0.66], ["water", "だれか、きいて", 0.36]], name: "三十年のノイズ", song: "yoakeFull", echo: "yoakeFull", theme: "ほんとうは、みんなの前で歌いたかった歌", tags: ["いっしょに", "大事"], enemy: "三十年のノイズ", from: "この店で歌えなかった、すべての声", foeArt: "noise", hp: 370, rec: 3, xp: 150, foe: 20, rank: 3, stage: "shop", bg: "street", boss: true },
+  { type: "battle", id: "boss", mix: true, feel: [["fire"], ["wind", "わらわれるのが、こわい", 0.66], ["water", "だれか、きいて", 0.36]], name: "三十年のノイズ", song: "yoakeFull", echo: "yoakeFull", theme: "ほんとうは、みんなの前で歌いたかった歌", tags: ["いっしょに", "大事"], enemy: "三十年のノイズ", from: "この店で歌えなかった、すべての声", foeArt: "noise", hp: 370, rec: 3, xp: 150, foe: 20, moves: ["わたしは、いいよ", "歌えなかった順番", "三十年ぶんのため息"], big: "閉店の貼り紙", rank: 3, stage: "shop", bg: "street", boss: true },
   { type: "story", id: "end", name: "次、どうぞ", lines: [
     [N, "ほどけたテープが、雪のように降る。ひとつずつが、だれかの声だった。", { bg: "room", mem: 1, se: "tape" }],
     [T, "「わたしはいいよ、下手だから」「ぼく、聴いてるだけで楽しいんで」", { mem: 1 }],

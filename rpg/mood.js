@@ -1,5 +1,6 @@
-// 歌の景色をえらぶ: 曲名のことば → 手がかりの札 → 歌の色、の順に見る。端末の中だけで決め、どこにも送らない
+// 歌の景色をえらぶ: 札（cards.js・colors.js）→ 曲名のことば → 手がかりの札 → 歌の色、の順に見る。ここから送るものはない
 import { JPOP } from "./jpop.js";
+import { colorOf } from "./colors.js";
 // 先に書いたものが勝つ（「夏の終わりの雨」なら雨）
 const WORDS = [
   ["rainbow", /虹|にじ|ニジ|レインボー|rainbow/i],
@@ -22,6 +23,8 @@ const TAG = { 雨: "shower", 夜: "star", 別れ: "petal", 帰り道: "sun", 思
 const HUE = { fire: "ember", wind: "wind", water: "firefly" };
 export function moodOf(song) {
   if (!song?.title) return null;
+  const card = song.mood && SCENERY[song.mood] ? song.mood : song.notes || song.kind === "bar" ? null : colorOf(song.title, song.by)?.mood;
+  if (card) return card;
   const hit = WORDS.find(([, re]) => re.test(song.title));
   if (hit) return hit[0];
   const tags = song.tags ? song.tags.split(" ") : JPOP.find((h) => h.title === song.title && (!song.by || h.artist === song.by))?.tags;

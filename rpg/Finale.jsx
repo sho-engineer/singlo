@@ -1,5 +1,5 @@
 // 歌い終わり: 曲の札、成長、くわしい結果。勝ったときは、明るくなった舞台で見せる
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic } from "lucide-react";
 import { NAMES } from "../technique";
 import { AXES, FEELS } from "./feel";
@@ -9,16 +9,18 @@ import { moodOf } from "./mood";
 import { Listener } from "./Listener";
 import { Stage } from "./Stage";
 import { Brush, Roll, named } from "./ui";
+import { amb } from "./amb";
 
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
 export function Result({ r, save, children }) {
   const you = nameOf(save), up = r.after.level > r.from, [kept, all] = r.kept || [0, 0],
-    head = !r.heard ? "声を測れませんでした" : r.won ? "" : r.beaten ? `${r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
+    head = !r.heard ? "声を測れませんでした" : r.lost ? "声を、持っていかれた" : r.won ? "" : r.beaten ? `${r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
   const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
   return (
     <>
       <Roll>
       {head && <h2>{head}</h2>}
+      {r.lost && <p className="carry">ロロが、のど飴をくれた。<span className="nb">つぎは、少し打たれ強い。</span></p>}
       {r.heard && <>
         <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         <div className="grew">
@@ -55,6 +57,7 @@ export function Result({ r, save, children }) {
 // 物語の戦いに勝ったあと
 export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
   const api = useRef(), mood = moodOf(r);
+  useEffect(() => { amb.se("win"); }, []);
   return (
     <div className="rpg battle in-result won">
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>

@@ -1,3 +1,5 @@
+// 動画の長さ（PT4M12S）を秒に。サビの見当をつけるのに使う
+export const seconds = (d) => { const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(d || ""); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) || null : null; };
 export function youtubeSearch(app) {
   let next = 0;
   app.get("/api/youtube", async (req, res) => {
@@ -33,14 +35,18 @@ export function youtubeSearch(app) {
           .json({
             error: response.status === 403 ? "access_denied" : "youtube_error",
           });
-      const { items } = await response.json();
+      const items = (await response.json()).items.filter((x) => /^[\w-]{11}$/.test(x.id.videoId));
+      const more = new URL("https://www.googleapis.com/youtube/v3/videos");
+      more.search = new URLSearchParams({ part: "contentDetails", id: items.map((x) => x.id.videoId).join(",") });
+      // 長さが取れなくても、検索の結果は返す
+      const length = items.length ? await fetch(more, { headers: { "X-Goog-Api-Key": key }, signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).then((x) => Object.fromEntries((x?.items || []).map((v) => [v.id, seconds(v.contentDetails?.duration)]))).catch(() => ({})) : {};
       res.json(
         items
-          .filter((x) => /^[\w-]{11}$/.test(x.id.videoId))
           .map(({ id, snippet }) => ({
             id: id.videoId,
             title: snippet.title,
             channel: snippet.channelTitle,
+            sec: length[id.videoId] ?? null,
             image:
               snippet.thumbnails?.medium?.url ??
               snippet.thumbnails?.default?.url,

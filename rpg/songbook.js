@@ -1,4 +1,4 @@
-// 歌本: 自分の歌。曲名は本人が書いたもの。この端末の中だけに置き、どこにも送らない
+// 歌本: 自分の歌。曲名は本人が書いたもの。歌本そのものは、この端末の中だけに置く
 import { songs } from "../music.js";
 import { MINNA } from "./minna.js";
 const KEY = "rpgSongs", MAX = 200;
@@ -6,9 +6,9 @@ export function loadSongs() {
   try { const l = JSON.parse(localStorage[KEY] || "[]"); return Array.isArray(l) ? l.filter((s) => s?.id && s.title) : []; } catch { return []; }
 }
 const keep = (l) => { localStorage[KEY] = JSON.stringify(l.slice(0, MAX)); return l; };
-// by = 歌手名（わかるときだけ）、hue = 歌の色（本人が決める。hue.js）、src（伴奏）: yt = 公式プレーヤーのYouTube / out = ほかの機器の音・楽器・伴奏なし / null = まだ決めていない
-// bar = 「みんなの歌」のこの歌、と本人が決めたときの番号、hook / end = 動画のサビの始まりと終わり（秒。終わりは、一度歌いきると分かる）、n = 歌った回数、best = いちばんよかった聴き心地、keep = 伴奏が消えてもつないだ回数、to = この歌でほどいた相手
-export const newSong = ({ title, by = null, src = null, video = null, bar = null }) => ({ id: "s" + Date.now().toString(36), title: title.trim().slice(0, 40), by, hue: null, src: video ? "yt" : src, video, bar, hook: null, end: null, bpm: null, n: 0, best: null, keep: 0, to: [], at: Date.now() });
+// by = 歌手名（わかるときだけ）、hue = 歌の色（自動で決まる。cards.js・hue.js）、mood = 景色、src（伴奏）: yt = 公式プレーヤーのYouTube / out = ほかの機器の音・楽器・伴奏なし / null = まだ決めていない
+// bar = 「みんなの歌」のこの歌、と本人が決めたときの番号、length = 動画の長さ（秒）、hook / end = 動画のサビの始まりと終わり（秒。サビで必殺技を押した所と、歌いきった所）、near = 声の高まりから見つけた、サビらしい所、n = 歌った回数、best = いちばんよかった聴き心地、keep = 伴奏が消えてもつないだ回数、to = この歌でほどいた相手
+export const newSong = ({ title, by = null, src = null, video = null, bar = null }) => ({ id: "s" + Date.now().toString(36), title: title.trim().slice(0, 40), by, hue: null, src: video ? "yt" : src, video, bar, length: null, hook: null, end: null, near: null, bpm: null, n: 0, best: null, keep: 0, to: [], at: Date.now() });
 export const putSong = (song) => { const l = loadSongs(), i = l.findIndex((s) => s.id === song.id); return keep(i < 0 ? [...l, song] : l.map((s, k) => (k === i ? { ...s, ...song } : s))); };
 export const dropSong = (id) => keep(loadSongs().filter((s) => s.id !== id));
 export const songOf = (id) => loadSongs().find((s) => s.id === id) || null;

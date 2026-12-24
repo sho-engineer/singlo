@@ -15,6 +15,7 @@ import { Stage } from "./Stage";
 import { YtPane } from "./Yt";
 import { guestsOf, comers } from "./people";
 import { nameOf } from "./hero";
+import { keyOf } from "./range";
 import { Roll, named, told, widthOf } from "./ui";
 
 export function Encore({ step, save, pick, gate, onNext, onBack }) {
@@ -45,7 +46,7 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
       return setError("マイクを使えません。ブラウザのマイク許可を確認してください。");
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
-    const an = r.ctx.createAnalyser(), buf = new Float32Array(2048), phones = localStorage.rpgPhones === "1", key = own ? 0 : +localStorage.rpgKey || 0, floor = gate || 0.012, from = own ? [] : song.lines.map((_, i) => song.notes.find((n) => n.i === i).t);
+    const an = r.ctx.createAnalyser(), buf = new Float32Array(2048), phones = localStorage.rpgPhones === "1", key = own ? 0 : keyOf(song, save.voice).key, floor = gate || 0.012, from = own ? [] : song.lines.map((_, i) => song.notes.find((n) => n.i === i).t);
     an.fftSize = 2048;
     r.ctx.createMediaStreamSource(r.stream).connect(an);
     if (!own) r.eng = song.bars ? band(r.ctx, song, { key, back: phones ? 0.6 : 0.42, guide: phones ? 0.3 : 0 }) : arrange(r.ctx, song, 0, key, 1, phones ? 1.1 : 0.8, phones ? 0.3 : 0);

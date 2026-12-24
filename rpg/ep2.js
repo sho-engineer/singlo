@@ -61,7 +61,7 @@ export default [
     [L, "なんだ、ありゃ。"],
     [R, "ノイズ！　入りたくて、入れなかった人の声だ。"],
   ] },
-  { type: "battle", id: "e2b1", feel: [["wind"]], name: "入れなかった縄", song: "nawa", echo: "nawa", theme: "走りだしたくなる歌", tags: ["元気", "走る"], enemy: "縄のノイズ", from: "いまだ、と言えなかった声", foeArt: "foe-rope", hp: 270, rec: 3, xp: 90, foe: 17, rank: 2, stage: "under", bg: "under", trick: "count" },
+  { type: "battle", id: "e2b1", feel: [["wind"]], name: "入れなかった縄", song: "nawa", echo: "nawa", theme: "走りだしたくなる歌", tags: ["元気", "走る"], enemy: "縄のノイズ", from: "いまだ、と言えなかった声", foeArt: "foe-rope", hp: 270, rec: 3, xp: 90, foe: 17, moves: ["いまじゃ、ない", "入れない縄"], big: "止まらない縄", rank: 2, stage: "under", bg: "under", trick: "count" },
   { type: "story", id: "e2wait", name: "回しつづけた人", lines: [
     [N, "テープの中で、大縄が回っている。校庭の、砂の音。", { bg: "m-yard", mem: 1, se: "rope" }],
     [N, "まん中で、みんなが跳ねている。あそこからは空が近く見えるのだと、だれかが言っていた。", { mem: 1 }],
@@ -141,7 +141,7 @@ export default [
     [R, "怒ってる。……ほんとに、怒ってるのかな。"],
     [L, "くそ、こんなときに！"],
   ] },
-  { type: "battle", id: "e2b2", mask: true, feel: [["fire"], ["water", "きづいて、ほしかった", 0.6]], name: "鳴らなかったシンバル", song: "ichido", echo: "ichido", theme: "だれかと、いっしょに歌った歌", tags: ["いっしょに", "思い出"], enemy: "シンバルのノイズ", from: "だれにも気づかれなかった声", foeArt: "foe-cymbal", hp: 285, rec: 4, xp: 100, foe: 20, rank: 2, stage: "under", bg: "store", trick: "count" },
+  { type: "battle", id: "e2b2", mask: true, feel: [["fire"], ["water", "きづいて、ほしかった", 0.6]], name: "鳴らなかったシンバル", song: "ichido", echo: "ichido", theme: "だれかと、いっしょに歌った歌", tags: ["いっしょに", "思い出"], enemy: "シンバルのノイズ", from: "だれにも気づかれなかった声", foeArt: "foe-cymbal", hp: 285, rec: 4, xp: 100, foe: 20, moves: ["だれも、気づかなかった", "一度だけの音"], big: "四十分の待ち時間", rank: 2, stage: "under", bg: "store", trick: "count" },
   { type: "story", id: "e2once", name: "四十分に一回", lines: [
     [N, "テープの中に、広い演奏会の音がした。", { bg: "hall", mem: 1, se: "tape" }],
     [T, "「うちの人の出番、いつ？」「四十分待って、一回だけだって。シンバル」", { mem: 1 }],
@@ -180,7 +180,7 @@ export default [
     [R, "ほんとは、待ってるだけじゃ、ないでしょ。"],
     [L, "おい、{name}。歌え。いちばん、でかく……じゃねえ。いちばん、好きなやつを。"],
   ] },
-  { type: "battle", id: "e2boss", mask: true, feel: [["water"], ["wind", "はいるのが、こわい", 0.6]], name: "八つ目の穴", song: "tsugiFull", echo: "tsugiFull", theme: "もう一度、あの人と歌いたい歌", tags: ["いっしょに", "別れ"], enemy: "八つ目の穴", from: "入ってこなかった歌を、待ちつづけた声", foeArt: "foe-eight", hp: 300, rec: 5, xp: 170, foe: 23, rank: 3, stage: "under", bg: "under", trick: "count", boss: true },
+  { type: "battle", id: "e2boss", mask: true, feel: [["water"], ["wind", "はいるのが、こわい", 0.6]], name: "八つ目の穴", song: "tsugiFull", echo: "tsugiFull", theme: "もう一度、あの人と歌いたい歌", tags: ["いっしょに", "別れ"], enemy: "八つ目の穴", from: "入ってこなかった歌を、待ちつづけた声", foeArt: "foe-eight", hp: 300, rec: 5, xp: 170, foe: 23, moves: ["だれも、入ってこない", "七つで、止まる"], big: "八つ目の穴", rank: 3, stage: "under", bg: "under", trick: "count", boss: true },
   { type: "story", id: "e2nine", name: "八の次", lines: [
     [N, "ほどけたテープから、へたな歌と、笑い声。二年前の、物置の音。", { bg: "store", mem: 1, se: "tape" }],
     [T, "「陸、数えて。おまえが八つ数えてくれるとさ、おれ、こわくねえんだ」", { mem: 1 }],

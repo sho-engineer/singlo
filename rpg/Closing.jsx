@@ -31,7 +31,7 @@ export function Closing({ ep, save, onNext, onTown }) {
   useEffect(() => { if (step !== 1) return; const id = setTimeout(() => setStep(2), still() ? 2500 : 6200); return () => clearTimeout(id); }, [step]);
   if (step < 2) return (
     <button className={"rpg endtitle s" + step} onClick={() => setStep(2)} aria-label="次へ">
-      {step === 1 && <><Backdrop name={ep === 1 ? "dawn" : ep === 2 ? "under" : "deep"} /><div className="credit"><h1>{TITLE}</h1><p>第{EPNO[ep - 1]}話　{title}</p>{save.last && <small>劇中歌「{save.last.title}」　うた　{nameOf(save)}</small>}</div></>}
+      {step === 1 && <><Backdrop name={ep === 1 ? "dawn" : ep === 2 ? "under" : "deep"} /><div className="credit"><h1>{TITLE}</h1><p>第{EPNO[ep - 1]}話　{title}</p>{save.last && <small>劇中歌「{save.last.title}」　うた　{nameOf(save)}</small>}<small>ロロの歌声　VOICEVOX:満別花丸</small></div></>}
     </button>
   );
   return (

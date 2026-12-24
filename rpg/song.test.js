@@ -7,7 +7,7 @@ const { CLASSICS, classicOf, classicBy, fits, newSong, putSong, loadSongs, dropS
 const { HUES, against, reach, bestFor, feelOf, WILD } = await import("./hue.js"), { hushResult, hushPower, hushPages, barHp, matchEcho, entryOf, lampOf, Span } = await import("./duel.js");
 const { STEPS, V1, V2, V3, firstOf } = await import("./story.js"), { SONGS, wholeOf } = await import("./songs.js"), { WAVES } = await import("./open.js"), { FOES } = await import("../engine/songbattle.js");
 const { pagesOf, gradeOf } = await import("../phrase.js"), { strike } = await import("./core.js"), { upgrade, progress } = await import("./save.js");
-const { rangeOf, middle, keyFor } = await import("./range.js"), { moodOf, SCENERY } = await import("./mood.js"), { AIRS } = await import("./air.js"), { GUESTS, guestsOf, comers, CAST } = await import("./people.js");
+const { rangeOf, middle, keyFor, keyOf, setKey } = await import("./range.js"), { moodOf, SCENERY } = await import("./mood.js"), { AIRS } = await import("./air.js"), { GUESTS, guestsOf, comers, CAST } = await import("./people.js");
 const battles = STEPS.filter((s) => s.type === "battle");
 
 // ── みんなの歌: 権利の切れた歌だけ。歌詞と音符の数、拍がそろっている
@@ -97,6 +97,7 @@ assert.equal(upgrade({ v: 4, at: 999, best: 999 }).at, STEPS.length - 1); assert
 {
   const say = (p, n = 100) => Array.from({ length: n }, (_, i) => p + [0, 2, 4, 2][i >> 3 & 3]), song = SONGS.yoakeFull.notes, m = middle(song), near = (v) => { const k = keyFor(song, v), d = (((v.mid - m - k) % 12) + 12) % 12; return Math.abs(k) <= 6 && Math.min(d, 12 - d) <= 0.5; };
   assert(rangeOf(say(60, 39)) === null && rangeOf([NaN, NaN]) === null && keyFor(song, null) === 0, "短い声では決めない");
+  { const v = rangeOf(say(50)), auto = keyFor(SONGS.ame.notes, v); assert.deepEqual(keyOf(SONGS.ame, null), { key: 0, auto: false }); assert.deepEqual(keyOf(SONGS.ame, v), { key: auto, auto: true }); setKey(SONGS.ame.id, 9); assert.deepEqual(keyOf(SONGS.ame, v), { key: 6, auto: false }, "手で変えた値が先"); assert(keyOf(SONGS.hashi, v).auto, "ほかの曲は変わらない"); setKey(SONGS.ame.id, null); assert(keyOf(SONGS.ame, v).auto); }
   assert.deepEqual(rangeOf([...say(50), NaN, NaN]), { low: 50, mid: 52, high: 54 });
   for (let p = 40; p < 78; p++) assert(near(rangeOf(say(p))), "オクターブちがいは、同じ高さ " + p);
   assert.equal(keyFor(song, { mid: m }), 0); assert.equal(keyFor(song, { mid: m - 12 }), 0); assert.equal(keyFor(song, { mid: m + 3 }), 3); assert.equal(keyFor(song, { mid: m - 15 }), -3);

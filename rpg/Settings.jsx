@@ -1,0 +1,38 @@
+// 設定: 音の大きさ・文字の速さ・演出の強さ。この端末の中だけに残る
+import React, { useEffect, useState } from "react";
+import { CloudRain, Swords, Type, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Room } from "./Places";
+import { amb } from "./amb";
+import { conf, setConf } from "./config";
+
+const ROWS = [
+  ["air", "雨や波の音", CloudRain, [[0, "なし"], [0.5, "小さい"], [1, "ふつう"], [1.7, "大きい"]]],
+  ["se", "効果音", Swords, [[0, "なし"], [0.5, "小さい"], [1, "ふつう"], [1.6, "大きい"]]],
+  ["text", "文字の速さ", Type, [[0.6, "ゆっくり"], [1, "ふつう"], [2, "はやい"], [0, "一度に"]]],
+  ["fx", "演出の動き", Sparkles, [[0, "ひかえめ"], [1, "ふつう"]]],
+];
+const SAMPLE = "うまく歌うな。届くように歌え。";
+function Sample({ rate }) {
+  const [n, setN] = useState(rate ? 0 : SAMPLE.length);
+  useEffect(() => { if (!rate) return setN(SAMPLE.length); setN(0); const id = setInterval(() => setN((x) => { if (x >= SAMPLE.length) clearInterval(id); return Math.min(SAMPLE.length, x + 1); }), 38 / rate); return () => clearInterval(id); }, [rate]);
+  return <p className="sample" aria-hidden="true">{SAMPLE.slice(0, n)}<span className="rest">{SAMPLE.slice(n)}</span></p>;
+}
+export function Settings({ onBack, backLabel, rain }) {
+  const [c, setC] = useState({ ...conf() }), [on, setOn] = useState(amb.on);
+  useEffect(() => { amb.scene("street", rain); return () => amb.leave(); }, []);
+  const pick = (k, v) => { setC({ ...setConf({ [k]: v }) }); amb.wake(); if (k === "air") amb.scene("street", rain); if (k === "se" && v) { amb.tune(); amb.se("hit2"); } };
+  return (
+    <Room bg="dojo" title="設定" onBack={onBack} backLabel={backLabel}>
+      <button className="bigswitch" aria-pressed={on} onClick={() => { setOn(amb.toggle()); if (amb.on) amb.scene("street", rain); }}>{on ? <Volume2 size={22} /> : <VolumeX size={22} />}<b>音</b><span>{on ? "出す" : "消す"}</span></button>
+      {ROWS.map(([k, name, Icon, list]) => (
+        <section key={k} className="setrow">
+          <h2><Icon size={19} />{name}</h2>
+          <div className="levels" role="group" aria-label={name}>{list.map(([v, t]) => <button key={t} aria-pressed={c[k] === v} disabled={!on && (k === "air" || k === "se")} onClick={() => pick(k, v)}>{t}</button>)}</div>
+          {k === "text" && <Sample key={c.text} rate={c.text} />}
+        </section>
+      ))}
+      <p className="fine">歌っているあいだ、効果音は自動で小さくなります。</p>
+      <p className="fine">ロロの歌声　VOICEVOX:満別花丸</p>
+    </Room>
+  );
+}

@@ -22,7 +22,7 @@ export const ITEMS = {
 };
 export const SLOTS = { mic: "マイク", wear: "衣装", charm: "お守り" };
 const KEYS = ["hp", "mp", "atk", "def", "spd", "mag"];
-export const STAT = { hp: "HP", mp: "MP", atk: "攻撃力", def: "防御力", spd: "素早さ", mag: "魔力" };
+export const STAT = { hp: "HP", mp: "集中", atk: "攻撃力", def: "防御力", spd: "素早さ", mag: "魔力" };
 export function statsOf(xp, equip = {}) {
   const { level } = levelOf(xp),
     s = { hp: 90 + level * 10, mp: 18 + level * 4, atk: 8 + level * 2, def: 6 + level * 2, spd: 6 + level, mag: 7 + level * 2 };

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X, FastForward, ChevronDown, NotebookPen, Volume2, VolumeX, ScrollText } from "lucide-react";
 import { WHO, CLUES } from "./story";
 import { amb } from "./amb";
+import { conf, still } from "./config";
 import { Backdrop, PAINT, art } from "./ui";
 
 const NOBODY = ["me", "tape", "sensei"], INSIDE = { counter: ["shihan"] }; // 絵のない人／背景の絵の中にいる人
@@ -27,11 +28,11 @@ export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onE
   const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
   // 選択肢の返事は、次の行の話し手が答える
   const speaker = reply ? lines[i + 1]?.[0] ?? who : who, bg = lines.slice(0, i + 1).findLast((l) => l[2]?.bg)?.[2].bg || "street";
-  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = matchMedia("(prefers-reduced-motion: reduce)").matches, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, actor = actorAt(lines, i, step.id === "end");
+  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = still() || !conf().text, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, actor = actorAt(lines, i, step.id === "end");
   useEffect(() => {
     setTyped({ text, n: 0 });
     if (quiet) return;
-    const id = setInterval(() => setTyped((t) => { if (t.n >= text.length) { clearInterval(id); return t; } return { text, n: t.n + 1 }; }), 38);
+    const id = setInterval(() => setTyped((t) => { if (t.n >= text.length) { clearInterval(id); return t; } return { text, n: t.n + 1 }; }), 38 / (conf().text || 1));
     return () => clearInterval(id);
   }, [i, reply]);
   useEffect(() => {

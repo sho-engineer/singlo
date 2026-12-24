@@ -1,6 +1,6 @@
 // サビどろぼう: 表紙、物語、道場、戦い、町をつなぐ
 import React, { useEffect, useRef, useState } from "react";
-import { X, ChevronDown, Check, Swords, MicVocal, BookOpen, NotebookPen, UserRound, MessageSquare, Lock, Footprints } from "lucide-react";
+import { X, ChevronDown, Check, Swords, MicVocal, BookOpen, NotebookPen, UserRound, MessageSquare, Lock, Footprints, SlidersHorizontal } from "lucide-react";
 import { STEPS, EPISODES, MADE, TITLE, CLUES, firstOf, lastOf } from "./story";
 import { load, store, progress } from "./save";
 import { SONGS } from "./songs";
@@ -20,6 +20,8 @@ import { ITEMS, nameOf, HERO_NAME } from "./hero";
 import { KEEP } from "./voice";
 import { Feedback } from "./Feedback";
 import { Craft, Library, Status } from "./Places";
+import { Settings } from "./Settings";
+import { dress } from "./config";
 import { Backdrop, art } from "./ui";
 import "@fontsource/dela-gothic-one";
 import "@fontsource/shippori-mincho-b1/600.css";
@@ -43,7 +45,7 @@ export function Rpg({ exit }) {
     setSave(s);
   };
   useEffect(() => { if (!got) return; const id = setTimeout(() => setGot(null), 3600); return () => clearTimeout(id); }, [got]);
-  useEffect(() => { document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; amb.leave(); }; }, []);
+  useEffect(() => { dress(); document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = ""; amb.leave(); }; }, []);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over;
   // 音: 触れた瞬間から鳴らせる。場面の音は、物語と曲えらびでは、その画面が決める
   useEffect(() => { const f = () => amb.wake(); addEventListener("pointerdown", f); addEventListener("keydown", f); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", f); }; }, []);
@@ -89,7 +91,7 @@ export function Rpg({ exit }) {
   else if (view === "play")
     page = <Sing key={save.at} step={step} save={full} rain={rain} onExit={back}
       onEnd={(r) => {
-        if (r.stay) { keep(step.id, r); return put({ damage: { ...latest.current.damage, [step.id]: r.left } }); }
+        if (r.stay) { keep(step.id, r); const { damage, help } = latest.current; return put({ damage: { ...damage, [step.id]: r.left }, help: r.lost ? { ...help, [step.id]: (help?.[step.id] || 0) + 1 } : help }); } // 負けたあとは、少し打たれ強くなる
         if (r.dojo) return setView("dojo");
         if (r.won || r.skipped) next();
       }} />;
@@ -102,6 +104,7 @@ export function Rpg({ exit }) {
   else if (view === "craft") page = <Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
   else if (view === "library") page = <Library save={save} onBack={town} onReplay={goTo} />;
   else if (view === "status") page = <Status save={full} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} onProfile={put} onFeedback={() => setView("feedback")} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
+  else if (view === "settings") page = <Settings rain={rain} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} />;
   else if (view === "feedback") page = <Feedback step={step.id} onBack={back} />;
   if (page) return <>{page}{got && <p className="gift" role="status">「{got}」を手に入れた</p>}</>;
 
@@ -110,6 +113,7 @@ export function Rpg({ exit }) {
     <div className={"rpg title" + (started ? " again" : "")}>
       <Backdrop name="dawn" />
       {exit && <button className="close" aria-label="SINGLOへもどる" onClick={exit}><X /></button>}
+      <button className="gear" onClick={() => { setHome(true); setView("settings"); }}><SlidersHorizontal size={18} />設定</button>
       <div className="poster">
         <div className="sun" aria-hidden="true" />
         <div className="cast" aria-hidden="true">
@@ -170,6 +174,7 @@ export function Rpg({ exit }) {
           </details>
         )}
         <button className="letter" onClick={() => setView("feedback")}><MessageSquare size={18} />ご意見・ご感想を送る</button>
+        <p className="voices-by">ロロの歌声　VOICEVOX:満別花丸</p>
       </div>
     </div>
   );
