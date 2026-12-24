@@ -15,13 +15,15 @@ export function strike({ acc, grade, techs = [], stars = {}, charge = 0, hero = 
   return { damage: Math.round((base + Math.min(60, extra)) * (1 + charge * 0.5) * boost), special, measured: true };
 }
 // 終わったあとの一言。測った音のずれから決める
+// 音のずれを、暮らしの言葉で（100¢＝半音ひとつ）
+export const semi = (c) => { const n = Math.abs(c); return n < 95 ? `半音の${Math.max(1, Math.round(n / 10))}割` : n < 105 ? "半音ひとつ" : `半音${(n / 100).toFixed(1)}個`; };
 export function battleAdvice(phrases, errors) {
   const heard = phrases.filter((p) => p.acc != null);
   if (!heard.length) return "声を測れませんでした。マイクの許可と、口元との近さを確かめてください。";
   const m = errors.length ? errors.reduce((a, x) => a + x, 0) / errors.length : 0;
   if (heard.length < phrases.length) return "声が届かないフレーズがありました。小さくても、最後まで声を出すと攻撃になります。";
-  if (m < -35) return `全体に平均 ${Math.round(-m)}¢ 低めです。少し明るい声で、上から当ててみましょう。`;
-  if (m > 35) return `全体に平均 ${Math.round(m)}¢ 高めです。力を抜いて、息を多めに。`;
+  if (m < -35) return `全体に、${semi(m)}ほど低めです。少し明るい声で、上から当ててみましょう。`;
+  if (m > 35) return `全体に、${semi(m)}ほど高めです。力を抜いて、息を多めに。`;
   const worst = phrases.reduce((a, b) => ((b.acc ?? 1) < (a.acc ?? 1) ? b : a));
   return worst.acc < 0.6 ? `「${worst.text}」がいちばん外れました。お手本をもう一度聴くと当てやすくなります。` : "音程は安定しています。道場の技を入れると、さらに強くなります。";
 }
@@ -43,10 +45,10 @@ export const LESSONS = [
   { id: "vibrato", course: "tech", name: "ビブラート", aim: "のばす音を、一定の速さで揺らす", need: [0.6, 1.5, 3], unit: "秒" },
 ];
 export const TOLERANCE = [80, 50, 35];
-const RATIO = [0.6, 0.7, 0.75];
+const RATIO = [0.6, 0.7, 0.75], NEAR = ["だいたい", "近い音", "ぴったり"];
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id);
 export const listenSec = (l, level) => (l.notes ? l.notes.at(-1)[0] + l.notes.at(-1)[1] : l.hold ? l.hold[level] + 4 : 7 + level * 2);
-export const goalText = (l, level) => l.notes ? `±${TOLERANCE[level]}¢で${RATIO[level] * 100}%以上` : l.hold ? `±${TOLERANCE[level]}¢で${l.hold[level]}秒` : `${l.need[level]}${l.unit}`;
+export const goalText = (l, level) => l.notes ? `${NEAR[level]}で${RATIO[level] * 100}%以上` : l.hold ? `${NEAR[level]}で${l.hold[level]}秒` : `${l.need[level]}${l.unit}`;
 
 // お手本の音の動き（基準の音からの半音。声を出さない所は NaN）。同じ形を画面にも音にも使う
 export function modelAt(l, t, level = 0) {
@@ -85,7 +87,7 @@ export function judge(l, level, samples, base) {
     if (off.length < 5) return none;
     const ratio = hit / (all || 1), m = mean(off);
     return { measured: true, passed: ratio >= RATIO[level], value: Math.round(ratio * 100), unit: "%", label: "合っていた時間",
-      advice: off.length < all * 0.7 ? "声が途切れています。1音ずつ、次の音まで息を流し続けましょう。" : Math.abs(m) > 25 ? `平均 ${Math.abs(Math.round(m))}¢ ${m < 0 ? "低め" : "高め"}です。${m < 0 ? "ほおを上げて、少し上をねらって。" : "あごの力を抜いて、少し下をねらって。"}` : l.notes.length > 1 ? "ずれは小さめです。次は音の変わり目を素早く。" : "まっすぐ当たっています。いまの高さを、覚えておきましょう。" };
+      advice: off.length < all * 0.7 ? "声が途切れています。1音ずつ、次の音まで息を流し続けましょう。" : Math.abs(m) > 25 ? `${semi(m)}ほど${m < 0 ? "低め" : "高め"}です。${m < 0 ? "ほおを上げて、少し上をねらって。" : "あごの力を抜いて、少し下をねらって。"}` : l.notes.length > 1 ? "ずれは小さめです。次は音の変わり目を素早く。" : "まっすぐ当たっています。いまの高さを、覚えておきましょう。" };
   }
   if (l.hold) {
     let best = 0, from = null, last = null;
@@ -96,7 +98,7 @@ export function judge(l, level, samples, base) {
     }
     const c = voiced.map((s) => fold((s.p - base) * 100)), m = mean(c);
     return { measured: true, passed: best >= l.hold[level], value: +best.toFixed(1), unit: "秒", label: "いちばん長く保てた時間",
-      advice: Math.abs(m) > tol ? `お手本より平均 ${Math.abs(Math.round(m))}¢ ${m < 0 ? "低い" : "高い"}です。お手本をもう一度聴いて、高さを合わせてから。` : "最初に息を使いすぎないように。細く、長く。" };
+      advice: Math.abs(m) > tol ? `お手本より、${semi(m)}ほど${m < 0 ? "低い" : "高い"}です。お手本をもう一度聴いて、高さを合わせてから。` : "最初に息を使いすぎないように。細く、長く。" };
   }
   const events = detect(samples).filter((e) => e.type === l.id),
     value = l.id === "vibrato" ? events.reduce((s, e) => s + e.dur, 0) : events.length;
@@ -106,12 +108,12 @@ export function judge(l, level, samples, base) {
 function hint(id, voiced, events) {
   if (id === "vibrato" && events.length) {
     const e = events.reduce((a, b) => (b.dur > a.dur ? b : a));
-    return `速さは毎秒 ${e.rate.toFixed(1)} 回、幅は ${Math.round(e.depth)}¢。${e.rate < 5 ? "もう少し速くてもきれいです。" : e.depth < 60 ? "もう少し大きく揺らすと届きます。" : "きれいな揺れです。長く続けましょう。"}`;
+    return `速さは毎秒 ${e.rate.toFixed(1)} 回、幅は${semi(e.depth)}。${e.rate < 5 ? "もう少し速くてもきれいです。" : e.depth < 60 ? "もう少し大きく揺らすと届きます。" : "きれいな揺れです。長く続けましょう。"}`;
   }
   if (events.length) return "形になっています。同じ動きを、間を空けてくり返しましょう。";
   const p = voiced.map((s) => s.p).sort((a, b) => a - b),
     span = Math.round((p[Math.floor(p.length * 0.95)] - p[Math.floor(p.length * 0.05)]) * 100);
-  const seen = `声の動いた幅は ${span}¢ でした。`;
+  const seen = span < 5 ? "声の高さは、ほとんど動いていません。" : `声は、${semi(span)}ぶん動きました。`;
   if (id === "vibrato") return seen + (span < 30 ? "まっすぐです。おなかを小刻みに押すつもりで揺らしましょう。" : "揺れがそろっていません。1秒に5〜6回の、一定の速さで。");
   if (id === "shakuri") return seen + (span < 50 ? "ほとんど動いていません。1音下から入ってみましょう。" : "持ち上げたあと、その高さで少し止まると決まります。");
   if (id === "kobushi") return seen + (span < 60 ? "もっと思いきって、一瞬だけ上へ。" : "上げたらすぐ、元の高さへ戻しましょう。");

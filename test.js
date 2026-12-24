@@ -125,6 +125,7 @@ try {
   for (let i = 0; i < 5; i++) await p.locator("select").last().selectOption(String(i));
   await p.locator("aside .n0").click();
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await p.waitForFunction(async () => { for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (/\/assets\/main-.*js$/.test(r.url)) return true; }); // 前からあるアプリの控えができるまで
   await p.context().setOffline(true);
   await p.reload();
   await p.locator(".hero-live").waitFor();

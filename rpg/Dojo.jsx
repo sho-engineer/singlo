@@ -1,4 +1,7 @@
 // コブシ道場: 音程の稽古と技の稽古。お手本 → 自分の声の線 → 実測で合否
+import { noMic } from "./tally";
+import { micWhy } from "./mic";
+import { Oops } from "./Oops";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Volume2, Mic, Square } from "lucide-react";
 import { yin, hz } from "../sound";
@@ -20,7 +23,7 @@ export function Dojo({ save, onPass, onBack, only, start, onNext }) {
         <button className="back" onClick={onBack}><ArrowLeft size={19} />もどる</button>
         <h1>コブシ道場</h1>
         <img className="master" src={art("shihan")} alt="コブシ師範" />
-        <p className="saying">「うまく歌うな。届くように歌え」</p>
+        <p className="saying"><span className="nb">「うまく歌うな。</span><span className="nb">届くように歌え」</span></p>
         <div className="belt" style={{ "--belt": BELTS[belt.i][2] }}>
           <i aria-hidden="true" />
           <p><b>{BELTS[belt.i][0]}</b>{next ? `あと ${next[1] - belt.n} 段で${next[0]}` : "すべての稽古を修めました"}</p>
@@ -147,10 +150,10 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
       ctx = new AudioContext();
       await ctx.resume();
       if (withMic) stream = await microphone();
-    } catch {
+    } catch (e) {
       end();
       setState("idle");
-      return setError("マイクを使えません。ブラウザのマイク許可を確認してください。");
+      noMic(); return setError(micWhy(e));
     }
     if (dead) return stream?.getTracks().forEach((t) => t.stop());
     // お手本 → 3つ数える → 自分の番（この間は何も鳴らさないので、スピーカーの音は入らない）
@@ -204,7 +207,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
             <p>{res.advice}</p>
           </div>
         )}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <Oops text={error} />}
         <div className="acts">
           {busy ? <button className="go" onClick={() => { stop.current(); }}><Square size={17} />止める</button> : <button className="go" onClick={() => start(true)}><Mic size={20} />{res ? "もう一度" : "稽古をはじめる"}</button>}
           <button disabled={busy} onClick={() => start(false)}><Volume2 size={19} />お手本</button>

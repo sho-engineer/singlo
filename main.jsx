@@ -1,4 +1,3 @@
-import "./migrate";
 import { LiveHome, GameGrid } from "./Live";
 import { savedVideos } from "./youtube";
 import { Discover } from "./Discover";
@@ -12,7 +11,6 @@ import { Remote, useHost } from "./Remote";
 import { Range, Radar, Radar5, fiveAxes } from "./Coach";
 import { Rpg } from "./rpg/Rpg";
 import React, { useState, useEffect } from "react";
-import { createRoot } from "react-dom/client";
 import {
   House,
   Compass,
@@ -108,7 +106,7 @@ function Recording({ id, remove }) {
     )
   );
 }
-function App() {
+export default function App() {
   const account = useAccount();
   const [external, setExternal] = useState(""),
     [api, setApi] = useState(false);
@@ -920,8 +918,6 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 
 // この曲のこれまでの最高点（今回の結果は除く。記録がなければ undefined）
 function bestBefore(history, r) {

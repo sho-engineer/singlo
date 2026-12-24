@@ -7,9 +7,21 @@
     <meta name="description" content="声で戦うカラオケRPG。サビを盗まれた港町に、歌で朝を取り戻す。" />
     <meta property="og:type" content="website" /><meta property="og:site_name" content="サビどろぼう" /><meta property="og:title" content="サビどろぼう" /><meta property="og:description" content="うまく歌うな。届くように歌え。" />
     <meta property="og:url" content="https://sabidorobou.vercel.app/app/" /><meta property="og:image" content="https://sabidorobou.vercel.app/og/ja.jpg" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/rpg/font/yuji.woff2" />
+    <style>
+      /* 読みこみ中の表紙。React が出たら、本物の表紙に置きかわる */
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 22px; background: linear-gradient(#3b3a6b, #a4574f 52%, #16203f 70%, #0c1530); color: #fff6e0; text-align: center; }
+      .boot b { font: 400 clamp(58px, 17vw, 132px)/1.05 "Yuji First", serif; text-shadow: 0 3px 0 #7a2412, 0 6px 26px #2a0c06; white-space: nowrap; }
+      .boot i { width: 132px; height: 3px; border-radius: 3px; overflow: hidden; background: #ffffff2e; } .boot i::after { content: ""; display: block; width: 40%; height: 100%; background: #f3cf86; animation: boot 1.2s ease-in-out infinite alternate; } @keyframes boot { to { transform: translateX(150%); } }
+    </style>
+    <script>
+      // 表紙でいちばん大きい絵だけ、先に頼んでおく
+      try { var h = JSON.parse(localStorage.rpg || "{}").hero === "hero_f" ? "hero_f" : "hero_m"; if (!/^#(singlo|remote)/.test(location.hash)) [matchMedia("(max-aspect-ratio: 9/10)").matches ? "stage-dawn" : "bg-dawn", h].forEach(function (n) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "/rpg/" + n + ".webp"; document.head.appendChild(l); }); } catch (e) {}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/main.jsx"></script>
+    <div id="root"><div class="boot" role="status" aria-label="読みこんでいます"><b>サビどろぼう</b><i></i></div></div>
+    <noscript>サビどろぼうを遊ぶには、ブラウザの設定で JavaScript を使えるようにしてください。</noscript>
+    <script type="module" src="/start.jsx"></script>
   </body>
 </html>

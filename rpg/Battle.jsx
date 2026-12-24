@@ -1,4 +1,7 @@
 // サビバトル: 1フレーズ歌うごとに、実測した正確さで攻撃が決まる
+import { noMic } from "./tally";
+import { micWhy } from "./mic";
+import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Headphones, Volume2, Mic, Minus, Plus, Pause, AudioLines, RotateCcw } from "lucide-react";
 import { yin } from "../sound";
@@ -38,7 +41,7 @@ const RANK = { easy: 1, normal: 2, hard: 3 };
 function words(canvas, geo, page, pos) {
   if (!geo) return;
   const g = canvas.getContext("2d"), px = Math.max(12, Math.min(17, geo.w * 0.03));
-  g.font = `800 ${px}px "Noto Sans JP Variable", sans-serif`;
+  g.font = `800 ${px}px "Noto First", "Noto Sans JP Variable", sans-serif`;
   g.textAlign = "center";
   g.textBaseline = "top";
   g.lineJoin = "round";
@@ -53,7 +56,7 @@ function words(canvas, geo, page, pos) {
 }
 
 // track = 曲えらびで選んだ、バーのある歌（なければ、その場面の歌）。onWon = 勝ったあとを物語にまかせるとき
-export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
+export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip }) {
   const [whole, setWhole] = useState(true), free = step.free, base = track || (free ? classicBy(step.song) : SONGS[step.song]), short = step.boss && base.sabi && SONGS[base.sabi], // short = 話のさいごの戦いで、サビだけを選んだときの版
     song = short && !whole ? short : base, pages = pagesOf(song), lineOf = (p) => song.lines[p.notes[0].i],
     first = song.notes[0].t, tick = song.meter === 6 ? 3 : 1, // 歌い出しの拍と、数える間隔
@@ -115,10 +118,10 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
       ctx = new AudioContext();
       await ctx.resume();
       stream = await microphone();
-    } catch {
+    } catch (e) {
       ctx?.close();
       live.current.busy = false;
-      return setError("マイクを使えません。ブラウザのマイク許可を確認してください。");
+      noMic(); return setError(micWhy(e));
     }
     setError("");
     // 拍子木のあと、太鼓の一打で始まる
@@ -403,7 +406,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
           </div>
           {step.boss && window.MediaRecorder && <label className="keep"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>今の歌声を、この端末に残す<small>あとの話で、昔の自分と一緒に歌えます。どこにも送りません。記憶の図書館でいつでも消せます。</small></span></label>}
           </Roll>
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && <Oops text={error} onSkip={onSkip} />}
           <div className="acts">
             <button className="go" onClick={sing}><Mic size={20} />歌う</button>
             {onBack && <button className="quietbtn" onClick={onBack}>曲をえらび直す</button>}

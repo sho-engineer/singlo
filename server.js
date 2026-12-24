@@ -180,7 +180,7 @@ app.post("/api/coach", (req, res) => {
     if (m.method === "turn/completed") finish(out ? 200 : 502);
   });
 });
-youtubeSearch(app);
+youtubeSearch(app, { count: memoryCount() });
 app.get("/zero", (req, res) => res.redirect("/" + (req.originalUrl.match(/\?.*/)?.[0] || ""))); // 前のURL
 app.use(express.static("dist"));
 const server = app.listen(process.env.PORT || 3000, "0.0.0.0");

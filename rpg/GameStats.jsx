@@ -12,6 +12,13 @@ function Table({ title, dim, names, g, note }) {
   const keys = [...new Set(Object.keys(g).filter((k) => k.startsWith(dim + "=")).map((k) => k.slice(dim.length + 1, k.indexOf("|"))))].map((k) => [k, (x) => g[`${dim}=${k}|${x}`] || 0]).sort((a, b) => b[1]("start") - a[1]("start") || b[1]("open") - a[1]("open") || (a[0] < b[0] ? -1 : 1));
   return <section className="wide"><h2>{title}</h2>{note && <p className="sub">{note}</p>}{keys.length ? <div className="scroll stopat"><table><thead><tr><th scope="col"></th><th scope="col">はじめた</th>{clears(() => 0).map((_, i) => <th scope="col" key={i}>{i + 1}話<br />終えた</th>)}<th scope="col" className="where">いちばん止まっている場面</th></tr></thead><tbody>{keys.map(([k, v]) => { const w = worst(stops(v), 1)[0]; return <tr key={k}><th scope="row">{names[k] || k}{w && <small className="under">{w.ep}話　{w.name} <span>{num(w.stop)}人</span></small>}</th><td>{num(v("start"))}</td>{clears(v).map((n, i) => <td key={i}>{num(n)}</td>)}<td className="where">{w ? <>{w.ep}話　{w.name}<small>{num(w.stop)}人</small></> : "―"}</td></tr>; })}</tbody></table></div> : <p>まだありません。</p>}</section>;
 }
+const AT = { title: "表紙", town: "町", karaoke: "好きな曲で戦う", dojo: "道場", other: "そのほかの画面" }, BY = { ios: "iPhone・iPad", android: "Android", chrome: "Chrome（PC）", firefox: "Firefox", safari: "Safari（Mac）", other: "そのほか" };
+// 画面が止まった・エラーが出た場所。多い順に12件
+export function Troubles({ e }) {
+  const m = {}; for (const k in e) { const [at, kind, by, ...t] = k.split("|"), id = at + "|" + t.join("|"), x = (m[id] ||= { at, text: t.join("|"), n: 0, stop: 0, by: {} }); x.n += e[k]; if (kind === "stop") x.stop += e[k]; x.by[by] = (x.by[by] || 0) + e[k]; }
+  const list = Object.values(m).sort((a, b) => b.stop - a.stop || b.n - a.n), name = (id) => { const s = STEPS.find((s) => s.id === id); return s ? `第${s.ep}話　${s.name}` : AT[id] || id; };
+  return <section className="troubles" id="troubles"><h2>不具合</h2>{!list.length ? <p className="empty">この期間に、届いた不具合はありません。</p> : <><p className="sub">「止まった」は、画面が出せなくなって、やり直しの案内を出した回数です。</p><ul>{list.slice(0, 12).map((x) => <li key={x.at + x.text} className={x.stop ? "stop" : ""}><b>{name(x.at)}</b><em>{x.stop ? `止まった ${num(x.stop)}回` : `${num(x.n)}回`}</em><span>{Object.entries(x.by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${BY[k] || k} ${num(n)}`).join("　")}</span><code>{x.text}</code></li>)}</ul></>}</section>;
+}
 export function Game({ g }) {
   const [ep, setEp] = useState(1), v = (k) => g[k] || 0, all = stops(v), top = worst(all), start = v("start"), max = Math.max(1, ...all.map((r) => r.came)), rows = all.filter((r) => r.ep === ep), one = clears(v)[0], fights = STEPS.filter((s) => s.type === "battle");
   return <section className="game" id="game"><h2 className="part">ゲーム</h2>
@@ -24,6 +31,7 @@ export function Game({ g }) {
     <div className="two">
       <section><h2>戦いの勝ち負け</h2><p className="sub">回数です。同じ人が何度も挑めば、その数だけ増えます。</p><div className="scroll"><table><thead><tr><th scope="col"></th><th scope="col">勝ち</th><th scope="col">負け</th><th scope="col">とばした</th><th scope="col">勝率</th></tr></thead><tbody>{fights.map((s) => { const w = v("win:" + s.id), l = v("lose:" + s.id); return <tr key={s.id}><th scope="row">{s.ep}話　{s.name}</th><td>{num(w)}</td><td>{num(l)}</td><td>{num(v("pass:" + s.id))}</td><td>{pct(w, w + l)}</td></tr>; })}</tbody></table></div></section>
       <Bars title="どの歌で戦ったか" note="回数です。曲名は集めていません。" rows={[["YouTube・自分の曲", "own"], ["みんなの歌", "minna"], ["ゲームの歌", "game"], ["声が入らなかった", "quiet"]].map(([t, k]) => [t, v("song:" + k), pct(v("song:" + k), ["own", "minna", "game", "quiet"].reduce((a, x) => a + v("song:" + x), 0))])} />
+      <Bars title="つまずいた所" note="台数です。1台につき1回だけ数えます。" of={Math.max(1, start)} rows={[["マイクを使えなかった", "mic:no"], ["YouTubeの動画を開けなかった", "yt:no"]].map(([t, k]) => [t, v(k), pct(v(k), start)])} />
       <Table title="だれが、どこから来たか" dim="src" names={SRC} g={g} note="ゲームのURLの最後に ?from=t01 のように付けて配ると、その名前ごとに、どこで止まったかが分かれます（半角英数字）。" />
       <Table title="端末" dim="dev" names={DEV} g={g} />
     </div></section>;

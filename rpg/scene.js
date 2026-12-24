@@ -232,6 +232,7 @@ export class Scene {
     // 背景。場面が変わるときは、前の絵から溶けて変わる
     const mix = still ? 1 : Math.min(1, (t - this.turned) / 1.6);
     const back = (n, a) => { const i = sprite("stage-" + n); if (!i.naturalWidth || a <= 0) return; g.globalAlpha = a; const W = PAINT + 16; g.drawImage(i, -8, -8, W, (W * i.naturalHeight) / i.naturalWidth); g.globalAlpha = 1; };
+    if (!sprite("stage-" + stage).naturalWidth) { const q = g.createLinearGradient(0, 0, 0, 1100); q.addColorStop(0, "#141c45"); q.addColorStop(0.5, "#3a2a55"); q.addColorStop(0.62, "#1a2348"); q.addColorStop(1, "#0a1030"); g.fillStyle = q; g.fillRect(-20, -20, PAINT + 40, 2400); } // 絵がまだ届かないとき（電波なしなど）は、夜の色だけ
     if (mix < 1) back(this.before, 1);
     back(stage, mix);
     this.color(g, t, still);

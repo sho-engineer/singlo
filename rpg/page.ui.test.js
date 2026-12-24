@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || "/
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block" }), errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.addInitScript(() => (localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5, xp: 200, clues: ["clock"] })));
+  await page.addInitScript(() => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5, xp: 200, clues: ["clock"] }); });
   const shot = async (n) => { if (SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOT}-${n}.png` }); } };
   const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".sheet, .desk")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "横にはみ出さない: " + n);
   const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));

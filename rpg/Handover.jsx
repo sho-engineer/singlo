@@ -4,11 +4,11 @@ import { Cloud, CloudOff, LogIn, LogOut, Smartphone, Trash2, UserPlus } from "lu
 import { Room } from "./Places";
 import { amb } from "./amb";
 import { cloud, about, snapshot } from "./cloud";
+import { useCloud } from "./useCloud";
 import { art } from "./ui";
 
 let gsi; // Googleのボタンは、この画面を開いて、使えるときだけ読み込む
 const google = () => (gsi ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = () => ok(window.google); s.onerror = no; document.head.appendChild(s); }));
-export function useCloud() { const [, f] = useState(0); useEffect(() => cloud.on(() => f((n) => n + 1)), []); return cloud; }
 const when = (t) => new Date(t).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 function Pick({ title, icon, d, at, onPick }) {

@@ -44,7 +44,7 @@ function fit(L, p, h, id) {
 // 看板は1枚の板に描いてから、縦の細い帯に分けて、絵の看板の形に合わせる
 const boards = new Map();
 function boardOf(p, wide) {
-  const key = p.id + wide, ready = document.fonts?.check?.('400 40px "Yuji Boku"', "歌") !== false, had = boards.get(key);
+  const key = p.id + wide, ready = document.documentElement.dataset.letters === "all" && document.fonts?.check?.('400 40px "Yuji First", "Yuji Boku"', NAMES[p.id] || p.sign || "歌") !== false, had = boards.get(key);
   if (had && had.ready === ready) return had.c;
   const c = document.createElement("canvas"), w = (c.width = 520), h = (c.height = wide ? 210 : 270), g = c.getContext("2d"), s = NAMES[p.id] || p.sign, color = p.color || "#46506b";
   g.fillStyle = wide ? "#1c120e" : "#3a2418"; g.fillRect(0, 0, w, h);
@@ -55,7 +55,7 @@ function boardOf(p, wide) {
   if (wide) { const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, "rgba(255,196,110,.42)"); v.addColorStop(0.5, "rgba(255,170,80,.08)"); v.addColorStop(1, "rgba(8,6,20,.4)"); g.fillStyle = v; g.fillRect(16, 16, w - 32, h - 32); }
   else { g.fillStyle = color; g.fillRect(16, h - 46, w - 32, 30); }
   const rows = !wide && s.length > 5 ? [s.slice(0, Math.ceil(s.length / 2)), s.slice(Math.ceil(s.length / 2))] : [s], px = Math.min(wide ? 150 : rows.length > 1 ? 104 : 150, 460 / Math.max(...rows.map((q) => q.length)));
-  g.font = `400 ${px}px "Yuji Boku", serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = wide ? "#ffe7bd" : "#1d1512";
+  g.font = `400 ${px}px "Yuji First", "Yuji Boku", serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = wide ? "#ffe7bd" : "#1d1512";
   rows.forEach((q, k) => g.fillText(q, w / 2, (wide ? h / 2 : (h - 30) / 2) + (k - (rows.length - 1) / 2) * px * 1.06 + 4));
   boards.set(key, { c, ready });
   return c;

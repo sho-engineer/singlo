@@ -20,8 +20,10 @@ export function clipOf(x, rate, end, sec = SPAN) {
 // 画面の線に使う、声の大きさ（0〜1）
 export const wave = (x, from, to, top, n = 64) => Array.from({ length: n }, (_, i) => { const a = from + Math.floor(((to - from) * i) / n), b = from + Math.floor(((to - from) * (i + 1)) / n); let s = 0; for (let k = a; k < b; k++) s += x[k] ** 2; return Math.min(1, Math.sqrt(s / Math.max(1, b - a)) / top); });
 // 流せる形にする。録音が読めない・声が入っていないときは null
-export async function openMine(ep, ctx) {
-  const take = kept[ep]; if (!take || !ctx) return null;
+export const takeOf = (ep) => kept[ep] || null;
+export const openMine = (ep, ctx) => openTake(kept[ep], ctx);
+export async function openTake(take, ctx) {
+  if (!take || !ctx) return null;
   try {
     if (!take.ready) {
       const buf = await ctx.decodeAudioData(await (await take.blob).arrayBuffer()), x = buf.getChannelData(0), c = clipOf(x, buf.sampleRate, take.end);

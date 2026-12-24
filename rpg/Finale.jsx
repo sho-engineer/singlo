@@ -7,6 +7,7 @@ import { nameOf } from "./hero";
 import { lit } from "./scene";
 import { moodOf } from "./mood";
 import { Listener } from "./Listener";
+import { ClipButton } from "./Clip";
 import { Stage } from "./Stage";
 import { keepVoice, dropVoice } from "./myvoice";
 import { Brush, Roll, art, named } from "./ui";
@@ -15,7 +16,7 @@ import { amb } from "./amb";
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
 export function Result({ r, save, children }) {
   const you = nameOf(save), up = r.after.level > r.from, [kept, all] = r.kept || [0, 0],
-    head = !r.heard ? "声を測れませんでした" : r.lost ? "声を、持っていかれた" : r.won ? "" : r.beaten ? `${r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
+    head = !r.heard ? "声を測れませんでした" : r.lost ? "声を、持っていかれた" : r.won ? "" : r.beaten ? `${"〇一二三四五六七八九十"[r.beaten] ?? r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
   const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
   return (
     <>
@@ -41,6 +42,7 @@ export function Result({ r, save, children }) {
         </dl>
         {r.bars && <p className="note">いまの歌声を、次に歌うときのバーにしました。</p>}
         <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
+        {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で、予告編をつくる</ClipButton>}
       </>}
       <details className="more" open={!r.won}>
         <summary>くわしく</summary>
@@ -62,7 +64,7 @@ export function Result({ r, save, children }) {
 function Word({ w }) {
   const [t, setT] = useState(w.ask ? null : w.text);
   useEffect(() => { if (!w.ask) return; let on = true; Promise.race([w.ask, new Promise((ok) => setTimeout(ok, 2000, null))]).then((x) => on && setT(x?.say ? { ai: x.say } : w.text)); return () => { on = false; }; }, []);
-  return <p className="word"><span className={"round " + w.face}><img src={art(w.face)} alt="" /></span><span><small>{w.who}{t?.ai && <i className="byai">AI</i>}</small>{t?.ai || t || "……"}</span></p>;
+  return <p className="afterword"><span className={"round " + w.face}><img src={art(w.face)} alt="" /></span><span><small>{w.who}{t?.ai && <i className="byai">AI</i>}</small>{t?.ai || t || "……"}</span></p>;
 }
 // 話のおわりに、いまの歌声を流すか
 function ToEnd({ ep, take }) {

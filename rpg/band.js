@@ -2,7 +2,7 @@
 import { hz } from "../sound.js";
 const ROOT = { C: 48, Dm: 50, Em: 52, E: 52, F: 53, G: 55, Am: 57 };
 export const triad = (name) => { const r = ROOT[name]; return [r, r + (name.endsWith("m") ? 3 : 4), r + 7]; };
-export function band(ctx, s, { key = 0, back = 0.6, guide = 0 } = {}) {
+export function band(ctx, s, { key = 0, back = 0.6, guide = 0, to: dest = ctx.destination } = {}) {
   const sec = 60 / s.bpm, start = ctx.currentTime + 0.12,
     mix = ctx.createDynamicsCompressor(), out = ctx.createGain(), master = ctx.createGain(), mel = ctx.createGain(), dirt = ctx.createWaveShaper(), low = ctx.createBiquadFilter();
   master.gain.value = back;
@@ -14,7 +14,7 @@ export function band(ctx, s, { key = 0, back = 0.6, guide = 0 } = {}) {
   master.connect(mix);
   mel.connect(mix);
   out.gain.value = 0.9; // 音が割れないように
-  mix.connect(out).connect(ctx.destination);
+  mix.connect(out).connect(dest);
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   let seed = 7; // 太鼓の音色用のノイズ
   const d = noise.getChannelData(0);

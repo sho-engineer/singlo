@@ -38,7 +38,7 @@ export function Craft({ save, onBack, onBuy, onEquip }) {
 }
 function Items({ save, ids, onEquip, onBuy }) {
   return Object.entries(SLOTS).map(([slot, name]) => (
-    <section key={slot}><h2>{name}</h2><ul className="lessons items">
+    <section key={slot}><h2>{name}</h2>{!ids.some((id) => ITEMS[id].slot === slot) && <p>まだ持っていません。町の楽器工房で、手に入ります。</p>}<ul className="lessons items">
       {ids.filter((id) => ITEMS[id].slot === slot).map((id) => {
         const it = ITEMS[id], have = save.items.includes(id), on = save.equip[slot] === id;
         return (

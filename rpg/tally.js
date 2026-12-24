@@ -16,6 +16,7 @@ export function begin(best) {
 }
 export function hit(name) { if (!on) return; wait.push(name); clearTimeout(timer); timer = setTimeout(flush, 1500); }
 export function once(name) { if (!on || mem.done.includes(name)) return; mem.done.push(name); keep(); hit(name); } // この端末で一度だけ
+export const noMic = () => once("mic:no"), noTube = () => once("yt:no");
 export function mark(kind, id) { if (!on) return; if (mem.at !== id) { mem.at = id; mem.marks = []; } if (mem.marks.includes(kind)) return; mem.marks.push(kind); keep(); hit(kind + ":" + id); } // 同じ場面で一度だけ
 function flush() {
   clearTimeout(timer); if (!wait.length) return; const e = wait.splice(0, 40), b = new Blob([JSON.stringify({ of: "game", e, dev: device(), src: mem.from })], { type: "application/json" });

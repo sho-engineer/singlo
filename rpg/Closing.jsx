@@ -5,7 +5,8 @@ import { EPISODES, MADE, TITLE } from "./story";
 import { amb } from "./amb";
 import { still } from "./Stage";
 import { nameOf } from "./hero";
-import { hasVoice, openMine, playMine, stopMine } from "./myvoice";
+import { hasVoice, openMine, playMine, stopMine, takeOf } from "./myvoice";
+import { ClipButton } from "./Clip";
 import { Backdrop, art } from "./ui";
 
 export const EPNO = ["一", "二", "三", "四", "五", "六"];
@@ -56,6 +57,7 @@ export function Closing({ ep, save, onNext, onTown }) {
             {ready && <button className="go" onClick={onNext}>次の話へ<ChevronRight size={22} /></button>}
             <button className={ready ? "" : "go"} onClick={onTown}><Footprints size={20} />町を歩く</button>
           </div>
+          <ClipButton take={takeOf(ep)} save={save} ep={ep}>15秒の予告編をつくる</ClipButton>
         </div>
       </div>
       <p className="lastword">{left}</p>

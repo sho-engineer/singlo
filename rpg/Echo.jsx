@@ -1,4 +1,7 @@
 // ロロのまねっこ: 戦いの最後の一撃。ロロが歌うひとふしを、自分の高さで返す。自分の番は、何も鳴らさない
+import { noMic } from "./tally";
+import { micWhy } from "./mic";
+import { Oops } from "./Oops";
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic, Flame, Drum, Ear } from "lucide-react";
 import { yin } from "../sound";
@@ -46,10 +49,10 @@ export function Echo({ step, save, onDone, onExit }) {
       await r.ctx.resume();
       r.stream = await microphone();
       r.lolo = await Promise.race([openVoice(r.ctx, song.id), new Promise((f) => setTimeout(f, 2500, null))]);
-    } catch {
+    } catch (e) {
       stop();
       setPhase("ready");
-      return setError("マイクを使えません。ブラウザのマイク許可を確認してください。");
+      noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
     const ctx = r.ctx, an = ctx.createAnalyser(), buf = new Float32Array(2048), long = Math.ceil(span / 4) * 4, demo = ctx.currentTime + 0.35, small = trick === "lamp" && k > 0;
@@ -110,7 +113,7 @@ export function Echo({ step, save, onDone, onExit }) {
         {say ? <p className="lolosay" role="status"><img src="/rpg/lolo.webp" alt="" /><span>{say}</span></p> : <p className="whose" aria-live="polite">{text === ui.n && ui.n ? <b key={ui.n} className={"beatno" + (ui.silent ? " silent" : "")}>{ui.silent && ui.n > 4 && tries === 0 ? "・" : ui.n}</b> : text}</p>}
         <canvas ref={canvas} className="board" role="img" aria-label="ロロのひとふしと、自分の声" />
         {rows.map((r, i) => <p key={i} className="songline" style={{ "--n": widthOf(r.map((q) => q.x).join("")) }}>{r.map((q, k) => <span key={k} className={ui.pos >= q.t ? "sung" : ""}>{q.x}</span>)}</p>)}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <Oops text={error} />}
         <div className="acts">
           {["ready", "next", "again"].includes(phase) && <button className="go" onClick={() => start()}><Mic size={20} />{phase === "ready" ? "まねっこをはじめる" : phase === "next" ? "小さな声で歌う" : "もう一回"}</button>}
           {phase !== "hit" && <button className="quietbtn" onClick={() => { stop(); onDone({ ok: false, tries, skipped: true }); }}>まねっこを飛ばす</button>}
@@ -146,7 +149,7 @@ function paint(c, notes, span, { pos = null, demo, samples = [], off = 0, sec = 
       if (loud) { g.strokeStyle = "rgba(196,234,255,.8)"; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy - 2, 7, 0, 7); g.stroke(); }
       else { const q = g.createRadialGradient(cx, cy, 0, cx, cy, 18); q.addColorStop(0, "rgba(255,240,196,.95)"); q.addColorStop(0.35, "rgba(255,190,92,.6)"); q.addColorStop(1, "rgba(255,160,60,0)"); g.fillStyle = q; g.fillRect(cx - 18, cy - 18, 36, 36); g.fillStyle = "#fff2c8"; g.beginPath(); g.moveTo(cx, cy - 10); g.quadraticCurveTo(cx + 6, cy, cx, cy + 6); g.quadraticCurveTo(cx - 6, cy, cx, cy - 10); g.fill(); }
     }
-    g.font = `800 ${size}px "Noto Sans JP Variable", sans-serif`; g.textAlign = "center"; g.textBaseline = "top"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "rgba(8,14,34,.9)"; g.fillStyle = done ? "#fff" : "#c9cfe6";
+    g.font = `800 ${size}px "Noto First", "Noto Sans JP Variable", sans-serif`; g.textAlign = "center"; g.textBaseline = "top"; g.lineWidth = 4; g.lineJoin = "round"; g.strokeStyle = "rgba(8,14,34,.9)"; g.fillStyle = done ? "#fff" : "#c9cfe6";
     g.strokeText(n.x, (l + r) / 2, y(n.p) + T / 2 + 3); g.fillText(n.x, (l + r) / 2, y(n.p) + T / 2 + 3);
   }
   // 自分の声の線

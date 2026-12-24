@@ -4,9 +4,10 @@ import { X, FastForward, ChevronDown, NotebookPen, Volume2, VolumeX, ScrollText 
 import { WHO, CLUES } from "./story";
 import { amb } from "./amb";
 import { conf, still } from "./config";
-import { Backdrop, PAINT, art } from "./ui";
+import { Backdrop, art } from "./ui";
+import { NOBODY, ahead } from "./later";
 
-const NOBODY = ["me", "tape", "sensei"], INSIDE = { counter: ["shihan"] }; // 絵のない人／背景の絵の中にいる人
+const INSIDE = { counter: ["shihan"] }; // 背景の絵の中にいる人
 const QUIET = { hero_f: "hero_f2" }; // ふだんは口を閉じた顔。台本に joy とある行だけ、笑った顔
 // 1行の文。男の子の主人公の言い方（m）、まだ自分の歌を歌っていないときの言い方（ns）
 export const textOf = ([, raw, act = {}], { name, hero, song }) => ((!song && act.ns) || (hero === "hero_m" && act.m) || raw).replaceAll("{name}", name).replaceAll("{song}", song || "あの歌");
@@ -42,7 +43,7 @@ export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onE
   }, [i]);
   useEffect(() => { amb.scene(bg, wet); }, [bg, wet]);
   // 次に出てくる絵を、先に読んでおく
-  useEffect(() => { if (QUIET[hero]) new Image().src = art(QUIET[hero]); for (const [sp, , a = {}] of lines) { for (const n of [a.show, sp]) if (n && WHO[n] !== undefined ? !NOBODY.includes(n) : n) new Image().src = art(n); if (PAINT[a.bg]) PAINT[a.bg].forEach((p) => p && (new Image().src = art(p))); } return () => amb.leave(); }, []);
+  useEffect(() => { if (QUIET[hero]) new Image().src = art(QUIET[hero]); ahead(step, hero); return () => amb.leave(); }, []);
   const done = () => { if (gone.current) return; gone.current = true; onDone(); };
   // 話の終わり: 文が出きったら、余韻を残さずに切る
   useEffect(() => {

@@ -138,6 +138,20 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 | 職業・スキルツリー・仲間の育成・AIボイトレとの連携、オンラインRPG、商用化 | 未着手 |
 | 実機・実際の歌声・スピーカーの音が入る部屋での確認 | 未確認 |
 
+### 画面の読みこみ
+- 入口は `start.jsx`。まず表紙だけを読み、ほかの画面（`rpg/pages.js`）・残りの書体（`rpg/fonts.js`）・次の場面の絵は、表紙が出たあとに読みます（`rpg/later.js`）。前からある歌唱アプリ（`main.jsx`）は `#singlo` と `#remote=` のときだけ読みます。
+- 表紙で使う字だけの小さな書体は `rpg/font/`。表紙の言葉を変えたら `tool/firstfont.py` で作りなおします。
+- 電波が切れたときの控え（`/sw.js`）は、組み立てのたびに `tool/sw.js` から作ります（`tool/sw.mjs`）。版が変わると、古い控えは消えます。
+- 使っている部品の著作権表示は、組み立てのときに `/licenses.txt` へまとめます（`tool/licenses.mjs`）。
+
+### きまりと、見張り
+- プライバシーと利用のきまりは `/privacy/`（日本語・英語）。はじめて遊ぶときに、同意の画面が一度だけ出ます（`rpg/Before.jsx`、`rpg/agree.js`）。きまりを変えたら、日付を `rpg/agree.js` で上げると、もう一度出ます。
+- 画面が止まったら、続きから始められる案内を出します（`rpg/Safe.jsx`）。止まった場所だけを `/api/stats` に送り、`/office/` で見られます（`rpg/watch.js`）。せりふ・名前・声・曲名は送りません。
+- マイクを使えないときは、わけに合わせて直し方を出します。LINE や X などのアプリの中で開いたときは、外のブラウザで開く案内を出します（`rpg/mic.js`、`rpg/Oops.jsx`）。
+
+### 15秒の予告編
+戦いに勝ったあとや話のおわりに、自分の歌声で町に色がもどる縦の動画（720×1280）をつくれます（`rpg/clip.js`、`rpg/Clip.jsx`）。端末の中だけで組み立て、どこにも送りません。YouTubeの音は入りません（スピーカーで伴奏を流したときは、伴奏が混ざるのでつくれません）。
+
 ### 物語
 - 台本は `rpg/ep1.js` `ep2.js` `ep3.js`（場面・謎・戦いの並びもここ）。まとめは `rpg/story.js`、作り終えた話の数は `MADE`。設定は `rpg/BIBLE.md`（ネタバレあり）。
 - 1行は `[話し手, 文, 演出]`。演出の `m` は男の子の主人公の言い方、`ns` はまだ自分の歌を歌っていないときの言い方、`ask` は選択肢。
@@ -168,7 +182,7 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 ### YouTubeで歌う
 - 伴奏は、公式プレーヤーで再生するYouTubeか、ほかの音（カラオケアプリ・テレビ・楽器・伴奏なし）。どちらも測るのは自分の歌声だけです。歌詞はこのアプリには出さず、動画やカラオケアプリの画面で見ます。
 - 歌う前に数秒、伴奏だけを聴いて、声とみなす大きさを決めます。伴奏が大きすぎるときは「測定不能」とします。曲の途中で伴奏が急に大きくなった場合は区別しきれないので、イヤホンを勧めています。
-- IFrame Player API（`ytplayer.js`）と Data API の検索（`/api/youtube`、環境変数 `YOUTUBE_API_KEY`）。プレーヤーには何も重ねず、音は取り出さず、画面を離れると止めます。報酬は測れた歌声だけで決まり、動画の視聴では増えません。動画の番号とサビの始まりは、歌本（端末の中）にだけ残します。
+- IFrame Player API（`ytplayer.js`）と Data API の検索（`/api/youtube`、環境変数 `YOUTUBE_API_KEY`）。検索の結果は14日のあいだ全員で使いまわし、新しい検索は1人1時間に15曲、全体で1日 `YOUTUBE_DAILY` 回（既定95回）までです。プレーヤーには何も重ねず、音は取り出さず、画面を離れると止めます。報酬は測れた歌声だけで決まり、動画の視聴では増えません。動画の番号とサビの始まりは、歌本（端末の中）にだけ残します。
 - 伴奏が消える時間には、公式プレーヤーの消音を数秒だけ使います（`rpg/Fight.jsx` の `MUTE`。`false` にすると動画には触れない）。**消音を名指しした規約の文は見つかっておらず、YouTubeへの確認はまだです。**
 - 一度歌うと、自分の声から作ったバーが次から出ます（`ytguide.js`）。端末の中だけに残します。
 - 歌への報酬と埋め込み動画の組み合わせ、楽曲のゲーム利用は、商用公開の前に規約と権利の確認が必要です。
@@ -183,7 +197,7 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 Webのゲームをそのまま開くアプリです（Trusted Web Activity）。ストア公開はまだです。
 - 組み立て: Android SDK を入れて `cd android && gradle assembleDebug`（確認用URLを開くときは `-PsiteHost=ホスト名`）
 - 公開用: 署名の鍵は環境変数 `UPLOAD_KEYSTORE` `UPLOAD_PASSWORD` `UPLOAD_ALIAS` で渡す（リポジトリに入れない）。`gradle bundleRelease`
-- 公開前に必要: 本番サイトへの反映、`/.well-known/assetlinks.json`（鍵の指紋。これがないとURL欄が出る）、プライバシーポリシー
+- 公開前に必要: 本番サイトへの反映、`/.well-known/assetlinks.json`（鍵の指紋。これがないとURL欄が出る）
 
 ### ご意見箱
 - 表紙とマイページから匿名で送れます（`feedback.js`、`/api/feedback`）。保存先はランキングと同じ Upstash Redis で、つながっていない環境では受け付けません。最新1000件だけを残し、名前・メール・IPアドレスは保存しません。同じ接続元からは1時間5通までです。
@@ -202,4 +216,4 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 
 ### テスト
 - 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node listen.test.js`、`node feedback.test.js`
-- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/page.ui.test.js`。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。
+- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。

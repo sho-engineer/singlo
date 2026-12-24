@@ -1,5 +1,8 @@
 // アンコール: 勝ったあと、1曲まるごと歌う。敵も、点数も、ごほうびもない。
 // 声が届いた長さだけ、出会った人がひとりずつ聴きに来る
+import { noMic } from "./tally";
+import { micWhy } from "./mic";
+import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Mic, Square, RotateCcw, Compass, Headphones } from "lucide-react";
 import { yin, arrange } from "../sound";
@@ -41,9 +44,9 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
       r.ctx = new AudioContext();
       await r.ctx.resume();
       r.stream = await microphone();
-    } catch {
+    } catch (e) {
       quit(); player.current?.pauseVideo?.(); setPhase("ready");
-      return setError("マイクを使えません。ブラウザのマイク許可を確認してください。");
+      noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
     const an = r.ctx.createAnalyser(), buf = new Float32Array(2048), phones = localStorage.rpgPhones === "1", key = own ? 0 : keyOf(song, save.voice).key, floor = gate || 0.012, from = own ? [] : song.lines.map((_, i) => song.notes.find((n) => n.i === i).t);
@@ -100,7 +103,7 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
             <p className="lead"><span className="nb">はじめから、終わりまで。</span><span className="nb">敵も、点数も、ありません。</span></p>
             <p className="tip"><Headphones size={20} /><span>{own && !yt ? "伴奏と歌詞は、いつもの画面で。なしでも歌えます。" : "伴奏は、イヤホンで聴くのがいちばん。"}</span></p>
           </Roll>
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && <Oops text={error} />}
           <div className="acts"><button className="go" onClick={start}><Mic size={20} />歌う</button><button className="quietbtn" onClick={() => leave(onBack)}>もどる</button></div>
         </section>}
         {phase === "result" && end && <section className="slip split result">

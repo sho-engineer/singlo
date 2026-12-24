@@ -10,6 +10,8 @@ export const PAINT = {
   room: ["bg-room"], dojo: ["bg-dojo"], counter: ["bg-counter"], home: ["bg-home"], store: ["bg-store"], class: ["bg-class"], music: ["bg-music"], hall: ["bg-hall"], bath: ["bg-bath"],
   "m-kitchen": ["bg-home"], "m-hill": ["bg-hill-day"], "m-phone": ["bg-phone"], "m-yard": ["bg-yard"], seat_f: ["cg-seat_f"], seat_m: ["cg-seat_m"],
 };
+// 縦長の画面か（styles の .backdrop と同じ境目）
+export const tallScreen = () => matchMedia("(max-aspect-ratio: 9/10)").matches;
 // pan = 縦長の画面で、絵の左右どこを見せるか（0〜100）
 export function Backdrop({ name, pan }) {
   const [wide, tall] = PAINT[name] || PAINT.street;

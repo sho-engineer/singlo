@@ -3,8 +3,41 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "redirects": [
-    { "source": "/zero", "destination": "/", "permanent": false },
-    { "source": "/zero/", "destination": "/", "permanent": false }
+    {
+      "source": "/zero",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/zero/",
+      "destination": "/",
+      "permanent": false
+    }
   ],
-  "rewrites": [{ "source": "/api/auth/:path*", "destination": "/api/auth?path=:path*" }]
+  "rewrites": [
+    {
+      "source": "/api/auth/:path*",
+      "destination": "/api/auth?path=:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(rpg|live|og)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ]
 }

@@ -29,7 +29,7 @@ export function Feedback({ step, onBack }) {
     </Room>
   );
 }
-const WHERE = { zero: "第0話サイト" };
+const WHERE = { zero: "第0話サイト", privacy: "きまりのページ" };
 // 届いた声（運営の部屋の中。rpg/Office.jsx）
 export function Inbox({ box }) {
   const [list, setList] = useState(box.items), [msg, setMsg] = useState(""), words = box.words;

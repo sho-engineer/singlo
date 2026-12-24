@@ -5,6 +5,7 @@ import { generateBattle, DIFFICULTY } from "../engine/songbattle";
 import { levelOf } from "./hero";
 import { SONGS } from "./songs";
 import { loadSongs, newSong, putSong, dropSong, CLASSICS, classicOf, classicBy, fits, clock } from "./songbook";
+import { semi } from "./core";
 import { hintsFor, recall } from "./jpop";
 import { feelOf, WILD } from "./hue";
 import { Hue, Hues, Heart, reach } from "./Hue";
@@ -92,7 +93,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
               </div>}
             </>}
             {tab === "all" && <>
-              {!step && <p className="tol">合格の幅 ±{DIFFICULTY[level][2]}¢</p>}
+              {!step && <p className="tol">音のずれは、{semi(DIFFICULTY[level][2])}までなら合格</p>}
               <ul className="songs">{sorted.map((s) => { const b = foes[s.id]; return (
                 <li key={s.id}><button className="song" onClick={() => onPick({ kind: "bar", song: s, level })}>
                   <b>{s.title}{save.won["q" + s.id + level] && !step && <Check size={17} aria-label="祓った" />}</b>

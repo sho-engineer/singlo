@@ -20,7 +20,7 @@ try {
     return r.fulfill({ json: { heard: true, verdict: "again", title: "夜明け前の声", loved: "のばした音の終わりが、そっと消えるところ。", wish: "もう少しゆっくりした歌も。" } });
   });
   await page.addInitScript(() => {
-    localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5 });
+    localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5 });
     navigator.mediaDevices.getUserMedia = async () => {
       const c = new AudioContext(), out = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain();
       await c.resume();
@@ -53,7 +53,7 @@ try {
   await press("もう一度歌う");
   // 4) YouTube: 検索 → 埋め込み不可の案内 → 共有リンクで開く → サビの始まりを決める
   await button(/^YouTube/).click(); assert.equal(await page.locator("#ytq").inputValue(), "試験の曲", "書いた曲名が、検索のことばになる");
-  await press("検索"); await page.getByText("埋め込み不可の曲").waitFor(); assert.deepEqual(asked, ["試験の曲"]);
+  await page.getByText("埋め込み不可の曲").waitFor(); assert.deepEqual(asked, ["試験の曲"], "YouTubeを押すと、書いた曲名で1回だけ探す");
   await shot("yt-search"); await fits("search");
   await button(/埋め込み不可の曲/).click(); await page.getByText("再生が許可されていません").waitFor();
   assert.equal(await button("歌う").count(), 0); await button("ほかの音で歌う").waitFor();

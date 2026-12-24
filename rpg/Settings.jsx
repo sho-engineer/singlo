@@ -4,8 +4,9 @@ import { Bot, Cloud, ChevronRight, CloudRain, Swords, Type, Sparkles, Volume2, V
 import { Room } from "./Places";
 import { amb } from "./amb";
 import { conf, setConf } from "./config";
-import { useCloud } from "./Handover";
+import { useCloud } from "./useCloud";
 import { talkOn } from "./aitalk";
+import { PAGE } from "./agree";
 
 const ROWS = [
   ["air", "雨や波の音", CloudRain, [[0, "なし"], [0.5, "小さい"], [1, "ふつう"], [1.7, "大きい"]]],
@@ -41,7 +42,7 @@ export function Settings({ onBack, backLabel, rain, onAccount }) {
       {sky.state !== "off" && <button className="bigswitch" onClick={onAccount}><Cloud size={22} /><b>引き継ぎ</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "続きをえらぶ" : "未ログイン"}</span><ChevronRight size={20} /></button>}
       <p className="fine">歌っているあいだ、効果音は自動で小さくなります。</p>
       <p className="fine">ゲームをよくするために、どの場面まで進んだかの「数」だけを数えています。名前、声、歌った曲は送りません。</p>
-      <p className="fine">ロロの歌声　VOICEVOX:満別花丸</p>
+      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーと利用のきまり</a>　ロロの歌声　VOICEVOX:満別花丸</p>
     </Room>
   );
 }

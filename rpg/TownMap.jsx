@@ -21,7 +21,7 @@ export function TownMap({ x, goal, known, onGo, onClose }) {
           <path className="road" d={ROAD} />
         </svg>
         {PLACES.map((p) => { const [a, b, s] = AT[p.id], ok = known(p); return <button key={p.id} disabled={!ok} className={"spot to-" + s + (goal === p.id ? " goal" : "")} style={{ left: a + "%", top: b + "%" }} onClick={() => onGo(p)}><i aria-hidden="true" /><span>{ok ? p.name : "？？？"}{goal === p.id && <small>目的地</small>}</span></button>; })}
-        <b className="here" style={{ left: here[0] + "%", top: here[1] + "%" }} aria-label="いまいる所"><MapPin size={26} /></b>
+        <b className="here" role="img" style={{ left: here[0] + "%", top: here[1] + "%" }} aria-label="いまいる所"><MapPin size={26} /></b>
         <p>これから開く場所　闘技場・ギルドホール・録音スタジオ</p>
       </section>
     </div>

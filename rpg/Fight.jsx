@@ -1,5 +1,8 @@
 // 自分の歌で戦う。伴奏は、公式プレーヤーのYouTubeか、ほかの音（カラオケアプリ・楽器・伴奏なし）。
 // 戦いは、マイクに入った歌声だけで進む。正解のメロディがないので「原曲どおりか」は測らない（画面にもそう書く）
+import { noMic } from "./tally";
+import { micWhy } from "./mic";
+import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Mic, Headphones, Square, Check, Flag, Video, Speaker, AudioLines, MicVocal } from "lucide-react";
 import { yin } from "../sound";
@@ -40,7 +43,7 @@ const RANK = { easy: 1, normal: 2, hard: 3 };
 const WEAK = { noise: "plain", "foe-pair": "wide", "foe-horn": "guard", "foe-rope": "swift", "foe-cymbal": "guard", "foe-eight": "swift", "foe-jelly": "plain", "foe-hand": "wide", "foe-lips": "plain" };
 const total = (notes) => notes.reduce((s, n) => s + n.len, 0), avg = (a) => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : 0.5);
 
-export function Fight({ step, level = "normal", save, song: given, onEnd, onWon, onExit, onBack }) {
+export function Fight({ step, level = "normal", save, song: given, onEnd, onWon, onExit, onBack, onSkip }) {
   const [song, setSong] = useState(given), [whole, setWhole] = useState(step ? !!step.boss : true), yt = song.src === "yt" && !!song.video; // whole = 1番まるごと。話のさいごの戦いと、好きな曲の戦いは、はじめからこちら
   const story = !!step, rank = step?.rank || RANK[level], full = story ? Math.round(step.hp * HEAVY * (whole ? LONG : 1)) : 0, startHp = story ? Math.max(1, Math.round(full * (save.damage?.[step.id] ?? 1))) : 0;
   const foeOf = (i) => { if (story) return { ...WAVES.find((w) => w.id === (WEAK[step.foeArt] || "plain")), name: step.enemy, from: step.from, hp: full, attack: step.foe, art: step.foeArt, feel: step.feel }; const w = waveAt(i, level); return { ...w, art: foeLook(w.id, save), feel: WILD[w.id] }; };
@@ -84,11 +87,11 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       r.ctx = new AudioContext();
       await r.ctx.resume();
       r.stream = await microphone();
-    } catch {
+    } catch (e) {
       quit();
       player.current?.pauseVideo?.();
       setPhase("ready");
-      return setError("マイクを使えません。ブラウザのマイク許可を確認してください。");
+      noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
     r.se = new Se(r.ctx, 0.62);
@@ -321,7 +324,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
             {ui.truth && !down && !ui.soon && ui.hush == null && <Truth feel={ui.truth} />}
             {!ui.near && <Say x={ui.said} foe={foe.name} />}
             {ui.near && !banded && !cut && !ui.truth && !ui.soon && ui.hush == null && !ui.clear && <div className="keepon loose" role="status"><b>{ui.near === "loose" ? "ほどけはじめた" : "あと少し"}</b><small>{ui.near === "loose" ? "さいごまで、歌いきれ" : "つづきも、歌おう"}</small></div>}
-            {n && <p key={"note" + n.id} className={"strike " + n.grade + (n.keep ? " big" : "")} role="status">{n.crit ? "クリティカル" : n.text}{n.power != null && <b>{n.power}</b>}</p>}
+            {n && !cut?.sabi && <p key={"note" + n.id} className={"strike " + n.grade + (n.keep ? " big" : "")} role="status">{n.crit ? "クリティカル" : n.text}{n.power != null && <b>{n.power}</b>}</p>}
             {ui.telop && !banded && ui.until == null && !ui.soon && ui.hush == null && !ui.truth && !ui.near && <p className="telop" key={"telop" + ui.chorus}><b>{song.title}</b>{song.by && <small>{song.by}</small>}<small>うた　{name}</small><small><Hue k={song.hue} />{reach(song.hue, (ui.heart || {}).hue).word}</small></p>}
             <Vital hero={save.hero} name={name} lv={hero} st={st} v={ui.clash} hue={song.hue} mark={ui.mark} onFire={() => run.current?.fire?.()} />
           </>}
@@ -359,7 +362,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
             {yt && <p className="tip barsay"><AudioLines size={20} aria-hidden="true" /><span>{own ? "前に歌った声から作ったバーが出ます。" : "一度歌うと、次からは自分の歌がバーになって出ます。"}</span></p>}
           </>}
           </Roll>
-          {(yt || song.src === "out") && error && <p className="error" role="alert">{error}</p>}
+          {(yt || song.src === "out") && error && <Oops text={error} onSkip={onSkip} />}
           <div className="acts">
             {(yt || song.src === "out") && (vErr ? <button className="go" onClick={() => { setVErr(""); change({ src: "out" }); }}><Speaker size={20} />ほかの音で歌う</button> : <button className="go" onClick={start}><Mic size={20} />歌う</button>)}
             {yt && !vErr && <button className="quietbtn" onClick={() => change({ src: "out" })}>YouTubeを使わずに歌う</button>}

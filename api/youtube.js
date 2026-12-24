@@ -1,9 +1,12 @@
 // Vercel のサーバーレス関数版 YouTube 検索（server.js の /api/youtube と同じ仕様）
 // Vercel のプロジェクト設定 → Environment Variables に YOUTUBE_API_KEY を入れると有効になる
-import { youtubeSearch } from "../youtube-api.js";
+import { youtubeSearch, redisBox } from "../youtube-api.js";
+import { redisCount } from "../listen.js";
+import { kvConfig, kvPipe } from "../kvstore.js";
 
 let handler;
-youtubeSearch({ get: (_path, h) => (handler = h) });
+const kv = kvConfig(), pipe = kv && kvPipe(kv);
+youtubeSearch({ get: (_path, h) => (handler = h) }, pipe ? { box: redisBox(pipe), count: redisCount(pipe) } : {});
 
 export default async function (req, res) {
   const url = new URL(req.url, "http://localhost");

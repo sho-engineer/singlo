@@ -1,4 +1,5 @@
 // 凪ヶ浦を歩く。絵の中の道を進み、人と話し、施設に入り、落とし物を拾う
+import { fonts } from "./later";
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Menu, Map, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House, SlidersHorizontal } from "lucide-react";
 import { townWord } from "./words";
@@ -34,7 +35,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     const g = c.current.getContext("2d"), s = st.current;
     ["back_" + save.hero.slice(-1), "lolo", ...picNames(innerWidth > innerHeight * 0.9 ? "wide" : "tall", !rain), ...folk.map((p) => p.id)].forEach(sprite);
     const dawn = n === 4, lit = revive(n);
-    document.fonts?.load('400 40px "Yuji Boku"', PLACES.map((p) => p.sign || "").join("") + "第三倉庫").catch(() => {});
+    fonts().then(() => document.fonts?.load('400 40px "Yuji First", "Yuji Boku"', PLACES.map((p) => p.sign || "").join("") + "第三倉庫")).catch(() => {});
     let raf, last = performance.now(), shown = "", saved = 0, step = 0, face = s.dir, turned = 0, lx = 345;
     const frame = (now) => {
       raf = requestAnimationFrame(frame);

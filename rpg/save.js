@@ -3,6 +3,8 @@ import { STEPS, V1, V2, V3, firstOf } from "./story.js";
 export const EMPTY = { v: 4, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, help: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], learned: [], guess: {}, fav: null, last: null, voice: null, x: 1180 };
 export function upgrade(old) {
   const s = { ...EMPTY, ...old };
+  // こわれた値は、はじめの値にもどす（形がちがうと、画面が止まるため）
+  for (const k in EMPTY) if (EMPTY[k] !== null && (s[k] === null || typeof s[k] !== typeof EMPTY[k] || Array.isArray(s[k]) !== Array.isArray(EMPTY[k]) || (typeof s[k] === "number" && !Number.isFinite(s[k])))) s[k] = EMPTY[k];
   if (old.at != null && old.v !== 4) {
     const order = old.v === 3 ? V3 : old.v ? V2 : V1, over = old.best >= order.length, end = old.v === 3 ? STEPS.length : firstOf(2), now = (i) => Math.max(0, STEPS.findIndex((x) => x.id === order[i]));
     s.best = over ? end : now(old.best);

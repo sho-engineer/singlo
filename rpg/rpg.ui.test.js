@@ -34,7 +34,7 @@ try {
   // 途中の話から始めるとき: 前の話までを終えた保存
   if (EP > 1 || FROM > 0) {
     const at = FROM > 0 ? FROM : EP > MADE ? STEPS.length : firstOf(EP), past = STEPS.slice(0, at);
-    await page.addInitScript((s) => { localStorage.rpg ??= JSON.stringify(s); localStorage.rpgSongs ??= JSON.stringify([{ id: "fav1", title: "帰り道", by: null, hue: "wind", src: "out", video: null, bar: null, hook: null, n: 2, best: 2, keep: 1, to: [], at: 1 }]); },
+    await page.addInitScript((s) => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify(s); localStorage.rpgSongs ??= JSON.stringify([{ id: "fav1", title: "帰り道", by: null, hue: "wind", src: "out", video: null, bar: null, hook: null, n: 2, best: 2, keep: 1, to: [], at: 1 }]); },
       { v: 4, name: NAME, hero: HERO, at: Math.min(at, STEPS.length - 1), best: at, clues: Object.keys(CLUES).slice(0, 6), stars: { one: 1 }, won: Object.fromEntries(past.filter((s) => s.type === "battle").map((s) => [s.id, true])), xp: 160 * (EP - 1), coin: 100, met: [], learned: ["yoakeFull"], fav: "fav1", last: { title: "帰り道", kind: "own" } });
   }
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
@@ -75,6 +75,7 @@ try {
     } else if (step.kind === "voice") {
       for (const [a, b] of [[54, 58], [58, 54]]) { await sing([[0.6, 1, 50], [2, 1, a], [3.4, 1, b]]); await press("三つの音を歌う"); if (a === 54) { await page.getByText("形がちがう").waitFor({ timeout: 17000 }); await shot(step.id); } }
     } else if (step.kind === "word") {
+      { const [paper, box] = await page.evaluate(() => [".paper", ".word input"].map((q) => document.querySelector(q).getBoundingClientRect().width)); assert(paper > 250 && box > 180, `紙と、書く欄が、つぶれていない: ${paper} ${box}`); }
       for (const w of ["よあけ", "となりでうたうよ"]) { await page.getByLabel("隠れたことば").fill(w); await press("これだ"); if (w === "よあけ") { await page.getByText("ちがうみたい").waitFor(); await shot(step.id); } }
     } else if (step.kind === "knock") {
       await press("拍を鳴らす");
@@ -235,6 +236,7 @@ try {
   else if (EP <= 1) {
     await press(HERO === "hero_f" ? "ポニーテールの主人公" : "黒髪の主人公"); assert.equal(await page.getByLabel("名前").getAttribute("placeholder"), NAME);
     await press("第1話をはじめる");
+    await page.getByRole("dialog", { name: "はじめる前に" }).waitFor(); await fits("agree"); await shot("agree"); await press("もどる"); assert.equal(await page.evaluate(() => localStorage.rpgAgreed), undefined); await press("第1話をはじめる"); await press("同意して、はじめる");
   } else await button(EP > MADE ? "町を歩く" : new RegExp(`第${EP}話をはじめる`)).click();
   for (let ep = EP || 1; ep <= Math.min(EP || MADE, MADE); ep++) {
     if (!(FROM > firstOf(ep))) {
