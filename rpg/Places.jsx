@@ -90,8 +90,9 @@ function Profile({ save, onProfile }) {
 }
 function Cast({ save }) {
   const list = CAST.map((c) => [c, known(c, save, save.flags)]);
-  return <section><h2>出会った人（{list.filter((x) => x[1]).length} / {CAST.length}）</h2><ul className="castlist">
+  return <section><h2>出会った人（{list.filter((x) => x[1]).length} / {CAST.length + 1}）</h2><ul className="castlist">
     {list.map(([c, who]) => <li key={c.id} className={who ? "k-" + c.id : "hidden k-" + c.id}><span><img src={art(c.id)} alt="" loading="lazy" /></span><div>{who ? <><b>{who.name}</b><small>{who.role}</small><p>{who.text}</p></> : <b>まだ会っていない</b>}{c.ep > MADE ? <em>第{c.ep}話　Coming soon</em> : null}</div></li>)}
+    <li className="hidden blank"><span /><div><b>まだ会っていない</b></div></li>
   </ul></section>;
 }
 export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, onFeedback }) {

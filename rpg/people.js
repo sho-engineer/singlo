@@ -2,8 +2,10 @@
 export const CAST = [
   { id: "lolo", name: "ロロ", role: "5番ルームのマイク", text: "コンセントの抜けた、おしゃべりなマイク。", after: "open" },
   { id: "shihan", name: "コブシ師範", role: "コブシ道場の主", text: "店の地下で、サビの稽古をつけてくれる。", after: "down" },
+  { id: "old", name: "常連の客", role: "カウンターの、いつもの席", text: "注文のかわりに、指で台を叩く。トーン、トン、トン、トーン。", after: "open" },
   { id: "mute", name: "？？？", role: "サビどろぼう", text: "町じゅうのサビを盗んだ、耳をふさいだ影。", after: "thief" },
   { id: "mio", name: "？？？", role: "波の髪留めの子", text: "どこかで会った気がする。思い出せない。", after: "last" },
+  { id: "mother", name: "お母さん", role: "毎朝の、お弁当", text: "箸を、いつも二膳入れてしまう。どうしてかは、わからない。", after: "e2home", ep: 2 },
   { id: "riku", name: "陸", alias: "太鼓の男", role: "高架下の太鼓打ち", text: "八つ数えて、だれかが入ってくるのを待っている。", before: "八まで数えると、手が止まる。", after: "e2under", ep: 2 },
   { id: "ai", name: "藍", alias: "三つ編みの子", role: "たったひとりの合唱部", text: "ろうそくみたいに、ふるえる声。よく届く。", before: "震える声を、だれにも聞かせたくない。", after: "e3bath", ep: 3 },
   { id: "hibiki", alias: "配信者の兄", role: "声の大きいほう", before: "電波が止まっても、しゃべりつづける。", ep: 4 },

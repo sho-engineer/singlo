@@ -246,7 +246,7 @@
 .castlist li { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; background: var(--well); border-radius: 8px; overflow: hidden; }
 .castlist span { position: relative; display: block; height: 128px; overflow: hidden; background: #e8b98a; } .castlist img { position: absolute; left: 50%; top: 5%; height: 250%; translate: -50% 0; max-width: none; } .castlist .k-lolo img { height: 88%; }
 .castlist div { display: grid; gap: 2px; padding: 8px 12px 8px 0; } .castlist b { font-size: 17px; } .castlist p { margin: 4px 0 0; font-size: 14.5px; } .castlist em { font-style: normal; font-weight: 800; font-size: 13px; color: var(--coral); }
-.castlist .hidden img { filter: brightness(0); opacity: 0.55; } .castlist .hidden b { color: #b9bfd6; font-size: 15px; }
+.castlist .blank span { background: #a98a68; } .castlist .hidden img { filter: brightness(0); opacity: 0.55; } .castlist .hidden b { color: #b9bfd6; font-size: 15px; }
 .opinion { display: grid; gap: 14px; } .opinion label { display: grid; gap: 6px; font-weight: 800; } .opinion textarea, .opinion input { font: inherit; font-weight: 500; font-size: 16px; padding: 12px; width: 100%; background: var(--field); color: var(--paper); border: 1px solid var(--thin); border-radius: 6px; resize: vertical; }
 .mails { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .mails li { background: var(--well); padding: 12px 14px; border-radius: 6px; } .mails p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .tabs button { padding: 10px 4px; font-size: 13px; white-space: nowrap; min-width: 0; } }

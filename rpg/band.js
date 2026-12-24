@@ -46,7 +46,7 @@ export function band(ctx, s, { key = 0, back = 0.6, guide = 0 } = {}) {
     n.stop(e + 0.02);
   }
   const meter = s.meter || 4, lead = s.bars.find((x) => x.part !== "intro").t, off = s.swing ? 2 / 3 : 0.5; // off = 裏の8分の位置
-  for (let i = Math.max(0, lead - meter); i < lead; i += meter === 6 ? 3 : 1) hiss(i, 0.12, 0.35, 5200); // 歌い出しの1小節前から数える
+  if (!s.still) for (let i = Math.max(0, lead - meter); i < lead; i += meter === 6 ? 3 : 1) hiss(i, 0.12, 0.35, 5200); // 歌い出しの1小節前から数える
   for (const n of s.intro || []) { tone(n.t, n.p + 12, n.len * 0.98, 0.1, "triangle"); tone(n.t, n.p, n.len * 0.98, 0.07, "sawtooth", low); } // 前奏
   s.bars.forEach(({ t, chord, part, beats = 4 }, bar) => {
     // 「F-C」は、1小節の途中で変わる和音（4拍子は2+2、3拍子は2+1）

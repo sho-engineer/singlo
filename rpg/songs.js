@@ -2,7 +2,7 @@
 // 書き方: 「歌詞 音の高さ:長さ（拍）」。1行 = 1フレーズ = 1回の攻撃
 const parse = (text) => text.trim().split(/\s+/).map((w) => { const m = w.match(/^(.+?)(\d+):([\d.]+)$/); return { x: m[1], p: +m[2], len: +m[3] }; });
 export const COUNT = 4; // 歌い出しの前の拍
-function song({ id, title, hue, bpm, verse = [], chorus, chords, verseChords = [], show = [] }) {
+function song({ id, title, hue, bpm, verse = [], chorus, chords, verseChords = [], show = [], still = false }) {
   const notes = [], lines = [], bars = [];
   let at = COUNT;
   const add = (rows, ch, part) => {
@@ -19,7 +19,7 @@ function song({ id, title, hue, bpm, verse = [], chorus, chords, verseChords = [
   if (verse.length) at += 4;
   const chorusAt = at;
   add(chorus, chords, "chorus");
-  return { id, title, hue, bpm, notes, show, lines, bars, drop, chorusAt, end: at + 2, rpg: true };
+  return { id, title, hue, bpm, notes, show, lines, bars, drop, chorusAt, still, end: at + 2, rpg: true };
 }
 // 夜明けのうた: 各行の頭の文字をつなぐと「となりでうたうよ」になる（第1話の謎。歌詞を変えるときは壊さないこと）
 const YOAKE = [
@@ -43,8 +43,9 @@ export const SONGS = {
     "ま69:.5 だ69:.5 お72:1 ぼ74:.5 え72:.5 て71:1 る74:2.5",
     "ふ72:.5 た74:1 り76:.5 の74:.5 う72:1 た72:3",
   ] }),
-  yoake: song({ hue: "water", show: YS, id: "rpg-yoake", title: "夜明けのうた（サビ）", bpm: 132, chords: YC, chorus: YOAKE }),
-  yoakeFull: song({ hue: "wind", show: ["時計(とけい)が眠(ねむ)る街(まち)", "名前(なまえ)も忘(わす)れて", "両手(りょうて)を広(ひろ)げて", "出口(でぐち)を探(さが)すよ", ...YS], id: "rpg-yoake-full", title: "夜明けのうた", bpm: 132, chords: YC, chorus: YOAKE, verseChords: ["Am", "F", "C", "G", "Am", "F", "Dm", "G"], verse: [
+  // 夜明けのうただけは、歌い出しの前を数える音が鳴らない（画面の数字で数える）
+  yoake: song({ still: true, hue: "water", show: YS, id: "rpg-yoake", title: "夜明けのうた（サビ）", bpm: 132, chords: YC, chorus: YOAKE }),
+  yoakeFull: song({ still: true, hue: "wind", show: ["時計(とけい)が眠(ねむ)る街(まち)", "名前(なまえ)も忘(わす)れて", "両手(りょうて)を広(ひろ)げて", "出口(でぐち)を探(さが)すよ", ...YS], id: "rpg-yoake-full", title: "夜明けのうた", bpm: 132, chords: YC, chorus: YOAKE, verseChords: ["Am", "F", "C", "G", "Am", "F", "Dm", "G"], verse: [
     "と64:.5 け64:.5 い67:.5 が64:.5 ね64:.5 む62:.5 る64:1 ま62:.5 ち60:2",
     "な60:.5 ま60:.5 え64:1 も62:.5 わ60:.5 す62:1 れ64:.5 て62:2",
     "りょ64:.5 う64:.5 て67:1 を64:.5 ひ64:.5 ろ62:.5 げ64:1 て60:2",
