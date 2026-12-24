@@ -243,15 +243,15 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
             <button className="mark" onClick={mark}><Flag size={16} />ここがサビ</button>
             <small>{song.hook != null ? "サビの12秒前から流れます。" : "動画を流して、サビに入ったら押します。次からは、サビの前へ飛びます。決めなくても歌えます。"}</small>
           </div>}
-          {song.src === "out" && <p>先に、伴奏の用意を。伴奏なしなら、そのまま歌えます。</p>}
+          {song.src === "out" && <p>先に、伴奏の用意を。<wbr />伴奏なしなら、そのまま歌えます。</p>}
           {(yt || song.src === "out") && <>
-            <p className="tip"><Headphones size={20} />伴奏は、イヤホンで聴くのがいちばん。スピーカーなら小さめに。</p>
+            <p className="tip"><Headphones size={20} /><span>伴奏は、イヤホンで聴くのがいちばん。<wbr />スピーカーなら小さめに。</span></p>
             {error && <p className="error" role="alert">{error}</p>}
-            <button className="go" disabled={!!vErr} onClick={start}><Mic size={20} />歌う</button>
+            {vErr ? <button className="go" onClick={() => { setVErr(""); change({ src: "out" }); }}><Speaker size={20} />ほかの音で歌う</button> : <button className="go" onClick={start}><Mic size={20} />歌う</button>}
           </>}
           <button className="quietbtn" onClick={() => leave(onBack)}>曲をえらび直す</button>
         </section>}
-        {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないで</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : "伴奏だけを流して。まわりの音を測っています。"}</p><strong>{ui.left}</strong></section>}
+        {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないで</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : <>伴奏だけを流して。<wbr />まわりの音を測っています。</>}</p><strong>{ui.left}</strong></section>}
         {phase === "loud" && <section className="slip" role="alert"><h2>測定不能</h2><p>まわりの音が大きく、声と区別できません。イヤホンにするか、伴奏の音を下げて、もう一度測ってください。</p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
         {result && <section className="slip result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setPhase("ready"); }}>もう一度歌う</button>

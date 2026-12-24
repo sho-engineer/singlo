@@ -1,5 +1,5 @@
 // 謎解き: 数字の錠・声の錠・手の錠・隠れたことば・しおり・口の形・客席。まわりを調べて考え、困ったらヒントを順に開ける
-import React, { useEffect, useRef, useState } from "react";
+import React, { useId, useEffect, useRef, useState } from "react";
 import { X, Search, Lightbulb, ChevronUp, ChevronDown, Mic, Square, Hand } from "lucide-react";
 import { yin } from "../sound";
 import { microphone } from "../Player";
@@ -183,13 +183,35 @@ function Program({ step, onRight, onWrong }) {
 }
 // 口の形 [横, 縦]。あいうえおの5つ
 const LIP = { あ: [27, 23], い: [36, 6], う: [11, 11], え: [31, 13], お: [18, 19] };
-const Mouth = ({ v }) => { const [w, h] = LIP[v]; return <svg viewBox="0 0 100 70" aria-hidden="true"><ellipse cx="50" cy="35" rx={w + 9} ry={h + 9} fill="#c4605c" /><ellipse cx="50" cy="35" rx={w} ry={h} fill="#3a0f1c" />{h > 5 && <path d={`M${50 - w * 0.72} ${35 - h * 0.62}Q50 ${35 - h * 0.98} ${50 + w * 0.72} ${35 - h * 0.62}L${50 + w * 0.6} ${35 - h * 0.3}H${50 - w * 0.6}Z`} fill="#fff6ea" />}{h > 14 && <ellipse cx="50" cy={35 + h * 0.62} rx={w * 0.6} ry={h * 0.3} fill="#e08a86" />}</svg>; };
+const Mouth = ({ v }) => {
+  const id = useId(), [w, h] = LIP[v] || [22, 0.8], W = w + 9, k = h * 1.33, inner = `M${51 - W} 35C${50 - w * 0.62} ${35 - k} ${50 + w * 0.62} ${35 - k} ${49 + W} 35C${50 + w * 0.62} ${35 + k} ${50 - w * 0.62} ${35 + k} ${51 - W} 35Z`;
+  return (
+    <svg viewBox="0 0 100 70" aria-hidden="true">
+      <defs>
+        <linearGradient id={id + "u"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c9736a" /><stop offset="1" stopColor="#8f3b41" /></linearGradient>
+        <linearGradient id={id + "l"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a84a4c" /><stop offset=".55" stopColor="#d98279" /><stop offset="1" stopColor="#b55d58" /></linearGradient>
+        <radialGradient id={id + "s"}><stop offset="0" stopColor="#8c4c37" stopOpacity=".5" /><stop offset="1" stopColor="#8c4c37" stopOpacity="0" /></radialGradient>
+        <clipPath id={id + "c"}><path d={inner} /></clipPath>
+      </defs>
+      <ellipse cx="50" cy={35 + h + 17} rx={W * 0.62} ry="5.5" fill={`url(#${id}s)`} />
+      <path d={`M46.5 ${22 - h}Q45.5 ${17 - h} 46 ${11 - h}M53.5 ${22 - h}Q54.5 ${17 - h} 54 ${11 - h}`} stroke="#b87a5c" strokeWidth="1" fill="none" opacity=".55" />
+      <path d={`M${50 - W} 35C${50 - W * 0.62} ${31 - h} ${38} ${25 - h} 44.6 ${25.4 - h}Q50 ${28.4 - h} 55.4 ${25.4 - h}C62 ${25 - h} ${50 + W * 0.62} ${31 - h} ${50 + W} 35C${50 + w * 0.6} ${35 - k} ${50 - w * 0.6} ${35 - k} ${50 - W} 35Z`} fill={`url(#${id}u)`} />
+      <path d={`M${50 - W} 35C${50 - w * 0.62} ${35 + k} ${50 + w * 0.62} ${35 + k} ${50 + W} 35C${50 + W * 0.58} ${35 + h * 1.25 + 14} ${50 - W * 0.58} ${35 + h * 1.25 + 14} ${50 - W} 35Z`} fill={`url(#${id}l)`} />
+      <path d={inner} fill="#2b0a14" />
+      {h > 3 && <g clipPath={`url(#${id}c)`}>
+        <rect x={50 - w} y="0" width={w * 2} height={35 - h * 0.34} rx="2.5" fill="#f7efe4" /><rect x={50 - w} y={33 - h * 0.34} width={w * 2} height="2" fill="#c9b7ad" />
+        {h > 9 && <ellipse cx="50" cy={35 + h * 0.95} rx={w * 0.66} ry={h * 0.5} fill="#b9525a" />}
+      </g>}
+      <path d={`M${50 - W * 0.34} ${35 + h + 6}Q50 ${35 + h + 8.6} ${50 + W * 0.34} ${35 + h + 6}`} stroke="#ffd9c9" strokeWidth="1.7" strokeLinecap="round" fill="none" opacity=".8" />
+    </svg>
+  );
+};
 function Lips({ step, onRight, onWrong }) {
   const [k, setK] = useState(0), n = step.mouths.length;
   useEffect(() => { const id = setInterval(() => setK((x) => (x + 1) % (n + 2)), 620); return () => clearInterval(id); }, []);
   return (
     <div className="lips">
-      <div className="bigmouth" role="img" aria-label={"口の動き　" + step.mouths.map((v) => ({ あ: "大きく開く", い: "横に引く", う: "小さく丸く", え: "横に広く", お: "丸く開く" })[v]).join("、")}>{k < n ? <Mouth key={k} v={step.mouths[k]} /> : <svg viewBox="0 0 100 70" aria-hidden="true"><path d="M24 35Q50 42 76 35" stroke="#c4605c" strokeWidth="9" fill="none" strokeLinecap="round" /></svg>}</div>
+      <div className="bigmouth" role="img" aria-label={"口の動き　" + step.mouths.map((v) => ({ あ: "大きく開く", い: "横に引く", う: "小さく丸く", え: "横に広く", お: "丸く開く" })[v]).join("、")}>{k < n ? <Mouth key={k} v={step.mouths[k]} /> : <Mouth />}</div>
       <ol aria-hidden="true">{step.mouths.map((v, i) => <li key={i} className={k === i ? "now" : ""}><Mouth v={v} /></li>)}</ol>
       <div className="picks">{step.words.map((w, i) => <button key={w} onClick={() => (i === step.answer ? onRight() : onWrong("口の形が、合わない。"))}>{w}</button>)}</div>
     </div>

@@ -12,7 +12,7 @@ import { Brush } from "./ui";
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
 export function Result({ r, save, children }) {
   const you = nameOf(save), up = r.after.level > r.from, [kept, all] = r.kept || [0, 0],
-    head = !r.heard ? "声を測れませんでした" : r.won ? "" : r.beaten ? `${r.beaten}体 祓った` : "あと少し";
+    head = !r.heard ? "声を測れませんでした" : r.won ? "" : r.beaten ? `${r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
   const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
   return (
     <>
