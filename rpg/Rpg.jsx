@@ -127,11 +127,11 @@ export function Rpg({ exit }) {
       <div className="poster">
         <div className="sun" aria-hidden="true" />
         <div className="cast" aria-hidden="true">
-          <img className="p-mute" src={art("mute")} alt="" />
-          <img className="p-shihan" src={art("shihan")} alt="" />
-          <img className="p-mio" src={art("mio")} alt="" />
-          <img className="p-hero" src={art(save.hero)} alt="" />
-          <img className="p-lolo" src={art("lolo")} alt="" />
+          <img className="p-mute" src={art("mute")} alt="" fetchPriority="low" />
+          <img className="p-shihan" src={art("shihan")} alt="" fetchPriority="low" />
+          <img className="p-mio" src={art("mio")} alt="" fetchPriority="low" />
+          <img className="p-hero" src={art(save.hero)} alt="" fetchPriority="high" />
+          <img className="p-lolo" src={art("lolo")} alt="" fetchPriority="low" />
         </div>
         <h1>{TITLE.slice(0, 2)}<wbr />{TITLE.slice(2)}</h1>
       </div>
@@ -141,7 +141,7 @@ export function Rpg({ exit }) {
           <div className="maker">
             <fieldset><legend>主人公</legend>
               {[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, label]) => (
-                <button key={h} aria-pressed={save.hero === h} aria-label={label} className={h} onClick={() => put({ hero: h })}><img src={art(h)} alt="" /></button>
+                <button key={h} aria-pressed={save.hero === h} aria-label={label} className={h} onClick={() => put({ hero: h })}><img src={`/rpg/t/${h}.webp`} alt="" /></button>
               ))}
             </fieldset>
             <label>名前<input value={name} maxLength={8} placeholder={HERO_NAME[save.hero]} onChange={(e) => setName(e.target.value)} /></label>

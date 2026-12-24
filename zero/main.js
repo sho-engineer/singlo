@@ -1,10 +1,10 @@
-import "./zero.css";
+import "./zero.css"; import "./first.css";
 import { World, depth, still, mixCam } from "./world.js";
 import DEPTHS from "./depths.js";
 import * as P from "./paint.js";
 import { T, LANG, TEXT, STATIONS, setLang, fit, fill, wording, heroName, CAPTIONS, ITEMS, CLOCK, TAPES, SKILLS } from "./content.js";
 import * as C from "./count.js"; import { dial } from "./dial.js"; import { notebook, setTab } from "./note.js";
-import { watch, phrase, even } from "./wrap.js";
+import { watch, phrase, even, later } from "./wrap.js";
 import { Voice } from "./voice.js";
 import { Sound } from "./sound.js";
 
@@ -24,7 +24,7 @@ const find = (id) => { C.hit("item"); C.hit("item:" + id); if (!mem.found.includ
 
 const gl = $("#gl"), ink = $("#ink"), g = ink.getContext("2d"), world = new World(gl), sound = new Sound(), still0 = matchMedia("(prefers-reduced-motion: reduce)");
 const s = { p: 0, q: 0, look: 0, look2: 0, a: 0, item: null, f: 0, auto: null, stack: [], ch: -1, tv: { on: false, ch: -1, ep: 0, at: 0 }, tape: null, slot: 0, flip: 0, flipTo: 0, lit: mem.lit ? 1 : 0, g: 0, level: 0, awake: mem.met ? 1 : 0, idle: 0, call: null, pan: 0 };
-let W = 1, H = 1, U = 600, dpr = 1, t = 0, calm = still0.matches; still0.addEventListener?.("change", (e) => (calm = e.matches));
+let W = 1, H = 1, U = 600, dpr = 1, t = 0, calm = still0.matches || world.soft, drawn = ""; still0.addEventListener?.("change", (e) => (calm = e.matches || world.soft));
 const portrait = () => H > W, vis = () => { const k = world.unit(W, H); return [W / k, H / k]; };
 
 // ---- 絵の点の奥行き
@@ -64,7 +64,7 @@ function size() {
   const w = innerWidth, h = $("#stage").clientHeight || innerHeight, keep = s.p; W = w; H = h; if (w !== lastW) { const oldU = lastW && U; U = Math.max(430, Math.min(760, innerHeight * .86)); lastW = w; road.style.height = END * U + innerHeight + "px"; if (!locked()) scrollTo(0, keep * U); else saved = saved / (oldU || U) * U; }
   bar(); const cap = Math.min(devicePixelRatio || 1, W > 900 ? 1.6 : 2.2) * quality; dpr = cap; world.resize(Math.round(W * cap), Math.round(H * cap)); const k = Math.min(2, devicePixelRatio || 1); ink.width = W * k; ink.height = H * k; g.setTransform(k, 0, 0, k, 0, 0);
 }
-let quality = 1, slow = 0, saved = 0;
+let quality = world.soft ? .6 : 1, slow = 0, saved = 0;
 // 画面いっぱいの絵のうち、ブラウザのバーに隠れている高さ。文字とボタンは、その分だけ上に置く
 function bar() { if (/^TEXTAREA$/.test(document.activeElement?.tagName)) return; const v = window.visualViewport, h = $("#stage").clientHeight, see = Math.min(innerHeight, v && v.scale < 1.02 ? v.height + v.offsetTop : innerHeight); document.documentElement.style.setProperty("--bar", Math.max(0, Math.round(h - see)) + "px"); }
 for (const k of ["resize", "scroll"]) window.visualViewport?.addEventListener(k, bar); addEventListener("scroll", bar, { passive: true });
@@ -265,8 +265,11 @@ const pair = (a, z = 0) => { const w = portrait() ? 452 : 600; return [{ t: mem.
 // ---- 描く
 let last = performance.now(), callT = 0;
 function draw(now) {
-  requestAnimationFrame(draw); if (document.hidden) return; const raw = (now - last) / 1000, dt = Math.min(.12, raw); last = now; if (calm) t += dt * .35; else t += dt;
-  if (raw < 1.5) { slow = slow * .94 + raw * .06; if (++tick > (slow > .07 ? 24 : 120) && slow > .045 && quality > (slow > .07 ? .42 : .62)) { quality *= slow > .07 ? .7 : .82; tick = 0; size(); } }
+  requestAnimationFrame(draw); if (document.hidden) return;
+  // だれも触っていない間は、1秒30コマで足りる（電池と熱のため）。動かしている間は、端末のいちばんなめらかな速さで
+  const rest = s.p === s.q && !s.item && !s.auto && !locked() && mode === "idle" && s.idle > 1.2 && Math.abs(s.look - s.look2) < .001; if (rest && now - last < 30) return;
+  const raw = (now - last) / 1000, dt = Math.min(.12, raw); last = now; if (calm) t += dt * .35; else t += dt;
+  if (raw < 1.5 && !rest) { slow = slow * .94 + raw * .06; if (++tick > (slow > .07 ? 24 : 120) && slow > .045 && quality > (slow > .07 ? .42 : .62)) { quality *= slow > .07 ? .7 : .82; tick = 0; size(); } }
   const q0 = s.q; s.q += (s.p - s.q) * (calm ? 1 : 1 - Math.exp(-dt * 15)); s.un = mode === "done" ? Math.min(1, (s.un || 0) + dt / (calm ? .8 : 2.8)) : 0;
   // ミュートの場面は、はやく送っても通り過ぎない（見えてから先へ）。声を届けている間と、ほどけている間は、そこで待つ
   if (s.q > q0 && s.q > 13.9 && q0 < 16.6) { const lo = Math.max(q0, 13.9); if (mode !== "idle" && s.un < 1) s.q = Math.min(s.q, 16.6); else if (mode === "idle" && !calm) s.q = Math.min(s.q, lo + dt * (lo > 15.7 ? .5 : 1.2)); }
@@ -293,9 +296,11 @@ function draw(now) {
     if (s.item === "window") { B = "rain"; mix = smooth(.55, 1, s.a); const m = Math.max(0, 1.12 * 1.5 - vis()[0] / 2 - .04); camB = { ...still(), z: .1, vx: clamp(s.pan, -m, m), f: 1.12 }; sb = []; }
     if (s.item === "dojo") { B = "dojo"; mix = smooth(.42, .72, s.f); const st = calm ? 0 : Math.abs(Math.sin(s.f * 21)) * .03 * (1 - s.f); camA.y += st; camB = { ...still(), z: -.1 + .26 * s.f, y: st }; sb = []; }
   } else if (A === "room") camA.vx = s.look2;
-  if (!world.has(A) || (B && !world.has(B))) $("#load").classList.remove("off"); else if (wait && !$("#load").classList.contains("cut")) { $("#load").classList.add("off"); wait = false; }
+  if (!world.has(A) || (B && mix > .001 && !world.has(B))) $("#load").classList.remove("off"); else if (wait && !$("#load").classList.contains("cut")) { $("#load").classList.add("off"); wait = false; }
+  // 動きをおさえた見せ方では、変わったときだけ描き直す
+  const now1 = calm ? JSON.stringify([A, B, mix, camA, camB, sp, sb, hole, dim, o, tint, sat, expo, vig, flash], (_, v) => (typeof v === "number" ? +v.toFixed(4) : v)) : ""; if (world.stale(now1) || !calm || now1 !== drawn) { drawn = now1;
   world.flatMix = mix; world.scene(0, A, camA, sp, { ...o, dim: A === "room" ? dim : 1, warm: A === "dawn" ? 1 : o.warm }); if (B && mix > .001) world.scene(1, B, camB, sb, { warm: B === "dawn" || B === "dojo" ? 1 : o.warm, dim: B === "room" ? dim : 1 });
-  world.show({ mix: B ? mix : 0, mem: hole, time: calm ? 0 : t, sat, tint, expo, vig, flash, grain: .03 });
+  world.show({ mix: B ? mix : 0, mem: hole, time: calm ? 0 : t, sat, tint, expo, vig, flash, grain: .03 }); }
   // 手前: 雨・波形・テープ
   g.clearRect(0, 0, W, H); const k = W / world.w, out = q < 3.05 ? smooth(2.3, 3.05, q) : q < 8 ? 1 - smooth(7.6, 8, q) : q < 16.9 ? 0 : (lateLit ? .12 : 1) * smooth(16.9, TITLE, q); P.rain(g, W, H, t, Math.max(out, s.item === "window" ? mix : 0));
   if (q < 3) { const amp = smooth(0, .4, q + .3) * (1 - smooth(2.7, 3, q)); if (amp > .01) { g.globalAlpha = amp; P.wave(g, W, H, H * (portrait() ? .33 : .3), t, H * .028 * (1 + smooth(1.4, 2.1, q)), smooth(2.12, 2.4, q)); g.globalAlpha = 1; } }
@@ -319,11 +324,16 @@ function draw(now) {
   sound.frame({ song: q < 2.12 && !on ? .5 : inM && s.f > .4 && s.f < .86 ? .4 : mode === "done" || (q > 16.9 && mem.lit) ? .5 : 0, rain: q < 2.3 ? 0 : (q > 16.9 && mem.lit) || (inM && s.f > .4) ? .014 : .055 * (q > 2.3 && q < 3 ? smooth(2.3, 3, q) : 1), muffle: q > 8 && q < 16.9 && s.item !== "window" });
 }
 
-// ---- 読みこみ: はじめの場面 → 町 → 店 の順に先読みする
-let wait = true; const load = (n) => new Promise((r) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => { pics[n] = i; world.put(n, i); r(); }); i.onerror = () => r(); i.src = url(n); });
+// ---- 読みこみ: はじめの場面（小さな絵で先に出す）→ はじめの場面のきれいな絵 → 雨 → 町 → 店 の順に先読みする
+// あとから来る絵は、手の空いた時に1枚ずつ渡す（まとめて渡すと、動きが止まる）
+const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 500 }) : setTimeout(r, 24)));
+let wait = true; const load = (n, file = n, calmly) => new Promise((r) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => 0) : Promise.resolve()).then(() => calmly && idle()).then(() => { pics[n] = i; world.put(n, i); r(); }); i.onerror = () => r(); i.src = url(file); });
 async function start() {
-  size(); scrollTo(0, 0); speak(); watch(); const need = ["dawn-d", "rain-d", "dawn", "rain", mem.hero === "m" ? "pair_m" : "pair", "wall"]; let n = 0; await Promise.all([...need.map((x) => load(x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...["Yuji Zero", "Shippori Zero", ...({ zh: ["Mashan Zero", "Song Zero"], th: ["Charm Zero", "Thai Zero"] }[LANG] || [])].map((f) => document.fonts?.load(`500 20px "${f}"`, { zh: "副", th: "ก" }[LANG] || "Aサ").catch(() => 0))]);
-  requestAnimationFrame(draw); for (const k of [["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_m", "hero_f", mem.hero === "m" ? "pair" : "pair_m"]]) await Promise.all(k.map(load)); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
+  // 待つのは、最初に見える字だけの小さな書体（使う字の範囲が書いてあるもの）だけ。大きな書体は、必要になった時に読まれる
+  const names = { zh: ["Mashan Zero", "Song Zero", "Shippori Zero"], th: ["Charm Zero", "Thai Zero", "Shippori Zero"] }[LANG] || ["Yuji Zero", "Shippori Zero"], small = [...(document.fonts || [])].filter((f) => names.includes(f.family.replace(/["']/g, "")) && !/^U\+0+-10FFFF$/i.test(f.unicodeRange));
+  size(); scrollTo(0, 0); speak(); watch(); const we = mem.hero === "m" ? "pair_m" : "pair", need = [["dawn-d"], ["dawn", "dawn-s"], [we, we + "-s"], ["wall"]]; let n = 0; await Promise.all([...need.map((x) => load(...x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...small.map((f) => f.load().catch(() => 0))]);
+  requestAnimationFrame(draw); await new Promise((r) => setTimeout(r, 60)); document.body.classList.remove("early"); later();
+  for (const k of [["dawn", we], ["rain-d", "rain"], ["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_m", "hero_f", mem.hero === "m" ? "pair" : "pair_m"]]) await Promise.all(k.map((x) => load(x, x, 1))); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
 }
 let ready = false; start();
 // 動作確認用（?check のときだけ）

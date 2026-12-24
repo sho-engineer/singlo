@@ -17,7 +17,7 @@
     </style>
     <script>
       // 先に頼むのは、主人公の絵だけ。空の絵は、ボタンが出てから（遅い回線で、ボタンを待たせない）
-      try { if (!/^#(singlo|remote)/.test(location.hash)) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "/rpg/" + (JSON.parse(localStorage.rpg || "{}").hero === "hero_f" ? "hero_f" : "hero_m") + ".webp"; document.head.appendChild(l); } } catch (e) {}
+      try { if (!/^#(singlo|remote)/.test(location.hash)) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.fetchPriority = "high"; l.href = "/rpg/" + (JSON.parse(localStorage.rpg || "{}").hero === "hero_f" ? "hero_f" : "hero_m") + ".webp"; document.head.appendChild(l); } } catch (e) {}
     </script>
   </head>
   <body>

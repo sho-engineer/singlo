@@ -7,7 +7,7 @@
 <!-- アプリは /app/。前のリンク（/#rpg など）と、前にホーム画面へ入れたアプリは、そちらへ送る -->
 <script>if (/^http/.test(location.protocol)) { var h = location.hash, old = false; try { old = matchMedia("(display-mode: standalone)").matches && !!(localStorage.getItem("history") || localStorage.getItem("rpg")); } catch (e) {} if (/^#(stats|feedback)$/.test(h)) location.replace("/office/" + h); else if (/^#(rpg$|remote=)/.test(h) || old) location.replace("/app/" + h); }</script>
 </head>
-<body>
+<body class="early">
 <div id="road" aria-hidden="true"></div>
 <main id="stage" aria-label="第0話 体験型予告">
   <canvas id="gl" aria-hidden="true"></canvas><canvas id="ink" aria-hidden="true"></canvas>

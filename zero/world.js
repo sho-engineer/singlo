@@ -33,8 +33,11 @@ void main(){ vec3 c=mix(texture(A,uv).rgb, texture(B,uv).rgb, mixB);
 
 export class World {
   constructor(canvas) {
-    this.cv = canvas; this.gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
-    this.tex = {}; this.size = {}; this.ok = !!this.gl; if (this.ok) this.boot();
+    const how = { alpha: false, antialias: false, powerPreference: "high-performance" }; this.cv = canvas;
+    // soft = 絵を描く専用の部品（GPU）が使えない端末。同じ絵を、動きのない軽い描き方で見せる。?check は部品があるものとして試験する（?check&soft で軽いほう）
+    const ask = new URLSearchParams(location.search), sure = ask.has("check") && !ask.has("soft"); if (!sure) this.gl = canvas.getContext("webgl2", { ...how, failIfMajorPerformanceCaveat: true }); this.soft = !sure && !this.gl; this.gl ||= canvas.getContext("webgl2", how);
+    if (!sure && this.gl) { const x = this.gl.getExtension("WEBGL_debug_renderer_info"); this.soft ||= /swiftshader|llvmpipe|softpipe|software|basic render/i.test(x ? this.gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ""); }
+    this.tex = {}; this.size = {}; this.fresh = []; this.ok = !!this.gl; if (this.ok) this.boot();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; });
     canvas.addEventListener("webglcontextrestored", () => { this.lost = false; const s = this.src; this.tex = {}; this.boot(); for (const k in s) this.put(k, s[k]); this.resize(this.w, this.h, true); });
   }
@@ -49,16 +52,21 @@ export class World {
     gl.enableVertexAttribArray(0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); this.fb = null;
   }
   put(name, img, live) {
-    this.src[name] = img; this.size[name] = [img.naturalWidth || img.width, img.naturalHeight || img.height]; if (!this.ok || this.lost) return;
+    this.fresh.push(name); this.src[name] = img; this.size[name] = [img.naturalWidth || img.width, img.naturalHeight || img.height]; if (!this.ok || this.lost) return;
+    if (this.soft && !live && !this.using) { if (this.tex[name]) { this.gl.deleteTexture(this.tex[name]); delete this.tex[name]; } return; } // 軽いほうでは、画面に出る時に渡す
     const gl = this.gl, t = this.tex[name] || (this.tex[name] = gl.createTexture()), data = /-d$/.test(name); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !data); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    if (!live && !data) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    if (!live && !data && !this.soft) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }
   has(n) { return !!this.src?.[n]; }
+  // まだ渡していない絵を、描く前に渡す
+  need(names) { this.using = true; for (const n of names) if (!this.tex[n] && this.src[n]) this.put(n, this.src[n]); this.using = false; }
+  // 前に描いてから届いた絵のうち、いま映っているものがあるか（now = いま映している物の一覧）
+  stale(now) { const a = this.fresh; this.fresh = []; return a.some((n) => !n || now.includes(`"${n.replace(/-(d|bg)$/, "")}"`)); }
   drop(n) { if (this.tex[n]) { this.gl.deleteTexture(this.tex[n]); delete this.tex[n]; } if (this.src) delete this.src[n]; }
   resize(w, h, force) {
-    if (!force && w === this.w && h === this.h) return; this.w = w; this.h = h; this.cv.width = w; this.cv.height = h; if (!this.ok) return;
+    if (!force && w === this.w && h === this.h) return; this.fresh.push(""); this.w = w; this.h = h; this.cv.width = w; this.cv.height = h; if (!this.ok) return;
     const gl = this.gl; (this.fb || []).forEach((f) => { gl.deleteTexture(f.t); gl.deleteRenderbuffer(f.d); gl.deleteFramebuffer(f.f); });
     this.fb = [0, 1, 2].map(() => { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); return { t, f, d }; });
   }
@@ -71,7 +79,7 @@ export class World {
   // 立ち位置 c のまま、首の向きと望遠だけで見る（手前の物を通りぬけない）
   gaze(c, x, y, Z, s, ox = 0, oy = 0) { const w = Z - c.z, f = s * w / Z, u = x / 512 - 1.5, v = 1 - y / 512; return { x: c.x, y: c.y, z: c.z, f, vx: (u * Z - c.x) * f / w - ox, vy: (v * Z - c.y) * f / w - oy }; }
   scene(slot, name, cam, sprites = [], o = {}) {
-    if (!this.ok || this.lost) return this.flat(slot, name, cam, sprites, o); const gl = this.gl, s = this.unit();
+    if (!this.ok || this.lost) return this.flat(slot, name, cam, sprites, o); const gl = this.gl, s = this.unit(); if (this.soft) this.need([name, name + "-d", name + "-bg", ...sprites.filter((q) => q && q.a > .003).map((q) => q.t)]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb[slot].f); gl.viewport(0, 0, this.w, this.h); gl.clearColor(.03, .035, .07, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const fit = [2 * s / this.w, 2 * s / this.h], C = [cam.x, cam.y, cam.z, cam.f];
     if (this.tex[name] && this.tex[name + "-d"]) {
