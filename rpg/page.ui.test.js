@@ -1,6 +1,7 @@
 // node rpg/page.ui.test.js（サーバー起動後）: 予告サムネ・マイページ・ご意見箱
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { EPISODES, MADE } from "./story.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, BASE = process.env.BASE || "http://localhost:3000";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
@@ -11,8 +12,8 @@ try {
   const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".sheet, .desk")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "横にはみ出さない: " + n);
   const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));
   await page.goto(BASE + "/app/#rpg");
-  assert.equal(await page.locator(".soon").count(), 5, "第2〜6話は Coming soon");
-  assert.equal(await page.locator(".episodes button, .episodes a").count(), 0);
+  assert.equal(await page.locator(".soon").count(), EPISODES.length - MADE, "まだない話は Coming soon");
+  assert.equal(await page.locator(".episodes button.ep").count(), 1, "進んだ話だけ、場面をえらべる"); assert.equal(await page.getByText("話のあとに").count(), MADE - 1);
   await page.locator(".episodes").scrollIntoViewIfNeeded();
   await page.evaluate(() => document.querySelector(".episodes").scrollIntoView());
   await shot("eps"); await fits("title");

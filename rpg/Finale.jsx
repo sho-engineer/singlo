@@ -18,7 +18,7 @@ export function Result({ r, save, children }) {
     <>
       {head && <h2>{head}</h2>}
       {r.heard && <>
-        <div className="sungcard"><small>うた　{you}</small><b>{r.title}</b>{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
+        <div className="sungcard"><small>うた　{you}</small><b>{r.title}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
           <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={r.after.next ?? 1} aria-valuenow={r.after.next ? r.after.into : 1}><u style={{ width: (r.after.next ? r.after.into / r.after.next : 1) * 100 + "%" }} /></i>
@@ -37,7 +37,7 @@ export function Result({ r, save, children }) {
       </>}
       <details className="more" open={!r.won}>
         <summary>くわしく</summary>
-        {r.heard && !r.won && r.left != null && <p className="total"><span>敵の残り {Math.max(1, Math.round((r.left / r.full) * 100))}%</span></p>}
+        {r.heard && !r.won && r.full > 0 && <p className="total"><span>敵の残り {Math.max(1, Math.round((r.left / r.full) * 100))}%</span></p>}
         {!!r.gain.coin && <p className="total">夜光貨 +{r.gain.coin}</p>}
         {r.mood && <ul className="feelbars">{Object.entries(AXES).map(([k, t]) => <li key={k}><span>{t}</span><i role="meter" aria-label={t} aria-valuemin="0" aria-valuemax="1" aria-valuenow={r.mood.axes[k].toFixed(2)}><u style={{ width: r.mood.axes[k] * 100 + "%" }} /></i></li>)}</ul>}
         {r.advice && <p className="advice">{r.advice}</p>}

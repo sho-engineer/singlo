@@ -68,7 +68,6 @@ export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onE
       <button className="scene" aria-label="次へ" onClick={tap} />
       {actor && <img key={actor} className={"actor a-" + actor + (actor.startsWith("foe-") ? " a-foe" : "") + (speaker && speaker !== "me" ? "" : " rest")} src={art(actor)} alt="" />}
       {speaker === "me" && <img className={"actor me a-" + hero} src={art(hero)} alt="" />}
-      {speaker === "noise" && <div className="static" aria-hidden="true">{text}</div>}
       {act.mem && <div className="film" aria-hidden="true"><i /><i /></div>}
       <div className="top">
         <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>

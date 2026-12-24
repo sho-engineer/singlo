@@ -85,7 +85,7 @@ export function judge(l, level, samples, base) {
     if (off.length < 5) return none;
     const ratio = hit / (all || 1), m = mean(off);
     return { measured: true, passed: ratio >= RATIO[level], value: Math.round(ratio * 100), unit: "%", label: "合っていた時間",
-      advice: off.length < all * 0.7 ? "声が途切れています。1音ずつ、次の音まで息を流し続けましょう。" : Math.abs(m) > 25 ? `平均 ${Math.abs(Math.round(m))}¢ ${m < 0 ? "低め" : "高め"}です。${m < 0 ? "ほおを上げて、少し上をねらって。" : "あごの力を抜いて、少し下をねらって。"}` : "ずれは小さめです。次は音の変わり目を素早く。" };
+      advice: off.length < all * 0.7 ? "声が途切れています。1音ずつ、次の音まで息を流し続けましょう。" : Math.abs(m) > 25 ? `平均 ${Math.abs(Math.round(m))}¢ ${m < 0 ? "低め" : "高め"}です。${m < 0 ? "ほおを上げて、少し上をねらって。" : "あごの力を抜いて、少し下をねらって。"}` : l.notes.length > 1 ? "ずれは小さめです。次は音の変わり目を素早く。" : "まっすぐ当たっています。いまの高さを、覚えておきましょう。" };
   }
   if (l.hold) {
     let best = 0, from = null, last = null;

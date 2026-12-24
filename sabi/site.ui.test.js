@@ -1,6 +1,7 @@
 // node sabi/site.ui.test.js（サーバー起動後）: 紹介サイト。予告編・字幕・場面えらび・遊ぶボタン
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { MADE } from "../rpg/story.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT;
 const browser = await chromium.launch({ args: ["--autoplay-policy=" + (process.env.FREE ? "no-user-gesture-required" : "document-user-activation-required")], executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
@@ -43,7 +44,7 @@ try {
     if (SHOT) await page.screenshot({ path: `${SHOT}-${k}.png` });
     assert(await page.locator(`#${k}.on`).evaluate((s) => [...s.querySelectorAll("h2, p, b, small")].every((e) => !e.offsetWidth || e.scrollWidth <= e.clientWidth + 2)), "文字がはみ出さない " + k);
   }
-  assert.equal(await page.locator("#episodes a").count(), 1, "遊べるのは第1話だけ");
+  assert.equal(await page.locator("#episodes a").count(), MADE, "遊べるのは、作り終えた話だけ");
   await page.goBack();
   await page.locator("#play.on").waitFor();
   await page.locator("header .go").click();

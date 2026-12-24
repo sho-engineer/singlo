@@ -190,7 +190,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
         <h1>{TECH_PATH[l.id] && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TECH_PATH[l.id]} stroke={TECH_COLOR[l.id]} /></svg>}{l.name}</h1>
         <p className="aim">{l.aim}</p>
         <div className="levels" role="group" aria-label="段">
-          {["一段", "二段", "三段"].map((n, k) => <button key={n} disabled={busy || k > have} aria-pressed={level === k} onClick={() => setLevel(k)}>{n}<small>{goalText(l, k)}</small></button>)}
+          {["一段", "二段", "三段"].map((n, k) => <button key={n} disabled={busy || k > have} aria-pressed={level === k} onClick={() => setLevel(k)}>{n}<small>{goalText(l, k).split(/(?<=で)/).map((t) => <span key={t} className="nb">{t}</span>)}</small></button>)}
         </div>
         <div className="graph">
           <canvas ref={canvas} aria-label="お手本の形と、自分の声の動き" role="img" />

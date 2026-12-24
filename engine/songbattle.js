@@ -44,7 +44,7 @@ export const FOES = [
 ];
 function hash(text) { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(16).padStart(8, "0"); }
 export function generateBattle(song, difficulty = "normal") {
-  const a = analyzeSong(song), sec = sectionsOf(song, a), [, tough, tolerance] = DIFFICULTY[difficulty], foe = FOES.find((f) => f.ok(a)), n = a.phrases.length,
+  const a = analyzeSong(song), sec = sectionsOf(song, a), [, tough, tolerance] = DIFFICULTY[difficulty], foe = FOES.find((f) => f.id === song.foe && f.ok(a)) || FOES.find((f) => f.ok(a)), n = a.phrases.length,
     chorus = sec.kinds.filter((k) => k === "chorus").length, last = sec.kinds.lastIndexOf("chorus");
   const mean = sum(a.phrases.map((p) => p.level)) / n, lengthy = a.phrases.map((p) => p.long);
   // 殻: 前半で一番のばす音が多いフレーズまで守りを固める

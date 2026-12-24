@@ -2,17 +2,18 @@
 import React, { useState } from "react";
 import { X, Star, Mail, MailCheck } from "lucide-react";
 import { loadSongs, newSong, putSong, classicOf } from "./songbook";
-import { Backdrop, art } from "./ui";
+import { recall } from "./jpop";
+import { Backdrop, Names, art } from "./ui";
 
-const NOTE = ["カラオケで、いつも入れる歌", "お風呂で、つい歌ってしまう歌", "だれかが好きだと言っていた歌"];
+const NOTE = ["カラオケで、いつも入れる歌", "お風呂で、つい歌ってしまう歌", "J-POPでも、アニメの歌でも"];
 export function Book({ step, save, onDone, onExit }) {
-  const old = loadSongs(), [title, setTitle] = useState(old.find((s) => s.id === save.fav)?.title || ""), [done, setDone] = useState(false);
+  const old = loadSongs(), [title, setTitle] = useState(old.find((s) => s.id === save.fav)?.title || ""), [by, setBy] = useState(null), [mine, setMine] = useState(false), [done, setDone] = useState(false), near = classicOf(title);
   function write(e) {
     e.preventDefault();
     const t = title.trim();
     if (!t) return;
-    const have = old.find((s) => s.title === t), s = have || newSong({ title: t });
-    if (!have) putSong(s);
+    const have = old.find((s) => s.title === t), s = { ...(have || newSong({ title: t })), ...(by && { by, src: have?.src || "yt" }), bar: mine && near ? near.id : null };
+    putSong(s);
     setDone(true);
     setTimeout(() => onDone(s.id), 1500);
   }
@@ -23,10 +24,12 @@ export function Book({ step, save, onDone, onExit }) {
       <form className={"booklet" + (done ? " done" : "")} onSubmit={write}>
         <small>わたしの歌本</small>
         <label htmlFor="juhachi"><Star size={20} aria-hidden="true" />一曲目　十八番</label>
-        <input id="juhachi" value={title} maxLength={40} autoComplete="off" readOnly={done} placeholder={NOTE[0]} onChange={(e) => setTitle(e.target.value)} />
-        <ul aria-hidden="true">{NOTE.map((t, i) => <li key={t}>{i + 1}　{t}</li>)}</ul>
-        {title.trim() && classicOf(title) && <p>この歌は「みんなの歌」にあります。バーと歌詞つきで歌えます。</p>}
-        <p className="promise"><img src={art("lolo")} alt="" />だれにも見せないよ。この端末の中だけ。</p>
+        <input id="juhachi" value={title} maxLength={40} autoComplete="off" readOnly={done} placeholder={NOTE[0]} onChange={(e) => { setTitle(e.target.value); setBy(null); }} />
+        {by && <small className="singer">{by}</small>}
+        {!done && !by && <Names list={recall(title, 3)} onPick={(h) => { setTitle(h.title); setBy(h.artist); }} />}
+        <ul className="notes" aria-hidden="true">{NOTE.map((t, i) => <li key={t}>{i + 1}　{t}</li>)}</ul>
+        {near && !done && <label className="near"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>{near.artist}の「{near.title}」のこと<small>バーと歌詞つきで歌えます</small></span></label>}
+        <p className="promise"><img src={art("lolo")} alt="" /><span>だれにも見せないよ。<br />この端末の中だけ。</span></p>
         {done && <b className="sealed" role="status">書いた</b>}
       </form>
       <div className="acts">

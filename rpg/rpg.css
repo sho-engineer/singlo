@@ -34,7 +34,6 @@
 .maker input { background: var(--field); border: 1px solid var(--thin); border-radius: 6px; padding: 10px 14px; width: 170px; font-size: 18px; color: var(--paper); }
 
 /* 物語 */
-.static { position: absolute; z-index: 1; top: 8%; inset-inline: 0; text-align: center; font-weight: 900; font-size: clamp(22px, 5.4vw, 44px); color: #ff8463; letter-spacing: 0.06em; animation: jit 0.24s steps(2) infinite; pointer-events: none; padding: 0 16px; }
 .story .top { position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: 12px; display: flex; gap: 8px; }
 .story .top button { background: var(--ink); color: var(--paper); font-size: 13px; }
 .talkbox .rest { opacity: 0; }
@@ -160,17 +159,15 @@
 .rpg .acts > button small, .rpg .sign small { color: #ffd68f; } .steps small, .slip > small { color: var(--coral); } .foe small { color: #d6d9ea; }
 .slip > .acts:last-child { position: sticky; bottom: -24px; margin: 0 -22px -24px; padding: 10px 22px 18px; background: #0a1228; }
 .sheet h1, .saying, .belt { z-index: 1; } .sheet h1 { position: relative; }
-.static { font-size: clamp(17px, 4.4vw, 44px); }
 @media (max-width: 699px) {
   .found { top: max(68px, calc(env(safe-area-inset-top) + 56px)); max-width: calc(100% - 28px); }
-  .static { top: 15%; }
   .master { height: 380px; right: -34px; clip-path: inset(0 0 54% 0); top: 44px; }
   .saying { max-width: 62%; font-size: 14px; } .belt { max-width: 56%; } .belt b { display: block; }
   .maker { flex-wrap: nowrap; gap: 14px; } .maker fieldset button { width: 78px; height: 78px; } .maker input { width: 128px; }
   .rpg-door { padding: 18px; } .rpg-door img:first-child { display: none; } .rpg-door img + img { height: 88%; top: 6%; right: 0; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .slip > .acts:last-child { bottom: -14px; margin: 0 -18px -14px; padding: 8px 18px 12px; } }
-@media (orientation: landscape) and (max-height: 520px) { .static { font-size: 24px; top: 17%; } .sheet { gap: 9px; } .graph canvas { height: 46svh; } }
+@media (orientation: landscape) and (max-height: 520px) { .sheet { gap: 9px; } .graph canvas { height: 46svh; } }
 .sheet section { padding: 0; margin: 0; border: 0; box-shadow: none; }
 
 /* 町 */
@@ -295,7 +292,7 @@
   .battle:not(.arena) .singing, .openb.fighting:not(.with-yt) .singing { display: flex; flex-direction: column; justify-content: center; border-top: 0; border-left: 1px solid var(--gold); min-width: 0; padding-inline: 18px; }
   .battle:not(.arena) .singing { padding-top: 64px; } .battle:not(.arena) .board { height: min(56svh, 560px); } .openb.fighting:not(.with-yt) .voicelane { height: 46svh; }
   .battle:not(.arena) .foe, .openb.fighting:not(.with-yt) .foe { width: calc(100% - 40px); }
-  .battle:not(.arena).in-ready .enemy, .battle:not(.arena).in-result .enemy, .openb.fighting:not(.with-yt):is(.in-result, .in-tune, .in-loud) .enemy { position: absolute; inset: 0 45% 0 0; }
+  .battle:not(.arena).in-ready .enemy, .battle:not(.arena).in-result .enemy, .openb.fighting:not(.with-yt):is(.in-ready, .in-result, .in-tune, .in-loud) .enemy { position: absolute; inset: 0 45% 0 0; }
   .battle:not(.arena):is(.in-ready, .in-result) .slip:not(.rest), .openb.fighting:not(.with-yt) .arena > .slip { position: absolute; left: 55%; right: 0; top: 0; bottom: 0; translate: none; width: auto; max-width: none; max-height: none; margin: 0; align-self: stretch; border-radius: 0; border-width: 0 0 0 1px; align-content: safe center; padding: 60px clamp(18px, 3vw, 44px) 24px; }
   .victory { right: 45%; font-size: clamp(28px, 4.6vw, 64px) !important; }
 }

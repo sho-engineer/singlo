@@ -1,234 +1,269 @@
-// node rpg/rpg.ui.test.js（サーバー起動後）: 第1話を最初から最後まで、合成した歌声をマイクに入れて遊ぶ
+// node rpg/rpg.ui.test.js（サーバー起動後）: 第1〜3話を最初から最後まで、合成した歌声をマイクに入れて遊ぶ
+// EP=1 / 2 / 3 で1話だけ、EP=4 で町の中だけ（何も付けなければ全部を続けて）。FROM=場面の番号 で途中から。W H SHOT BASE CHROME も使える
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { STEPS } from "./story.js";
+import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story.js";
 import { SONGS } from "./songs.js";
-import { songs } from "../music.js";
+import { CLASSICS } from "./songbook.js";
 import { lessonOf, modelSec } from "./core.js";
-const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT;
+const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, EP = +(process.env.EP || 0), HERO = process.env.HERO || "hero_f", FROM = STEPS.findIndex((s) => s.id === process.env.FROM), NAME = HERO === "hero_f" ? "ハル" : "ソラ";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 });
-  const errors = [];
+  const errors = [], out = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  // window.sing = [[開始秒, 長さ, 音の高さ], ...]: マイクがつながった時刻からの歌
+  // 音源・歌詞・声を外へ送らないこと: この画面が開く先を全部みる
+  page.on("request", (r) => { if (!r.url().startsWith(process.env.BASE || "http://localhost:3000") && !/^(data|blob):/.test(r.url())) out.push(r.url()); });
+  // window.sing = [[開始秒, 長さ, 音の高さ, 大きさ], ...]: マイクがつながった時刻からの歌
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => {
-      const c = new AudioContext(), out = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain();
+      const c = new AudioContext(), dest = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain();
       await c.resume();
-      o.type = "triangle"; g.gain.value = 0; o.connect(g).connect(out); o.start();
+      o.type = "triangle"; g.gain.value = 0; o.connect(g).connect(dest); o.start();
       const t0 = c.currentTime;
-      for (const [a, len, p] of window.sing || []) {
+      for (const [a, len, p, v = 0.4] of window.sing || []) {
         o.frequency.setValueAtTime(440 * 2 ** ((p - 69) / 12), t0 + a);
-        g.gain.setValueAtTime(0.4, t0 + a);
+        g.gain.setValueAtTime(v, t0 + a);
         g.gain.setValueAtTime(0, t0 + a + len);
       }
-      return out.stream;
+      return dest.stream;
     };
   });
+  // 途中の話から始めるとき: 前の話までを終えた保存
+  if (EP > 1 || FROM > 0) {
+    const at = FROM > 0 ? FROM : EP > MADE ? STEPS.length : firstOf(EP), past = STEPS.slice(0, at);
+    await page.addInitScript((s) => { localStorage.rpg ??= JSON.stringify(s); localStorage.rpgSongs ??= JSON.stringify([{ id: "fav1", title: "帰り道", by: null, hue: "wind", src: "out", video: null, bar: null, hook: null, n: 2, best: 2, keep: 1, to: [], at: 1 }]); },
+      { v: 3, name: NAME, hero: HERO, at: Math.min(at, STEPS.length - 1), best: at, clues: Object.keys(CLUES).slice(0, 6), stars: { one: 1 }, won: Object.fromEntries(past.filter((s) => s.type === "battle").map((s) => [s.id, true])), xp: 160 * (EP - 1), coin: 100, met: [], learned: ["yoakeFull"], fav: "fav1", last: { title: "帰り道", kind: "own" } });
+  }
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
-  const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` });
-  const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg")].every((e) => e.scrollWidth <= innerWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
-  // まだ文字が出ている途中のときだけEnterを送り、全文にする（判定と送信の間に文字が出きって、次へ進んでしまうのを防ぐ）
+  const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k), sing = (l) => page.evaluate((l) => (window.sing = l), l);
+  const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg, .slip, .sheet, .leaf")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
+  const button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name, o) => button(name).click(o);
+  const ready = (ms) => page.waitForTimeout(ms);
+
+  // 文がまだ出ている途中のときだけEnterを送り、全文にする（判定と送信の間に出きって、次へ進んでしまうのを防ぐ）
   const fill = () => page.evaluate(() => { if (document.querySelector(".talkbox .rest")?.textContent) document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-  const sing = (list) => page.evaluate((l) => (window.sing = l), list);
-  await page.waitForTimeout(900);
-  await shot("title");
-  await fits("title");
-  await page.getByRole("button", { name: "ポニーテールの主人公" }).click();
-  await page.getByLabel("名前").fill("ソラ");
-  await page.getByRole("button", { name: "第1話をはじめる" }).click();
-  let walked = false;
-  for (const [k, step] of STEPS.entries()) {
-    if (step.place) {
-      await page.locator(".town canvas").waitFor();
-      await page.waitForTimeout(600);
-      await shot(`${k}-town`);
-      await fits("town");
-      if (!walked) {
-        // 歩いて、人と話し、テープを拾う
-        walked = true;
-        const x = () => page.evaluate(() => JSON.parse(localStorage.rpg).x);
-        await page.keyboard.down("ArrowRight");
-        await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.includes("拾う"), null, { timeout: 9000 });
-        await page.keyboard.up("ArrowRight");
-        await shot("walk");
-        await page.getByRole("button", { name: /拾う/ }).click();
-        await page.locator(".talkbox").click();
-        await page.locator(".talkbox").click();
-        assert((await x()) > 1300, "歩いた分だけ進む");
-        assert.equal((await page.evaluate(() => JSON.parse(localStorage.rpg).tapes)).length, 1);
-        await page.keyboard.down("ArrowRight");
-        await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.includes("配信者の兄"), null, { timeout: 9000 });
-        await page.keyboard.up("ArrowRight");
-        await page.getByRole("button", { name: /配信者の兄/ }).click();
-        await page.getByText("ハーイ！").waitFor();
-        await page.waitForTimeout(400);
-        await shot("talk");
-        await page.locator(".talkbox").click();
-        await page.locator(".talkbox").click();
-      }
-      await page.getByRole("button", { name: "町の案内" }).click();
-      await shot("guide");
-      await page.getByRole("button", { name: /目的地へ/ }).click();
-      await page.getByRole("button", { name: /進む/ }).click();
-    }
-    if (step.type === "story") {
-      let shots = 0;
-      for (const [i, l] of step.lines.entries()) {
-        await page.locator(`.talkbox p[aria-label="${l[1].replaceAll("{name}", "ソラ")}"]`).waitFor();
-        if (l[2]?.clue || l[2]?.show || (i && l[0] && shots < 1)) { shots++; if (SHOT) { await page.waitForTimeout(700); await shot(`${k}-${step.id}-${i}`); } }
-        await fill();
-        if (l[2]?.ask) { await page.getByRole("button", { name: l[2].ask[0][0] }).waitFor(); await shot(`${k}-ask`); await page.getByRole("button", { name: l[2].ask[0][0] }).click(); await page.waitForTimeout(80); await fill(); }
-        await page.locator(".talkbox .more").waitFor(); // 全文が出てから次へ
-        await page.waitForTimeout(60);
-        await page.keyboard.press("Enter");
-      }
-    } else if (step.type === "puzzle") {
-      await page.getByRole("heading", { name: step.name }).waitFor();
-      await page.getByRole("button", { name: step.look[0][0] }).click();
-      if (step.kind === "code") {
-        await page.getByRole("button", { name: "まわす" }).click();
-        await page.getByText("錠は動かない").waitFor();
-        await shot("q1");
-        for (const [d, n] of [...step.answer].entries()) for (let j = 0; j < +n; j++) await page.getByRole("button", { name: `${d + 1}つ目の数字を増やす` }).click();
-        await page.getByRole("button", { name: "まわす" }).click();
-      } else if (step.kind === "voice") {
-        await sing([[0.6, 1, 50], [2, 1, 54], [3.4, 1, 58]]);
-        await page.getByRole("button", { name: "三つの音を歌う" }).click();
-        await page.getByText("形がちがう").waitFor({ timeout: 17000 });
-        await shot("q2");
-        await sing([[0.6, 1, 50], [2, 1, 58], [3.4, 1, 54]]);
-        await page.getByRole("button", { name: "三つの音を歌う" }).click();
-      } else {
-        await page.getByLabel("隠れたことば").fill("よあけ");
-        await page.getByRole("button", { name: "これだ" }).click();
-        await page.getByText("ちがうみたい").waitFor();
-        await shot("q3");
-        await page.getByLabel("隠れたことば").fill("となりでうたうよ");
-        await page.getByRole("button", { name: "これだ" }).click();
-      }
-      await fits(step.id);
-      await page.getByRole("button", { name: "先へ進む" }).click({ timeout: 17000 });
-    } else if (step.type === "dojo") {
-      const l = lessonOf(step.lesson);
-      await sing([[0.1 + modelSec(l) + 0.3 + 1.8 + 0.05, 2.6, 55]]);
-      await page.getByRole("button", { name: "稽古をはじめる" }).click();
-      await page.getByText("あなたの番").waitFor({ timeout: 9000 });
-      await page.waitForTimeout(1500);
-      await shot("lesson");
-      await page.getByRole("heading", { name: /合格/ }).waitFor({ timeout: 9000 });
-      await fits("dojo");
-      await page.getByRole("button", { name: "物語へ進む" }).click();
-    } else {
-      const s = SONGS[step.song], sec = 60 / s.bpm;
-      if (step.id === "b1") {
-        // 無音では攻撃にならず、測定不能になる
-        await sing([]);
-        await page.getByRole("button", { name: "サビを歌う" }).click();
-        await page.getByRole("heading", { name: "声を測れませんでした" }).waitFor({ timeout: 30000 });
-        assert.equal(await page.getByText("測定不能").count(), 4);
-        const s0 = await page.evaluate(() => JSON.parse(localStorage.rpg));
-        assert.equal(s0.log.length, 0, "測れない声は記録しない");
-        assert.equal(s0.xp, 45, "無音の戦いでは経験値が入らない（謎15・稽古20・テープ10）");
-        await page.getByRole("button", { name: "もう一度歌う" }).click();
-      }
-      if (step.boss) await page.getByLabel(/この端末に残す/).check();
-      await page.waitForTimeout(500);
-      await shot(step.id + "-ready");
-      await sing(s.notes.map((n) => [0.17 + n.t * sec, n.len * sec * 0.96, n.p - 12]));
-      await page.getByRole("button", { name: "サビを歌う" }).click();
-      const at = async (beat, n) => { await page.waitForTimeout(Math.max(0, t0 + beat * sec * 1000 - Date.now())); await shot(step.id + "-" + n); };
-      const t0 = Date.now() + 250;
-      await at(9.6, "sing");
-      const board = await page.locator(".board").boundingBox();
-      assert(board.y + board.height <= H && board.height >= 120, "音程バーが画面に収まる");
-      await at(s.notes.find((n) => n.i === 1).t + 0.2, "hit");
-      if (step.boss) { await at(s.drop + 2.6, "hush"); await at(s.chorusAt + 9, "dawn"); }
-      await page.getByRole("heading", { name: "サビを取り戻した！" }).waitFor({ timeout: 45000 });
-      await page.waitForTimeout(300);
-      await shot(step.id + "-result");
-      await page.getByText("くわしく").click();
-      const r = await page.locator(".result li b").allInnerTexts();
-      await shot(step.id + "-more");
-      console.log(step.id, r.join(" "), await page.locator(".total").innerText());
-      await fits(step.id);
-      await page.getByRole("button", { name: "冒険を続ける" }).click();
+
+  // ── 場面ごとの遊びかた ──
+  async function story(step, k) {
+    const { last, clues } = await read(), song = last?.title, say = ([, raw, a = {}]) => ((!song && a.ns) || (HERO === "hero_m" && a.m) || raw).replaceAll("{name}", NAME).replaceAll("{song}", song || "あの歌");
+    for (const [i, l] of step.lines.entries()) {
+      const a = l[2] || {};
+      if (a.cg) { await page.locator(".story.cg").waitFor(); await ready(900); await shot(`${k}-cg`); break; }
+      await page.locator(".talkbox p").and(page.getByLabel(say(l), { exact: true })).waitFor();
+      if (a.clue && !clues.includes(a.clue)) await page.locator(".found").waitFor();
+      if (SHOT && (a.show || a.mem || i === 1)) { await ready(500); await shot(`${k}-${step.id}-${i}`); }
+      if (a.cut) break; // 話の終わりは、自分で切れる
+      await fill();
+      if (a.ask) { await button((HERO === "hero_m" && a.ask[0][2]) || a.ask[0][0]).click(); await page.locator(".talkbox p").and(page.getByLabel(a.ask[0][1].replaceAll("{name}", NAME), { exact: true })).waitFor(); await fill(); }
+      await page.locator(".talkbox .more").waitFor(); // 全文が出てから次へ
+      await ready(50);
+      await page.keyboard.press("Enter");
     }
   }
-  await page.getByRole("heading", { name: /おわり/ }).waitFor();
-  await page.waitForTimeout(600);
-  await shot("ending");
-  await fits("ending");
-  await page.getByRole("button", { name: "町を歩く" }).click();
-  const into = async (n) => { await page.getByRole("button", { name: "町の案内" }).click(); await page.getByRole("button", { name: n, exact: true }).click(); await page.waitForTimeout(500); };
-  const leave = () => page.getByRole("button", { name: "町へもどる" }).click();
-  await page.waitForTimeout(600);
-  await shot("town-end");
-  await into("記憶の図書館");
-  await page.getByText("手帳（11 / 11）").waitFor();
-  await page.getByLabel("はじめての歌声").waitFor();
-  await shot("library");
-  await fits("library");
-  await page.getByRole("button", { name: /歌声を消す/ }).click();
-  await page.getByText("まだありません").waitFor();
-  await leave();
-  await into("楽器工房");
-  await page.getByRole("button", { name: "夜光貨 90 と交換" }).click();
-  await page.getByRole("button", { name: "装備する" }).first().click();
-  await shot("craft");
-  await fits("craft");
-  await leave();
-  await page.getByRole("button", { name: "持ち物" }).click(); await page.waitForTimeout(500);
-  const saved = await page.evaluate(() => JSON.parse(localStorage.rpg));
-  assert(saved.xp > 200 && saved.log.length === 4 && saved.equip.mic === "mic1", JSON.stringify([saved.xp, saved.log.length, saved.equip]));
-  await shot("status");
-  const radar = async () => { await page.getByRole("button", { name: "ほんとうの歌声" }).click(); return page.locator(".radar5").innerText().catch(() => page.locator(".radar5").textContent()); };
-  const voice = await radar();
-  await page.waitForTimeout(200);
-  await shot("voice");
-  await fits("status");
-  await page.evaluate(() => { const s = JSON.parse(localStorage.rpg); s.xp = 9999; localStorage.rpg = JSON.stringify(s); });
-  await page.reload();
-  await page.getByRole("button", { name: "町を歩く" }).click();
-  await page.getByRole("button", { name: "持ち物" }).click(); await page.waitForTimeout(500);
-  assert.equal(await radar(), voice, "レベルを上げても、ほんとうの歌声は変わらない");
-  await leave();
-  // フリークエスト: 定番曲から作った戦い
-  await into("カラオケ夜明け");
-  await shot("karaoke");
-  await fits("karaoke");
-  await page.getByRole("button", { name: /ロンドン橋/ }).click();
-  const q = songs.find((x) => x.title === "ロンドン橋"), qs = 60 / q.bpm;
-  await sing(q.notes.map((n) => [0.05 + n.t * qs, n.len * qs * 0.96, n.p - 12]));
-  await page.getByRole("button", { name: "歌う", exact: true }).click();
-  await page.waitForTimeout((q.notes[14].t * qs + 0.4) * 1000);
-  await shot("quest");
-  await page.getByRole("heading", { name: "祓った" }).waitFor({ timeout: 40000 });
-  await shot("quest-result");
-  await page.getByRole("button", { name: "冒険を続ける" }).click();
-  await leave();
-  await into("コブシ道場");
-  await shot("dojo");
-  await fits("dojo");
-  // 技の稽古: しゃくり
-  await page.getByRole("button", { name: /しゃくり/ }).click();
-  const up = [];
-  for (const a of [0.5, 3]) { for (let i = 0; i < 12; i++) up.push([a + i * 0.02, 0.02, 53 + (2 * i) / 12]); up.push([a + 0.24, 1.1, 55]); }
-  await sing(up.map(([a, l, p]) => [a + 0.1 + 4 + 0.3 + 1.8, l, p]));
-  await page.getByRole("button", { name: "稽古をはじめる" }).click();
-  await page.getByRole("heading", { name: /合格/ }).waitFor({ timeout: 20000 });
-  await shot("tech");
-  await page.getByRole("button", { name: "もどる" }).click();
-  await page.getByRole("button", { name: "もどる" }).click();
-  await page.getByRole("button", { name: "メニュー" }).click();
-  await page.getByRole("button", { name: "表紙へもどる" }).click();
-  assert.equal(await page.getByText("SINGLO").count(), 0); assert.equal(await page.getByRole("button", { name: "SINGLOへもどる" }).count(), 0);
-  await page.locator(".rpg.title").waitFor();
-  await page.waitForTimeout(500);
-  await shot("home");
-  assert.deepEqual(errors, []);
-  console.log("rpg ui: ok", W + "x" + H);
-} finally {
-  await browser.close();
-}
+  async function puzzle(step) {
+    await page.getByRole("heading", { name: step.name }).waitFor();
+    await press(step.look[0][0]);
+    await page.locator(".seen").waitFor();
+    await fits(step.id);
+    if (step.kind === "code") {
+      await press("まわす"); await page.getByText("錠は動かない").waitFor(); await shot(step.id);
+      for (const [d, n] of [...step.answer].entries()) for (let j = 0; j < +n; j++) await press(`${d + 1}つ目の数字を増やす`);
+      await press("まわす");
+    } else if (step.kind === "voice") {
+      for (const [a, b] of [[54, 58], [58, 54]]) { await sing([[0.6, 1, 50], [2, 1, a], [3.4, 1, b]]); await press("三つの音を歌う"); if (a === 54) { await page.getByText("形がちがう").waitFor({ timeout: 17000 }); await shot(step.id); } }
+    } else if (step.kind === "word") {
+      for (const w of ["よあけ", "となりでうたうよ"]) { await page.getByLabel("隠れたことば").fill(w); await press("これだ"); if (w === "よあけ") { await page.getByText("ちがうみたい").waitFor(); await shot(step.id); } }
+    } else if (step.kind === "knock") {
+      await press("拍を鳴らす");
+      for (const [i, on] of step.answer.entries()) { await page.waitForFunction((i) => document.querySelectorAll(".plank i")[i].classList.contains("now"), i, { polling: 15 }); if (i === 3) await shot(step.id); if (on) await page.keyboard.press(" "); }
+    } else if (step.kind === "program") {
+      const rows = page.locator(".program li button");
+      await rows.first().click(); await press("この人だ"); await page.getByText("時間が、合わない").waitFor(); await shot(step.id); await rows.nth(step.answer).click(); await press("この人だ");
+    } else if (step.kind === "lips") { await press(step.words[0]); await page.getByText("合わない").waitFor(); await shot(step.id); await press(step.words[step.answer]); }
+    else { await button(/うしろから1列目、左から1番目/).click(); await page.getByText("この人は、笑っている。").waitFor(); await shot(step.id); await button(/口が光っていない/).click(); }
+    await press("先へ進む", { timeout: 17000 });
+  }
+  async function dojo(step) {
+    await sing([[0.1 + modelSec(lessonOf(step.lesson)) + 0.3 + 1.8 + 0.05, 2.6, 55]]);
+    await press("稽古をはじめる"); await page.getByText("あなたの番").waitFor({ timeout: 9000 }); await ready(1500); await shot("lesson");
+    await page.getByRole("heading", { name: /合格/ }).waitFor({ timeout: 9000 }); await fits("dojo");
+    await press("物語へ進む");
+  }
+  async function count(step) {
+    await press("手で入る");
+    for (let i = 0; i < step.rounds; i++) { await page.locator(".bignum.now, .bignum .ok, .bignum span").first().waitFor({ timeout: 25000 }); if (await page.locator(".bignum.now b").count()) await page.keyboard.press("Enter"); await page.locator(".rounds li").nth(i).and(page.locator(".ok, .no")).waitFor({ timeout: 5000 }); if (!i) await shot(step.id); await page.waitForFunction(() => !document.querySelector(".bignum span"), null, { timeout: 9000 }); }
+    assert(await page.locator(".rounds .ok").count(), "数えて入れる"); await fits(step.id);
+    await press("先へ進む");
+  }
+  // ロロのまねっこ: ひとふしを、9つ低い自分の高さで返す。灯のときは、二度目を小さな声で
+  async function echo(step) {
+    const song = SONGS[step.echo], end = song.lines.length - 1, from = step.boss ? end - 1 : end, list = song.notes.filter((n) => n.i >= from), base = list[0].t, sec = 60 / song.bpm, notes = list.map((n) => ({ t: n.t - base, len: n.len, p: n.p })), long = Math.ceil((notes.at(-1).t + notes.at(-1).len) / 4) * 4, lead = step.trick === "count" ? 16 : 4;
+    const reply = (small) => sing(notes.map((n) => [0.35 + ((small ? 0 : long) + lead + n.t) * sec + 0.06, n.len * sec * 0.92, n.p - 9, small ? 0.09 : 0.4]));
+    await reply(); await press("まねっこをはじめる");
+    await page.getByText("きみの番").waitFor({ timeout: 40000 }); await ready(1200); await shot(step.id + "-echo"); await fits(step.id + " まねっこ");
+    if (step.trick === "lamp") { await button("小さな声で歌う").waitFor({ timeout: 15000 }); await reply(true); await press("小さな声で歌う"); }
+    await page.locator(".is-hit").waitFor({ timeout: 20000 });
+    assert(!(await page.locator(".strike.big").innerText()).includes("重なった"), "まねっこが、助けなしで決まる");
+  }
+  async function finale(step) {
+    await page.getByRole("heading", { name: "サビを取り戻した！" }).waitFor({ timeout: 15000 });
+    await ready(500); await shot(step.id + "-result"); await fits(step.id);
+    assert(!/\d点|100/.test((await page.locator(".sungcard, .mood").allInnerTexts()).join()), "点数は出さない");
+    await press("冒険を続ける");
+  }
+  const MELODY = [57, 60, 62, 64, 62, 60, 59, 57], wail = (from) => Array.from({ length: 220 }, (_, i) => [from + i * 0.5 + Math.floor(i / 8) * 0.5, 0.44, MELODY[i % 8]]);
+  // 自分の歌（伴奏なし）: 本人の曲で、声の響きとつながりだけで進む
+  async function own(step) {
+    await page.locator(".voicelane").waitFor({ timeout: 15000 });
+    await press("ここからサビ"); await ready(400);
+    const lane = await page.locator(".lanefoot button").first().boundingBox();
+    assert(lane.y + lane.height <= H + 1 && lane.x + lane.width <= W + 1, "操作が画面に収まる");
+    await page.getByText("歌いつづけて").waitFor({ timeout: 30000 }); await ready(700); await shot(step.id + "-hush");
+    if (step.mask) assert.equal(await page.locator(".truth").count(), 0, "伴奏が消えている間は、本音の文を重ねない");
+    await page.locator(".strike.big").waitFor({ timeout: 9000 });
+    await press("さいごの、まねっこへ", { timeout: 90000 });
+  }
+  // バーのある歌: 音符どおりの高さ（1オクターブ下）で歌う
+  async function bars(step, song) {
+    const sec = 60 / song.bpm;
+    await ready(400); await shot(step.id + "-ready"); await fits(step.id + " 歌う前");
+    await sing(song.notes.map((n) => [0.17 + n.t * sec, n.len * sec * 0.96, n.p - 12]));
+    await press("歌う");
+    await page.locator(".board").waitFor(); await ready(2500);
+    const board = await page.locator(".board").boundingBox();
+    assert(board.y + board.height <= H + 1 && board.height >= 120, "音程バーが画面に収まる");
+    await page.getByText("歌いつづけて").waitFor({ timeout: 90000 }); await shot(step.id + "-hush");
+    await page.waitForFunction(() => !document.querySelector(".in-sing"), null, { timeout: 120000 });
+  }
+  const tab = (name) => page.getByRole("tab", { name }).click(), row = (title) => page.locator(".songs .song").filter({ has: page.locator("b", { hasText: new RegExp("^" + title) }) }).first();
+  async function battle(step) {
+    await page.getByRole("heading", { name: "曲は、あなたが決める" }).waitFor();
+    await ready(400); await shot(step.id + "-choose"); await fits(step.id + " 曲えらび");
+    if (step.id === "b1") {
+      // だれが決めるか: 相手が出すのはお題だけ。書いた歌の色は、本人が一度だけ決める
+      await page.locator(".foefeel", { hasText: "はずむ歌が、よく届く" }).waitFor();
+      assert.equal(await page.locator(".jpop .names button").count(), 5, "J-POPの手がかり");
+      await page.getByLabel("歌える歌を、ひとつ書こう").or(page.getByLabel("新しく書く")).fill("小さな恋のうた");
+      await page.locator(".names button", { hasText: "MONGOL800" }).waitFor();
+      await press("書いて歌う");
+      await page.getByText("あなたにとって、どんな歌？").waitFor(); await shot("hue"); await fits("歌の色"); await press("はずむ歌");
+      // 無音では何も進まず、記録もしない
+      const was = await read();
+      await button(/ほかの音/).click(); await sing([]); await press("歌う"); await page.getByText("声を待っています").waitFor({ timeout: 15000 }); await ready(2500); await press("歌い終わった");
+      await page.getByRole("heading", { name: "声を測れませんでした" }).waitFor();
+      const now = await read();
+      assert(now.xp === was.xp && now.coin === was.coin && !now.open.length && !now.log.length && !now.won.b1, "無音では報酬も記録もない");
+      await sing(wail(5.4)); await press("もう一度歌う"); await press("歌う"); await own(step); await echo(step); await finale(step);
+      const s = await read(), book = (await read("rpgSongs")).find((x) => x.title === "小さな恋のうた");
+      assert(s.open.length === 1 && s.open[0].name === book.title && !("total" in s.open[0]) && !s.log.length, "自分の歌は、音程の記録と混ぜない");
+      assert(book.hue === "wind" && book.n === 1 && book.keep >= 1 && book.to.includes(step.enemy), JSON.stringify(book));
+    } else if (step.id === "b2" || step.id === "e2b2") {
+      const title = step.id === "b2" ? "桃太郎" : "あめふり", song = CLASSICS.find((s) => s.title === title);
+      await tab("みんなの歌");
+      if (step.id === "b2") assert.match(await page.locator(".songs .song").first().innerText(), /燃える歌[\s\S]*よく届く/, "敵の気持ちに合う歌が、先に並ぶ");
+      else assert.equal(await page.locator(".songs em", { hasText: "よく届く" }).count(), 0, "本音が見えるまで、答えは教えない");
+      await row(title).click();
+      const truth = step.mask && page.locator(".truth").waitFor({ timeout: 90000 }).then(async () => { await shot("truth"); return true; });
+      await bars(step, song);
+      if (step.mask) assert(await truth, "戦いの途中で、本音が見える");
+      await echo(step); await finale(step);
+      const { log } = await read();
+      assert(log.at(-1).sid === song.id && log.at(-1).axes.acc > 0.8, "実測の音程 " + log.at(-1).axes.acc);
+    } else if (step.id === "e2b1") { await row("帰り道|小さな恋のうた").click(); await button(/ほかの音/).click(); await sing(wail(5.4)); await press("歌う"); await own(step); await echo(step); await finale(step); }
+    else if (step.id === "e2boss") { await press("声を出さずに、物語だけ進める"); assert(!(await read()).won.e2boss, "歌わなかった戦いを、勝ちとは残さない"); }
+    else if (step.steals) {
+      // 黒くぬられた、いちばん大事なページ
+      await button("黒くぬられた題").click(); await page.getByText("忘れるわけ、ない。").waitFor(); await shot("black");
+      await page.locator(".songs .song").first().click(); await button(/ほかの音/).click(); await sing(wail(5.4)); await press("歌う"); await own(step); await echo(step); await finale(step);
+    } else if (step.id === "e3b1") {
+      await tab("この場面の歌"); await page.locator(".songs .song", { hasText: "ロロと覚えた歌" }).first().click(); await bars(step, SONGS.yoakeFull); await echo(step); await finale(step);
+    } else {
+      await tab("この場面の歌"); await page.locator(".songs .song").first().click();
+      if (step.boss) await page.getByLabel(/この端末に残す/).check();
+      await bars(step, SONGS[step.song]); await finale(step);
+      assert((await read()).learned.includes(step.song), "歌った歌を覚える");
+    }
+  }
+  // 町を歩いて、人と話し、テープを拾う
+  async function walk() {
+    const near = (t) => page.waitForFunction((t) => document.querySelector(".pad .go")?.textContent.includes(t), t, { timeout: 12000 });
+    await page.keyboard.down("ArrowRight"); await near("拾う"); await page.keyboard.up("ArrowRight"); await shot("walk");
+    await button(/拾う/).click(); await page.locator(".talkbox").click(); await page.locator(".talkbox").click();
+    const s = await read(); assert(s.x > 1300 && s.tapes.length === 1, "歩いた分だけ進み、テープが残る");
+    await page.keyboard.down("ArrowRight"); await near("話す"); await page.keyboard.up("ArrowRight");
+    await button(/話す/).click(); await page.locator(".talkbox .nm").waitFor(); await shot("talk"); while (await page.locator(".talkbox").count()) { await page.locator(".talkbox").click(); await ready(60); }
+    assert((await read()).met.length === 1, "話した人が、出会った人に入る");
+  }
+  let walked = false;
+  async function town(step) {
+    await page.locator(".town canvas").waitFor(); await ready(500); await shot(`town-${step.id}`); await fits("町");
+    if (!walked && step.ep === 1) { walked = true; await walk(); }
+    await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); await button(/進む/).click();
+  }
+
+  // ── 通しで遊ぶ ──
+  await ready(700); await shot("title"); await fits("表紙");
+  if (FROM > 0) await button(/つづきから/).click();
+  else if (EP <= 1) {
+    await press(HERO === "hero_f" ? "ポニーテールの主人公" : "黒髪の主人公"); assert.equal(await page.getByLabel("名前").getAttribute("placeholder"), NAME);
+    await press("第1話をはじめる");
+  } else await button(EP > MADE ? "町を歩く" : new RegExp(`第${EP}話をはじめる`)).click();
+  for (let ep = EP || 1; ep <= Math.min(EP || MADE, MADE); ep++) {
+    if (!(FROM > firstOf(ep))) {
+      if (await page.locator(".epcard .before").count()) { await shot(`card-${ep}`); await page.locator(".epcard").click(); }
+      await page.locator(".epcard h1", { hasText: EPISODES[ep - 1][0] }).waitFor(); await shot(`card-${ep}-title`); await page.locator(".epcard").click();
+    }
+    for (const [k, step] of STEPS.entries()) {
+      if (step.ep !== ep || k < FROM) continue;
+      if (step.place) await town(step);
+      if (step.type === "story") await story(step, k);
+      else if (step.type === "puzzle") await puzzle(step);
+      else if (step.type === "dojo") await dojo(step);
+      else if (step.type === "count") await count(step);
+      else if (step.type === "book") { await page.getByLabel(/十八番/).fill("帰り道"); await shot("book"); await fits("歌本"); await press("歌本に書く"); await page.getByText("書いた").waitFor(); }
+      else if (step.type === "guess") { await button(step.choices[2]).click(); await press("封をする"); await page.getByText("あけられません").waitFor(); await shot("guess"); await press("先へ進む"); }
+      else await battle(step);
+    }
+    // 結び: 黒 → 題字 → 次回
+    await page.locator(".endtitle").waitFor({ timeout: 12000 });
+    await page.locator(".endtitle.s1 .credit").waitFor({ timeout: 25000 }); await shot(`credit-${ep}`);
+    await page.locator(".nextep").waitFor({ timeout: 12000 }); await ready(700); await shot(`next-${ep}`); await fits("次回");
+    const s = await read(); assert.equal(s.best, lastOf(ep) + 1, `第${ep}話を終えた`);
+    if (EP || ep === MADE) break;
+    await button(/次の話へ/).click();
+  }
+  if (!EP || EP === MADE) { assert((await page.locator(".nextep").innerText()).includes("制作中"), "まだない話は、制作中と書く"); assert.equal((await read()).guess.e3guess.text, "音無先生"); }
+  if (EP && EP <= MADE) { if (EP < MADE) await button(/次の話へ/).waitFor(); }
+  else {
+    // ── 町の中 ──
+    if (!EP) await press("町を歩く");
+    const into = async (n) => { await press("町の案内"); await press(n); await ready(500); await shot(n); await fits(n); }, leave = () => press("町へもどる");
+    await ready(600);
+    // 好きな曲で戦う: 定番の曲
+    await into("カラオケ夜明け"); await tab("みんなの歌"); await row("ロンドン橋").click();
+    const q = CLASSICS.find((x) => x.title === "ロンドン橋"), qs = 60 / q.bpm;
+    await sing(q.notes.map((n) => [0.05 + n.t * qs, n.len * qs * 0.96, n.p - 12])); await press("歌う");
+    await page.getByRole("heading", { name: "祓った" }).waitFor({ timeout: 60000 }); await ready(300); await shot("free-result"); await fits("好きな曲の結果");
+    await press("おわる"); await page.locator(".town").waitFor(); await ready(500);
+    await into("記憶の図書館");
+    await page.getByText(new RegExp(`手帳（${EP ? 6 : 20} / 20）`)).waitFor();
+    if (!EP) { await page.getByLabel("はじめての歌声").waitFor(); await button(/歌声を消す/).click(); await page.getByText("まだありません").waitFor(); }
+    await leave();
+    await into("楽器工房"); await press("夜光貨 90 と交換"); await press("装備する", { timeout: 3000 }).catch(() => button("装備する").first().click()); await leave();
+    assert.equal((await read()).equip.mic, "mic1");
+    await press("持ち物"); await ready(500); await shot("status"); await fits("持ち物");
+    const radar = async () => { await press("ほんとうの歌声"); return page.locator(".radar5").textContent(); }, voice = await radar();
+    await page.evaluate(() => { const s = JSON.parse(localStorage.rpg); s.xp = 9999; localStorage.rpg = JSON.stringify(s); });
+    await page.reload(); await press("町を歩く"); await press("持ち物"); await ready(500);
+    assert.equal(await radar(), voice, "レベルを上げても、ほんとうの歌声は変わらない"); await leave();
+    // 技の稽古: しゃくり
+    await into("コブシ道場"); await button(/しゃくり/).click();
+    const up = []; for (const a of [0.5, 3]) { for (let i = 0; i < 12; i++) up.push([a + i * 0.02, 0.02, 53 + i / 6]); up.push([a + 0.24, 1.1, 55]); }
+    await sing(up.map(([a, l, p]) => [a + 0.1 + 4 + 0.3 + 1.8, l, p])); await press("稽古をはじめる"); await page.getByRole("heading", { name: /合格/ }).waitFor({ timeout: 20000 }); await shot("tech");
+    await press("もどる"); await press("もどる"); await press("メニュー"); await press("表紙へもどる"); await page.locator(".rpg.title").waitFor(); await ready(500); await shot("home");
+    assert.equal(await page.getByText("SINGLO").count(), 0);
+  }
+  assert.deepEqual(errors, []); assert.deepEqual(out, [], "外へ何も送らない");
+  console.log("rpg ui: ok", W + "x" + H, EP ? "EP " + EP : "全部");
+} catch (e) { if (SHOT) await browser.contexts()[0]?.pages()[0]?.screenshot({ path: SHOT + "-fail.png" }).catch(() => {}); throw e; } finally { await browser.close(); }

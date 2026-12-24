@@ -1,17 +1,17 @@
-// node rpg/open.ui.test.js（サーバー起動後）: 外の音・YouTubeで戦う画面。歌声は合成、YouTubeのプレーヤーと検索は代役
+// node rpg/open.ui.test.js（サーバー起動後）: J-POPなど、自分の歌で戦う画面。歌声は合成、YouTubeのプレーヤーと検索は代役
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT;
-const API = `window.YT = { Player: class { constructor(el, o) { this.o = o; const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + o.videoId; el.replaceWith(f); this.f = f; window.yt = this; setTimeout(() => { o.events.onReady({}); if (o.videoId === "blockedXXXX") o.events.onError({ data: 150 }); }, 50); }
-  playVideo() { this.on = 1; setTimeout(() => this.o.events.onStateChange({ data: 1 }), 600); } pauseVideo() { this.on = 0; this.o.events.onStateChange({ data: 2 }); } destroy() { this.f.remove(); } } }; onYouTubeIframeAPIReady();`;
+const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, ID = "M7lc1UVf-VE";
+const API = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = 0; this.log = []; const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + o.videoId; el.replaceWith(f); this.f = f; window.yt = this; setTimeout(() => { o.events.onReady({}); if (o.videoId === "blockedXXXX") o.events.onError({ data: 150 }); }, 50); }
+  getCurrentTime() { return this.on ? this.t + (performance.now() - this.at) / 1000 : this.t; } seekTo(t) { this.t = t; this.at = performance.now(); } mute() { this.m = 1; this.log.push("mute"); } unMute() { this.m = 0; this.log.push("unmute"); } isMuted() { return !!this.m; }
+  playVideo() { if (this.on) return; setTimeout(() => { this.on = 1; this.at = performance.now(); this.o.events.onStateChange({ data: 1 }); }, 400); } pauseVideo() { if (this.on) this.t = this.getCurrentTime(); this.on = 0; this.o.events.onStateChange({ data: 2 }); } destroy() { this.f.remove(); } } }; onYouTubeIframeAPIReady();`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 try {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }), errors = [];
+  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }), errors = [], sent = [], asked = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: API }));
   await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'>代役の動画" }));
-  await page.route("**/api/youtube*", (r) => r.fulfill({ json: r.request().url().includes("q=") ? [{ id: "M7lc1UVf-VE", title: "試験の曲 カラオケ", channel: "試験", image: "/rpg/port.webp" }, { id: "blockedXXXX", title: "埋め込み不可の曲", channel: "試験", image: "/rpg/night.webp" }] : { enabled: true } }));
-  const sent = [];
+  await page.route("**/api/youtube*", (r) => { const q = new URL(r.request().url()).searchParams.get("q"); if (q) asked.push(q); return r.fulfill({ json: q ? [{ id: ID, title: "試験の曲 カラオケ", channel: "試験", image: "/rpg/port.webp" }, { id: "blockedXXXX", title: "埋め込み不可の曲", channel: "試験", image: "/rpg/night.webp" }] : { enabled: true } }); });
   await page.route("**/api/listen", (r) => {
     if (r.request().method() === "GET") return r.fulfill({ json: { enabled: true, provider: "試験用AI" } });
     sent.push(r.request().postDataBuffer());
@@ -28,97 +28,75 @@ try {
       return out.stream;
     };
   });
-  const shot = (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` });
-  const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg.choosing, .sheet, .arena .slip, .singing")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "横にはみ出さない: " + n);
-  const melody = (from, times) => Array.from({ length: times }, (_, k) => [55, 57, 59, 62, 60].map((p, i) => [from + k * 3.6 + i * 0.45, i === 4 ? 1.1 : 0.44, p])).flat();
-  const set = (o) => page.evaluate((x) => Object.assign(window, x), o);
-  const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));
+  const shot = (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name) => button(name).click();
+  const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg, .arena .slip, .leaf, .singing")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n);
+  const set = (o) => page.evaluate((x) => Object.assign(window, x), o), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k);
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
-  await page.getByRole("button", { name: "好きな曲で戦う" }).click();
-  await shot("open-setup0");
-  // 1) 伴奏が大きすぎる → 測定不能
-  await page.getByRole("button", { name: /外の音/ }).click();
-  await shot("open-setup");
-  await fits("setup");
-  await set({ room: 0.3, sing: [] });
-  await page.getByRole("button", { name: "戦いをはじめる" }).click();
+  // 1) 曲名を書く。題と歌手名の手がかりは出るが、決めるのは本人
+  await button(/好きな曲で/).click();
+  await page.getByText("J-POP", { exact: true }).or(page.locator(".jpop h3")).first().waitFor();
+  await page.locator("#newsong").fill("試験の曲"); await press("書いて歌う"); await press("泣ける歌");
+  assert.equal(await page.locator(".fighting .songname").innerText(), "試験の曲");
+  await shot("open-setup"); await fits("setup");
+  // 2) 伴奏が大きすぎる → 測定不能
+  await button(/ほかの音/).click(); await set({ room: 0.3, sing: [] }); await press("歌う");
   await page.getByRole("heading", { name: "まだ歌わないで" }).waitFor();
   await page.getByRole("heading", { name: "測定不能" }).waitFor({ timeout: 15000 });
-  await shot("open-loud");
-  await page.getByRole("button", { name: "やめる", exact: true }).click();
-  // 2) 歌わずに終える → 報酬も記録もない
-  await set({ room: 0, sing: [] });
-  await page.getByRole("button", { name: "戦いをはじめる" }).click();
-  await page.getByText("声を待っています").waitFor({ timeout: 15000 });
-  await page.waitForTimeout(2500);
-  await page.getByRole("button", { name: "歌い終わった" }).click();
+  await shot("open-loud"); await press("やめる");
+  // 3) 歌わずに終える → 報酬も記録もない
+  await set({ room: 0, sing: [] }); await press("歌う");
+  await page.getByText("声を待っています").waitFor({ timeout: 15000 }); await page.waitForTimeout(2500); await press("歌い終わった");
   await page.getByRole("heading", { name: "声を測れませんでした" }).waitFor();
-  const s0 = await save();
-  assert(!s0.xp && !s0.open?.length, "無音では報酬も記録もない");
-  await page.getByRole("button", { name: "もう一度" }).click();
-  // 3) YouTube: 検索 → 埋め込み不可の案内 → 別の動画 → 戦う
-  await page.getByRole("button", { name: /YouTube/ }).first().click();
-  await page.getByLabel(/曲名、または/).fill("試験の曲");
-  await page.getByRole("button", { name: "検索", exact: true }).click();
-  await page.getByText("埋め込み不可の曲").waitFor();
-  await shot("yt-search");
-  await fits("search");
-  await page.getByRole("button", { name: /埋め込み不可の曲/ }).click();
-  await page.getByText("再生が許可されていません").waitFor();
-  assert(await page.getByRole("button", { name: "戦いをはじめる" }).isDisabled());
-  await page.getByRole("button", { name: "別の動画にする" }).click();
-  await page.getByLabel(/曲名、または/).fill("https://youtu.be/M7lc1UVf-VE");
-  await page.getByRole("button", { name: "開く" }).click();
-  await page.locator(".yt-box iframe").waitFor();
-  await page.getByLabel(/曲名（記録用/).fill("試験の曲");
-  await shot("yt-setup");
-  await set({ sing: melody(8, 7) });
-  await page.getByRole("button", { name: "戦いをはじめる" }).click();
-  await page.getByRole("heading", { name: "まだ歌わないで" }).waitFor();
-  // 規約: プレーヤーは200px以上で画面に収まり、戦闘中も上に何も重ならない
+  const s0 = await read(); assert(!s0.xp && !s0.open?.length && (await read("rpgSongs"))[0].n === 0, "無音では報酬も記録もない");
+  await press("もう一度歌う");
+  // 4) YouTube: 検索 → 埋め込み不可の案内 → 共有リンクで開く → サビの始まりを決める
+  await button(/^YouTube/).click(); assert.equal(await page.locator("#ytq").inputValue(), "試験の曲", "書いた曲名が、検索のことばになる");
+  await press("検索"); await page.getByText("埋め込み不可の曲").waitFor(); assert.deepEqual(asked, ["試験の曲"]);
+  await shot("yt-search"); await fits("search");
+  await button(/埋め込み不可の曲/).click(); await page.getByText("再生が許可されていません").waitFor();
+  assert.equal(await button("歌う").count(), 0); await button("ほかの音で歌う").waitFor();
+  await press("別の動画にする"); await page.locator("#ytq").fill("https://youtu.be/" + ID); await press("開く"); await page.locator(".yt-box iframe").waitFor();
+  await press("動画を10秒進める"); await page.waitForTimeout(700); await press("ここがサビ"); await page.locator(".hook b", { hasText: "0:1" }).waitFor();
+  await shot("yt-setup"); await fits("yt");
+  // 規約: プレーヤーは200px以上で画面に収まり、歌っている間も上に何も重ならない
   const covered = () => page.evaluate(() => {
     const el = document.querySelector(".yt-box iframe"), b = el.getBoundingClientRect();
     if (b.width < 200 || b.height < 200 || b.top < 0 || b.left < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) return JSON.stringify(b);
     for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const t = document.elementFromPoint(b.left + (b.width * i) / 12, b.top + (b.height * j) / 12); if (t !== el) return t?.className || t?.tagName; }
     return null;
   });
-  assert.equal(await covered(), null);
-  await page.locator(".strike").waitFor({ timeout: 25000 });
-  await shot("yt-hit");
-  assert.equal(await covered(), null);
+  const wail = []; for (let i = 0, t = 5.9; i < 220; i++) { wail.push([t, 0.44, [57, 60, 62, 64, 62, 60, 59, 57][i % 8]]); t += i % 8 === 7 ? 1 : 0.5; }
+  await set({ sing: wail }); await press("歌う"); await page.getByRole("heading", { name: "まだ歌わないで" }).waitFor(); assert.equal(await covered(), null);
+  await page.locator(".voicelane").waitFor({ timeout: 15000 }); assert.equal(await covered(), null);
+  await page.locator(".until").waitFor({ timeout: 9000 }); await page.locator(".sabicut").waitFor({ timeout: 20000 }); await shot("yt-sabi");
+  // 伴奏が消えるのは数秒だけ。終わったら、必ず音をもどす
+  await page.getByText("歌いつづけて").waitFor({ timeout: 25000 }); assert.deepEqual(await page.evaluate(() => window.yt.log), ["mute"]); assert.equal(await covered(), null); await page.waitForTimeout(600); await shot("yt-hush");
+  await page.locator(".strike.big").waitFor({ timeout: 9000 }); assert.deepEqual(await page.evaluate(() => window.yt.log), ["mute", "unmute"]);
   await fits("fight");
-  const lane = await page.locator(".lanefoot button").boundingBox();
-  assert(lane.y + lane.height <= H && lane.x + lane.width <= W, "操作が画面に収まる");
-  await page.waitForTimeout(16000);
-  await shot("yt-fight");
-  await page.getByRole("button", { name: "歌い終わった" }).click();
-  await page.getByRole("heading", { name: /体 祓った/ }).waitFor();
-  assert.equal(await page.evaluate(() => window.yt.on), 0, "終わったら動画も止まる");
-  await shot("yt-result");
-  await fits("result");
+  const lane = await page.locator(".lanefoot button").last().boundingBox();
+  assert(lane.y + lane.height <= H + 1 && lane.x + lane.width <= W + 1, "操作が画面に収まる");
+  await page.waitForTimeout(5000); await shot("yt-fight"); await press("歌い終わった");
+  await page.locator(".result .sungcard").waitFor({ timeout: 9000 });
+  assert(!(await page.evaluate(() => window.yt.on)) && !(await page.evaluate(() => window.yt.m)), "終わったら動画も止まり、消音も残らない");
+  await page.waitForTimeout(400); await shot("yt-result"); await fits("result");
   assert(!/\d点/.test(await page.locator(".result").innerText()), "点数を出さない");
-  assert.equal(sent.length, 0, "同意するまで声を送らない");
-  await page.getByRole("button", { name: "いちばん心地よかったところ" }).click();
-  await page.waitForFunction(() => document.querySelector(".listener audio").duration > 1);
-  await page.getByRole("button", { name: "AIに聴いてもらう" }).click();
-  assert(await page.getByRole("button", { name: "送って聴いてもらう" }).isDisabled());
-  await page.getByLabel(/18歳以上/).check();
-  await page.getByRole("button", { name: "送って聴いてもらう" }).click();
-  await page.getByText("「夜明け前の声」").waitFor();
+  await page.getByText("次に歌うときのバーにしました").waitFor();
+  // 5) AIの感想: 同意するまで、声を送らない
+  assert.equal(sent.length, 0);
+  await press("いちばん心地よかったところ"); await page.waitForFunction(() => document.querySelector(".listener audio").duration > 1);
+  await press("AIに聴いてもらう"); assert(await button("送って聴いてもらう").isDisabled());
+  await page.getByLabel(/18歳以上/).check(); await press("送って聴いてもらう"); await page.getByText("「夜明け前の声」").waitFor();
   const wav = sent[0], peak = Array.from({ length: (wav.length - 44) >> 1 }, (_, i) => Math.abs(wav.readInt16LE(44 + i * 2))).reduce((a, b) => Math.max(a, b), 0);
   assert(sent.length === 1 && wav.toString("latin1", 0, 4) === "RIFF" && wav.length <= 1e6 && peak > 1000, "30秒以内の、音の入った録音 " + wav.length + " " + peak);
-  await page.locator(".listener blockquote").scrollIntoViewIfNeeded();
-  await shot("yt-ai");
-  await fits("ai");
-  console.log((await page.locator(".result").innerText()).split("\n").filter(Boolean).slice(0, 9).join(" "));
-  const s = await save();
-  assert(s.xp > 0 && s.xp <= 150 && s.open.length === 1 && s.open[0].name === "試験の曲" && s.open[0].feel >= 1 && !("total" in s.open[0]));
+  await page.locator(".listener blockquote").scrollIntoViewIfNeeded(); await shot("yt-ai"); await fits("ai");
+  const s = await read(), [book] = await read("rpgSongs");
+  assert(s.xp > 0 && s.xp <= 150 && s.open.length === 1 && s.open[0].name === "試験の曲" && s.open[0].feel >= 0 && !("total" in s.open[0]), JSON.stringify([s.xp, s.open]));
   assert(!s.log?.length, "正解のメロディで測った記録とは混ぜない");
-  assert(!JSON.stringify(s).includes("M7lc1UVf"), "動画の情報は保存しない");
-  await page.getByRole("button", { name: "おわる" }).click();
-  await page.locator(".poster, .place").first().waitFor();
+  assert(!JSON.stringify(s).includes("M7lc1UVf") && book.video === ID && book.hue === "water" && book.n === 1 && book.keep >= 1, "動画の番号は、歌本だけに残す");
+  // 6) 2回目は、前に歌った自分の声がバーになる
+  await press("もう一度歌う"); await page.getByText("前に歌った声から作ったバーが出ます。").waitFor(); await shot("yt-again"); await press("曲をえらび直す");
+  await page.locator(".song", { hasText: "試験の曲" }).waitFor(); assert.match(await page.locator(".song", { hasText: "試験の曲" }).innerText(), /泣ける歌[\s\S]*YouTube[\s\S]*サビ 0:1/); await shot("book");
+  await press("やめる"); await page.locator(".rpg.title, .town").first().waitFor();
   assert.deepEqual(errors, []);
   console.log("open ui: ok", W + "x" + H);
-} finally {
-  await browser.close();
-}
+} catch (e) { if (SHOT) await browser.contexts()[0]?.pages()[0]?.screenshot({ path: SHOT + "-fail.png" }).catch(() => {}); throw e; } finally { await browser.close(); }

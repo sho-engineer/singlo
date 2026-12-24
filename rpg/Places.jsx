@@ -2,7 +2,7 @@
 import { FEELS } from "./feel";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck } from "lucide-react";
-import { songs } from "../music";
+import { classicBy } from "./songbook";
 import { Radar5 } from "../Coach";
 import { FOES } from "../engine/songbattle";
 import { ITEMS, SLOTS, STAT, statsOf, levelOf, nameOf, HERO_NAME } from "./hero";
@@ -15,7 +15,7 @@ import { SONGS } from "./songs";
 import { TAPES } from "./townmap";
 import { Backdrop, art } from "./ui";
 
-const titleOf = (sid) => (songs.find((s) => s.id === sid) || Object.values(SONGS).find((s) => s.id === sid))?.title || "曲";
+const titleOf = (sid) => (classicBy(sid) || Object.values(SONGS).find((s) => s.id === sid))?.title || "曲";
 const NOTE = ["ド", "ド♯", "レ", "レ♯", "ミ", "ファ", "ファ♯", "ソ", "ソ♯", "ラ", "ラ♯", "シ"];
 const noteName = (p) => NOTE[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
 export function Room({ bg, title, onBack, backLabel = "町へもどる", children }) {

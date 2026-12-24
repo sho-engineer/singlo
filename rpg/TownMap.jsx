@@ -4,7 +4,7 @@ import { X, MapPin } from "lucide-react";
 import { PLACES } from "./townmap";
 import { segment } from "./street";
 // 地図の上の位置（左から %、上から %）と、名前を出す側
-const AT = { light: [8, 80, "r"], pier: [21, 70, "r"], ware: [8, 58, "r"], karaoke: [28, 51, "t"], dojo: [45, 60, "r"], craft: [57, 50, "t"], street: [68, 66, "b"], library: [82, 57, "t"], plaza: [91, 71, "b"], bar: [72, 81, "t"], under: [44, 82, "r"], school: [33, 30, "l"], hall: [58, 21, "r"] };
+const AT = { light: [8, 80, "r"], pier: [21, 70, "r"], ware: [8, 58, "r"], karaoke: [28, 51, "t"], dojo: [45, 60, "r"], craft: [57, 50, "t"], street: [68, 66, "b"], library: [82, 57, "t"], plaza: [91, 71, "b"], bar: [72, 81, "b"], under: [44, 82, "r"], school: [33, 30, "l"], hall: [58, 21, "r"] };
 const ROAD = "M8 80C14 78 18 74 21 70C17 65 11 63 8 58C13 53 21 50 28 51C35 53 39 60 45 60C51 59 52 51 57 50C63 52 62 65 68 66C74 65 76 57 82 57C90 58 93 64 91 71C87 80 80 80 72 81C62 84 53 84 44 82C31 78 36 62 34 52C32 44 28 38 33 30C40 24 50 24 58 21";
 export function TownMap({ x, goal, known, onGo, onClose }) {
   const here = AT[PLACES[segment(x).i].id];

@@ -23,3 +23,8 @@ export function Backdrop({ name, pan }) {
 }
 // 歌詞の幅（全角の文字数）。長い行は、1行に収まる大きさにする
 export const widthOf = (t) => [...t].reduce((n, c) => n + (c < "\u0100" ? 0.62 : 1.05), 0);
+
+// 曲名と歌手名の並び。押すと、その歌にする
+export const Names = ({ list, onPick }) => (!!list.length && <ul className="names">{list.map((s) => <li key={s.title + s.artist}><button type="button" onClick={() => onPick(s)}><b>{s.title}</b><small>{s.artist}</small></button></li>)}</ul>);
+// 「漢字(かな)」と書いた歌詞を、ふりがなつきで出す
+export const Ruby = ({ t }) => t.split(/([一-龠々]+\([ぁ-ん]+\))/).map((x, i) => { const m = x.match(/^(.+)\((.+)\)$/); return m ? <ruby key={i}>{m[1]}<rt>{m[2]}</rt></ruby> : x; });

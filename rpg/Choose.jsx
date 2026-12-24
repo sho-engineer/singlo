@@ -1,15 +1,17 @@
 // 曲えらび: 曲を決めるのは、いつも歌う人。相手が出すのは「お題」だけ
 import React, { useEffect, useMemo, useState } from "react";
-import { X, Plus, Trash2, Star, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check } from "lucide-react";
-import { songs } from "../music";
+import { X, Palette, Plus, Trash2, Star, RefreshCw, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check } from "lucide-react";
 import { generateBattle, DIFFICULTY } from "../engine/songbattle";
 import { levelOf } from "./hero";
 import { SONGS } from "./songs";
-import { loadSongs, newSong, putSong, dropSong, classicOf, fits, clock } from "./songbook";
+import { loadSongs, newSong, putSong, dropSong, CLASSICS, classicOf, classicBy, fits, clock } from "./songbook";
+import { hintsFor, recall } from "./jpop";
+import { feelOf, WILD } from "./hue";
+import { Hue, Hues, Heart, AskHue, reach } from "./Hue";
 import { FEELS } from "./feel";
 import { LEVELS } from "./open";
 import { amb } from "./amb";
-import { Backdrop, art } from "./ui";
+import { Backdrop, Names, art } from "./ui";
 
 // 勝ちかた。はじめのうちは開いておく
 export function Rules({ open }) {
@@ -17,6 +19,7 @@ export function Rules({ open }) {
     <details className="rules" open={open}>
       <summary>勝ちかた<ChevronDown size={17} /></summary>
       <ol>
+        <li><Palette aria-hidden="true" /><span><b>歌の色が合うと、よく届く</b><Hues /></span></li>
         <li><AudioLines aria-hidden="true" /><span><b>歌うほど、ほどける</b>バーのある歌は音の高さ。自分の歌は、声の響きとつながり。</span></li>
         <li><VolumeX aria-hidden="true" /><span><b>伴奏が消えても、歌いつづける</b>声がつながっていれば、大きく届く。</span></li>
         <li><MicVocal aria-hidden="true" /><span><b>さいごは、ロロのまねっこ</b>短いひとふしを、自分の高さで返す。</span></li>
@@ -26,14 +29,19 @@ export function Rules({ open }) {
   );
 }
 export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
-  const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [back, setBack] = useState(false);
+  const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [ask, setAsk] = useState(null), [back, setBack] = useState(false);
   const learned = (save.learned || []).filter((k) => SONGS[k]), fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
   useEffect(() => { amb.scene(step?.bg || "room", rain); return () => amb.leave(); }, []);
-  const write = (e) => { e.preventDefault(); if (!title.trim()) return; const s = newSong({ title }); setList(putSong(s)); setTitle(""); pick(s); };
-  const pick = (s) => { const c = classicOf(s.title); onPick(c ? { kind: "bar", song: c, own: s.id, level } : { kind: "own", song: s, level }); };
-  const sorted = [...songs].sort((a, b) => fits(b.title, step?.tags) - fits(a.title, step?.tags));
+  const hints = useMemo(() => hintsFor(step?.tags), []), [page, setPage] = useState(0), fresh = hints.filter((h) => !list.some((s) => s.title === h.title)), few = Math.min(5, fresh.length);
+  const add = (x) => { const s = newSong(x); setList(putSong(s)); setTitle(""); pick(s); }, write = (e, bar = null) => { e.preventDefault(); if (title.trim()) add({ title, bar }); };
+  const known = (h) => add({ title: h.title, by: h.artist, src: "yt" }); // 名前の知られた歌は、YouTubeでさがすところから始める
+  const pick = (s) => { if (!s.hue) return setAsk(s); const c = classicBy(s.bar); onPick(c ? { kind: "bar", song: { ...c, hue: s.hue }, own: s.id, level } : { kind: "own", song: s, level }); };
+  const paint = (hue) => { const s = { ...ask, hue }; setList(putSong(s)); setAsk(null); pick(s); }; // 色は、本人が一度だけ決める
+  // 敵の気持ち。見せかけかもしれないうちと、三つがまざっているときは、合う歌に印をつけない
+  const heart = feelOf(step, save.damage?.[step?.id] ?? 1), seen = !!heart.say, sure = heart.hue && !step.mix && (!step.mask || seen), good = (hue, foe) => { const { word } = reach(hue, foe || (sure ? heart.hue : null)); return word && <em className={word === "よく届く" ? "" : "low"}>{word}</em>; };
+  const rank = (s) => fits(s, step?.tags) + (sure ? reach(s.hue, heart.hue).power * 4 : 0), sorted = [...CLASSICS].sort((a, b) => rank(b) - rank(a));
   // 物語の外では、曲ごとに相手が決まる
-  const foes = useMemo(() => (step ? {} : Object.fromEntries(songs.map((s) => [s.id, generateBattle(s, level)]))), [level]), me = levelOf(save.xp).level;
+  const foes = useMemo(() => (step ? {} : Object.fromEntries(CLASSICS.map((s) => [s.id, generateBattle(s, level)]))), [level]), me = levelOf(save.xp).level;
   return (
     <div className={"rpg choose" + (step ? " st-" + step.stage : "")}>
       <Backdrop name={step?.bg || "shop"} />
@@ -41,7 +49,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
       <div className="column">
         {step ? <header className="odai">
           <img src={art(step.foeArt)} alt="" />
-          <div><small>{step.enemy}のお題</small><h1>{step.theme}</h1></div>
+          <div><small>{step.enemy}のお題</small><h1>{step.theme}</h1><Heart step={step} hue={heart.hue} seen={seen} /></div>
         </header> : <header className="odai plain"><div><small>カラオケ夜明け</small><h1>好きな曲で戦う</h1></div></header>}
         <section className="songbook">
           <h2><PenLine size={19} aria-hidden="true" />曲は、あなたが決める</h2>
@@ -58,7 +66,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
                   <li key={s.id} className={black === s.id ? "black" : ""}>
                     <button className="song" onClick={() => (black === s.id ? setBack(true) : pick(s))} aria-label={black === s.id ? "黒くぬられた題" : undefined}>
                       <b>{s.id === save.fav && <Star size={17} aria-label="十八番" />}{s.title}</b>
-                      <small>{[classicOf(s.title) ? "バーと歌詞つき" : s.video ? "YouTube" + (s.hook != null ? "　サビ " + clock(s.hook) : "") : null, s.n ? s.n + "回歌った" : "まだ歌っていない", s.best != null ? FEELS[s.best] : null].filter(Boolean).join("　")}</small>
+                      <small><Hue k={s.hue} />{good(s.hue)}{[s.by, classicBy(s.bar) ? "バーと歌詞つき" : s.video ? "YouTube" + (s.hook != null ? "　サビ " + clock(s.hook) : "") : null, s.n ? s.n + "回歌った" : "まだ歌っていない", s.best != null ? FEELS[s.best] : null].filter(Boolean).join("　")}</small>
                     </button>
                     {black !== s.id && <button className={"drop" + (drop === s.id ? " sure" : "")} aria-label={drop === s.id ? `「${s.title}」を本当に消す` : `「${s.title}」を歌本から消す`} onBlur={() => setDrop(null)} onClick={() => (drop === s.id ? (setList(dropSong(s.id)), setDrop(null)) : setDrop(s.id))}>{drop === s.id ? "消す" : <Trash2 size={16} />}</button>}
                   </li>
@@ -66,21 +74,26 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
               </ul>
               <form className="write" onSubmit={write}>
                 <label htmlFor="newsong">{list.length ? "新しく書く" : "歌える歌を、ひとつ書こう"}</label>
-                <div><input id="newsong" value={title} maxLength={40} placeholder="カラオケで、いつも入れる歌" autoComplete="off" onChange={(e) => setTitle(e.target.value)} /><button disabled={!title.trim()}><Plus size={18} />書いて歌う</button></div>
-                {bar && <p>「みんなの歌」にあります。バーと歌詞つきで歌えます。</p>}
+                <div><input id="newsong" value={title} maxLength={40} placeholder="曲名" autoComplete="off" onChange={(e) => setTitle(e.target.value)} /><button disabled={!title.trim()}><Plus size={18} />書いて歌う</button></div>
+                {bar && <button type="button" className="near" onClick={(e) => write(e, bar.id)}><AudioLines size={20} /><span>{bar.artist}の「{bar.title}」のこと？<small>それなら、バーと歌詞つきで歌えます</small></span></button>}
               </form>
+              {title.trim() ? <Names list={recall(title)} onPick={known} /> : !!few && <div className="jpop">
+                <h3>{step ? "お題に合うJ-POP" : "J-POP"}<small>知っている歌を押すと、歌本に書いて歌えます</small></h3>
+                <Names list={Array.from({ length: few }, (_, i) => fresh[(page * few + i) % fresh.length])} onPick={known} />
+                {fresh.length > few && <button type="button" className="more" onClick={() => setPage(page + 1)}><RefreshCw size={16} />ほかの歌を見る</button>}
+              </div>}
             </>}
             {tab === "all" && <>
               {!step && <p className="tol">合格の幅 ±{DIFFICULTY[level][2]}¢</p>}
               <ul className="songs">{sorted.map((s) => { const b = foes[s.id]; return (
                 <li key={s.id}><button className="song" onClick={() => onPick({ kind: "bar", song: s, level })}>
                   <b>{s.title}{save.won["q" + s.id + level] && !step && <Check size={17} aria-label="祓った" />}</b>
-                  {b ? <small>{b.foe.name}　目安 Lv.{b.rec}{b.rec > me ? `（いまは Lv.${me}）` : ""}<br />弱点　{b.foe.weak}</small> : <small>{fits(s.title, step?.tags) && <em>お題に合う</em>}{s.lines[0]}</small>}
+                  {b ? <small><Hue k={s.hue} />{good(s.hue, WILD[b.foe.id][0][0])}{b.foe.name}<Hue k={WILD[b.foe.id][0][0]} foe /><br />目安 Lv.{b.rec}{b.rec > me ? `（いまは Lv.${me}）` : ""}　弱点　{b.foe.weak}</small> : <small><Hue k={s.hue} />{good(s.hue)}{fits(s, step?.tags) && <em>お題に合う</em>}<br />{s.artist}{s.lang !== "日本語" && `　${s.lang === "Deutsch" ? "ドイツ語" : "英語"}`}<br />{s.lines[0]}</small>}
                 </button></li>); })}</ul>
             </>}
             {tab === "scene" && <ul className="songs">
-              {step && <li><button className="song" onClick={() => onPick({ kind: "scene", key: step.song })}><b>{SONGS[step.song].title}</b><small><em>お題に合う</em>{learned.includes(step.song) ? "覚えた歌" : "お手本を聴いてから歌えます"}</small></button></li>}
-              {learned.filter((k) => k !== step?.song).map((k) => <li key={k}><button className="song" onClick={() => onPick({ kind: "learned", key: k, level })}><b>{SONGS[k].title}</b><small>ロロと覚えた歌</small></button></li>)}
+              {step && <li><button className="song" onClick={() => onPick({ kind: "scene", key: step.song })}><b>{SONGS[step.song].title}</b><small><Hue k={SONGS[step.song].hue} />{good(SONGS[step.song].hue)}<em>お題に合う</em>{learned.includes(step.song) ? "覚えた歌" : "お手本を聴いてから歌えます"}</small></button></li>}
+              {learned.filter((k) => k !== step?.song).map((k) => <li key={k}><button className="song" onClick={() => onPick({ kind: "learned", key: k, level })}><b>{SONGS[k].title}</b><small><Hue k={SONGS[k].hue} />{good(SONGS[k].hue)}ロロと覚えた歌</small></button></li>)}
             </ul>}
           </div>
         </section>
@@ -88,6 +101,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal }) {
         {step && <button className="quietbtn skip" onClick={onSkip}>声を出さずに、物語だけ進める</button>}
         {onNormal && <button className="quietbtn skip" onClick={onNormal}><Mic size={18} />戦わずに、ふつうに歌う</button>}
       </div>
+      {ask && <AskHue title={ask.title} onPick={paint} onExit={() => setAsk(null)} />}
     </div>
   );
 }

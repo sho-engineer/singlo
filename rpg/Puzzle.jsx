@@ -165,7 +165,7 @@ function Knock({ step, onRight, onWrong }) {
   }, []);
   return (
     <div className="knock">
-      <div className="plank" role="img" aria-label={`八つの丸。叩いた丸 ${hits.length}`}>{step.answer.map((v, i) => <i key={i} className={(v ? "worn " : "") + (at === i ? "now " : "") + (hits.includes(i) ? "hit" : "")} />)}</div>
+      <div className="plank" role="img" aria-label={`八つの丸。叩いた丸 ${hits.length}`}>{step.answer.map((v, i) => <i key={i} className={(v ? "dent " : "") + (at === i ? "now " : "") + (hits.includes(i) ? "hit" : "")} />)}</div>
       {state === "run" && at < 0 && at > -5 && <p className="lead" role="status">{-at}</p>}
       {state === "run" ? <button className="go" onPointerDown={knock}><Hand size={20} />叩く</button> : <button className="go" onClick={start}><Hand size={20} />{hits.length ? "もう一度" : "拍を鳴らす"}</button>}
     </div>

@@ -9,6 +9,7 @@ document.documentElement.lang = L;
 document.title = T.title;
 const bg = (n) => `<picture class="bg"><source media="(orientation: portrait)" srcset="/sabi/${n}-tall.webp"><img src="/sabi/${n}-wide.webp" alt=""></picture>`;
 const CAST = [["lolo"], ["hero_m", "hero_f"], ["mute"], ["mio2"], ["shihan"], ["riku"], ["ai"], ["kanade", "hibiki"], ["noboru"]], LIGHT = ["#b5521f", "#1f6a5c", "#3a3f8f", "#3c6d86", "#8e2430", "#b4471a", "#3f7fae", "#a97c12", "#66702f"], EP = [["lolo"], ["riku"], ["ai"], ["kanade", "hibiki"], ["noboru"], ["king"]];
+const MADE = 3; // いま遊べる話の数（rpg/story.js の MADE と同じ。食い違うと site.ui.test.js が落ちる）
 const art = (l) => l.map((x) => `<img class="a-${x}" src="/rpg/${x}.webp" alt="">`).join("");
 $("#app").innerHTML = `
   <header><a class="logo" href="#home">${T.title}</a><a class="go small" href="/app/#rpg">${T.go2}</a></header>
@@ -17,7 +18,7 @@ $("#app").innerHTML = `
   <section id="story" class="reel"><div class="track">${T.story.map(([h, p], i) => `<article>${bg("story" + i)}<div class="copy"><h2>${h}</h2><p>${p}</p></div></article>`).join("")}</div></section>
   <section id="cast">${bg("cast")}<div class="stage"></div><div class="faces">${CAST.map((w, i) => `<button data-c="${i}" aria-label="${T.cast[i][0]}">${art(w.slice(-1))}</button>`).join("")}</div></section>
   <section id="play" class="reel"><div class="track">${T.play.map(([h, p], i) => `<article>${bg("play")}<img class="phone" src="/sabi/how${i}.webp" alt=""><div class="copy"><h2>${h}</h2><p>${p}</p></div></article>`).join("")}</div></section>
-  <section id="episodes">${bg("episodes")}<ol>${EP.map((w, i) => `<li style="--c:${LIGHT[[0, 5, 6, 7, 8, 2][i]]}">${i ? "<div>" : `<a href="/app/#rpg">`}${art(w)}<span><small>${T.epn(i + 1)}</small><b>${T.eps[i]}</b><em>${i ? T.soon : T.now}</em></span>${i ? "</div>" : "</a>"}</li>`).join("")}</ol><p class="onward">${T.onward}</p></section>
+  <section id="episodes">${bg("episodes")}<ol>${EP.map((w, i) => `<li style="--c:${LIGHT[[0, 5, 6, 7, 8, 2][i]]}">${i < MADE ? `<a href="/app/#rpg">` : "<div>"}${art(w)}<span><small>${T.epn(i + 1)}</small><b>${T.eps[i]}</b><em>${i < MADE ? T.now : T.soon}</em></span>${i < MADE ? "</a>" : "</div>"}</li>`).join("")}</ol><p class="onward">${T.onward}</p></section>
   <nav aria-label="${T.menu}">${TABS.map((k) => `<a href="#${k}">${T.nav[k]}</a>`).join("")}</nav>`;
 
 // 予告編: 映像に文字を重ねる（映像に焼きこまないので、言語を変えられる）
