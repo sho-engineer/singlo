@@ -17,7 +17,7 @@ import { keepTake } from "./takes";
 import { band } from "./band";
 import { strike, noteHit, COMBO, battleAdvice, SPECIAL } from "./core";
 import { hushPages, barHp, KEEP_ROW } from "./duel";
-import { Bout, FINISH, TRICKS, paceOf, forceOf } from "./foe";
+import { Bout, FINISH, TRICKS, paceOf, forceOf, easeOf } from "./foe";
 import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
 import { Talk, afterword } from "./words";
 import { askTalk } from "./aitalk";
@@ -134,9 +134,9 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon }) {
     const quiet = still(), scene = new Scene(scenec.current, ["sing_" + save.hero.slice(-1), foe]), fx = new Fx(fxc.current),
       an = ctx.createAnalyser(), buf = new Float32Array(2048),
       eng = song.bars ? band(ctx, song, { key, back: phones ? 0.6 : 0.42, guide: phones ? 0.4 : 0 }) : arrange(ctx, song, 0, key, 1, phones ? 1.1 : 0.8, phones ? 0.4 : 0), bps = song.bpm / 60,
-      hits = new Map(), counter = new TechCounter(), done = [], errors = [], timers = [], frames = [], events = [],
+      sung = song.notes.reduce((a, n) => a + n.len, 0) / bps, hits = new Map(), counter = new TechCounter(), done = [], errors = [], timers = [], frames = [], events = [],
       hero = { level, rec: step.rec || 1, better: better(save.log, song.id, key, "quest"), equip: save.equip },
-      bout = new Bout({ st, attack: free ? Math.round(free.plan.reduce((a, p) => a + p.attack, 0) / free.plan.length) : step.foe, moves: step.moves || TRICKS[free.foe.id], big: step.big, rank: step.rank || RANK[free?.difficulty] || 1, boss: !!step.boss, help: save.help?.[step.id], endless: !!free, gentle: step.gentle, pace: paceOf({ bar: true, boss: step.boss }), force: forceOf({ bar: true, boss: step.boss, gentle: step.gentle }) }),
+      bout = new Bout({ st, attack: free ? Math.round(free.plan.reduce((a, p) => a + p.attack, 0) / free.plan.length) : step.foe, moves: step.moves || TRICKS[free.foe.id], big: step.big, rank: step.rank || RANK[free?.difficulty] || 1, boss: !!step.boss, help: save.help?.[step.id], endless: !!free, gentle: step.gentle, pace: paceOf({ bar: true, boss: step.boss, sung }), ease: easeOf(pages.filter((p) => p.notes[0].part !== "verse").length), force: forceOf({ bar: true, boss: step.boss, gentle: step.gentle, sung }) }),
       clash = new Clash({ bout, se, scene: () => scene, foe: step.enemy }),
       talk = new Talk({ id: step.id, again: save.log.some((x) => x.sid === song.id), match: !!song.hue && reach(song.hue, feelOf(mind, startHp / full).hue).power > 1, boss: !!step.boss });
     if (!song.rpg) askTalk("fight", { title: song.title, by: song.artist }, { id: free ? "free" : step.id }).then((x) => !over && talk.learn(x));

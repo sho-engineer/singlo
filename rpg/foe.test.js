@@ -1,7 +1,7 @@
 // node rpg/foe.test.js: 敵の動き・負け・必殺技と、サビの場所・歌の色の自動判定
 import assert from "node:assert/strict";
 globalThis.localStorage = {};
-const { Bout, KNEEL, STAND, DANGER, paceOf, forceOf, TRICKS, FINISH } = await import("./foe.js"), { STEPS } = await import("./story.js"), { statsOf } = await import("./hero.js"), { spotOf, guessAt, fair, Rise } = await import("./spot.js"), { cardOf } = await import("./cards.js"), { tintOf } = await import("./hue.js"), { moodOf, SCENERY } = await import("./mood.js"), { Span } = await import("./duel.js");
+const { Bout, KNEEL, STAND, DANGER, paceOf, forceOf, easeOf, TRICKS, FINISH } = await import("./foe.js"), { STEPS } = await import("./story.js"), { statsOf } = await import("./hero.js"), { spotOf, guessAt, fair, Rise } = await import("./spot.js"), { cardOf } = await import("./cards.js"), { tintOf } = await import("./hue.js"), { moodOf, SCENERY } = await import("./mood.js"), { Span } = await import("./duel.js");
 const st = statsOf(0, { mic: "mic0", wear: "wear0" }), DT = 0.05, kinds = (b) => b.news().map((e) => e.kind);
 const seeded = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const make = (o = {}) => new Bout({ st, attack: 16, moves: ["技"], rank: 2, rnd: () => 0.5, ...o }), run = (b, sec, on, more = {}) => { const all = []; for (let t = 0; t < sec; t += DT) { b.tick(DT, { on: typeof on === "function" ? on(t) : on, ...more }); all.push(...b.news()); } return all; };
@@ -52,4 +52,11 @@ assert.equal(cardOf({ title: "Lemon", by: "米津玄師" }).hue, "water"); asser
 const ph = (span, long, n) => ({ span, long, notes: n, seconds: 4 });
 assert.equal(tintOf([ph(5, true, 6), ph(5, true, 6)]), null, "まだ短いうちは、決めない");
 assert(Object.keys(SCENERY).every((k) => typeof SCENERY[k] === "string")); assert.equal(moodOf({ title: "雪の歌" }), "snow");
+// ── バーのある長い歌でも、攻撃が増えすぎない ──
+{
+  const { CLASSICS } = await import("./songbook.js"), { SONGS } = await import("./songs.js"), { pagesOf } = await import("../phrase.js"), { hushPages } = await import("./duel.js"), { need } = await import("./hero.js"), xpAt = (l) => { let x = 0; for (let i = 1; i < l; i++) x += need(i); return x; }, long = (s) => (s.notes.reduce((a, n) => a + n.len, 0) * 60) / s.bpm;
+  const lost = (b, song, skill, n = 40) => { let k = 0; for (let i = 0; i < n; i++) { const rnd = seeded(i * 193 + 11), sung = long(song), pages = pagesOf(song), sec = 60 / song.bpm, body = pages.filter((p) => p.notes[0].part !== "verse").length, calm = hushPages(pages, b.rank), m = new Bout({ st: statsOf(xpAt(b.rec), { mic: "mic0", wear: "wear0" }), attack: b.foe, moves: b.moves, rank: b.rank, boss: b.boss, gentle: b.gentle, pace: paceOf({ bar: true, boss: b.boss, sung }), force: forceOf({ bar: true, boss: b.boss, gentle: b.gentle, sung }), ease: easeOf(body), rnd }); m.begin();
+    for (const [j, p] of pages.entries()) { for (let t = p.a; t < p.b && !m.lost; t += DT / sec) { const x = p.notes.find((q) => t >= q.t && t < q.t + q.len), on = !!x && rnd() < 0.35 + skill * 0.7; m.tick(DT, { on, good: on && rnd() < skill, can: !!x && !calm.includes(p.k) }); if (m.ready) m.finish(skill, 300); } m.phrase({ score: skill, damage: p.notes[0].part === "verse" ? 0 : 40 }); if (calm.includes(p.k)) m.hush("keep"); m.left(1 - (j + 1) / pages.length); m.news(); } k += m.lost; } return k / n; };
+  for (const b of STEPS.filter((x) => x.type === "battle")) for (const s of [...CLASSICS, SONGS[b.song]]) { const x = lost(b, s, 0.8); assert(x <= 0.2, `${b.id} ${s.title}: 8割歌えていれば、たいてい倒れない ${x}`); }
+}
 console.log("foe ok");

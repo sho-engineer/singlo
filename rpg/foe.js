@@ -8,9 +8,18 @@ const RANK = {
 // 強さの加減: hit = まともに受けたときの重さ、guard = 声で防いだときに残る割合、jab = 切り返しの重さ、stray = よく歌えていても切り返される割合、need = 予告の間に、声が要る割合、grace = 声が足りないときに待つ秒（息つぎの分）
 export const TUNE = { hit: 3.7, guard: 0.5, jab: 0.55, stray: 0.14, big: 1.4, first: 0.45, parry: 0.4, need: 0.66, grace: 0.6 };
 // 攻撃の間のあけかた: 短い歌では、ひっきりなしに。長い歌では、ゆっくりに
-export const paceOf = ({ bar, boss, long, free }) => (free ? 1.5 : bar ? (boss ? 0.5 : 0.3) : long ? 3.3 : 1.6);
+// sung = バーのある歌で、声を出す秒の合計。長い歌ほど間をあけて、攻撃の数が増えすぎないようにする
+const USUAL = { boss: [0.5, 25], plain: [0.3, 14] };
+export const paceOf = ({ bar, boss, long, free, sung = 0 }) => {
+  if (free) return 1.5;
+  if (!bar) return long ? 3.3 : 1.6;
+  const [pace, sec] = USUAL[boss ? "boss" : "plain"];
+  return Math.max(pace, ((3.8 * pace + 2.2) * (sung / sec) - 2.2) / 3.8);
+};
+// 切り返しの多さ: フレーズの多い歌では、1フレーズごとの割合を下げる
+export const easeOf = (pages) => Math.min(1, 4 / Math.max(1, pages));
 // 攻撃の重さ: 短い歌では、攻撃の数が少ない分、ひとつひとつが重い
-export const forceOf = ({ bar, boss, gentle }) => (bar && !boss ? (gentle ? 1.25 : 1.6) : 1);
+export const forceOf = ({ bar, boss, gentle, sung = 0 }) => (bar && !boss ? Math.max(1, (gentle ? 1.25 : 1.6) * Math.min(1, USUAL.plain[1] / (sung || 1)) ** 0.35) : 1);
 export const KNEEL = 6, STAND = 2.2; // ひざをついてから立ち上がるまでに待つ秒と、そのあいだに要る声の秒
 export const DANGER = 0.3; // 残りがここを切ったら、あぶない
 export const WORD = { first: "先制攻撃", hit: "くらった", crit: "急所に、当たった", guard: "声で、防いだ", parry: "はね返した！", evade: "ひらりと、かわした", counter: "カウンター", dodge: "かわされた", flinch: "ひるんだ！", rage: "怒りだした", break: "技を、打ち消した", lead: "先手を、とった", stand: "まだ、歌える", big: "のみこまれた", watch: "ようすを見ている" };
@@ -24,8 +33,8 @@ export class Bout {
   // st = 主人公の能力値、attack = 敵の攻撃力、moves = 技の名前、big = 大技の名前、help = 前に負けた回数（少し打たれ強くなる）
   // endless = 負けて止まることのない戦い、gentle = はじめての戦い、pace / force = 歌の長さに合わせた、攻撃の間のあけかたと重さ
   // loose = 音符のわからない歌。声が止まっても、間奏なのか歌えないのか区別できないので、だまっている間は攻めてこない
-  constructor({ st, attack = 14, moves = ["ざわめき"], big = "静寂", rank = 1, boss = false, help = 0, endless = false, gentle = false, loose = false, pace = 1, force = 1, rnd = Math.random }) {
-    Object.assign(this, { st, attack, moves, big, boss, endless, gentle, loose, pace, force, rnd, rule: RANK[rank] || RANK[1], rank, quiet: 0 });
+  constructor({ st, attack = 14, moves = ["ざわめき"], big = "静寂", rank = 1, boss = false, help = 0, endless = false, gentle = false, loose = false, pace = 1, force = 1, ease = 1, rnd = Math.random }) {
+    Object.assign(this, { st, attack, moves, big, boss, endless, gentle, loose, pace, force, ease, rnd, rule: RANK[rank] || RANK[1], rank, quiet: 0 });
     this.max = Math.round(st.hp * (1 + 0.2 * Math.min(3, help)));
     this.me = this.max;
     this.power = 0; // 歌の力（0〜100）
@@ -116,7 +125,7 @@ export class Bout {
     this.lead = 1;
     if (this.lost || this.kneel) return r;
     if (s >= 0.75 && this.rnd() < 0.2) { const w = this.warn; this.warn = null; this.wait = Math.max(this.wait, 3); this.tell("flinch", { broke: !!w }); }
-    else if (!this.warn && !sure && !calm && this.rnd() < (s < 0.6 ? this.rule.counter * (0.35 + (0.6 - s) * 1.2) : TUNE.stray)) { this.tell("counter", { n: this.hurt(this.blow(TUNE.jab * (s < 0.6 ? 1 : 0.75))) }); this.wait = Math.max(this.wait, 1.8); }
+    else if (!this.warn && !sure && !calm && this.rnd() < this.ease * (s < 0.6 ? this.rule.counter * (0.35 + (0.6 - s) * 1.2) : TUNE.stray)) { this.tell("counter", { n: this.hurt(this.blow(TUNE.jab * (s < 0.6 ? 1 : 0.75))) }); this.wait = Math.max(this.wait, 1.8); }
     return r;
   }
   // 敵の残り（0〜1）が半分を切ると、一度だけ怒る
