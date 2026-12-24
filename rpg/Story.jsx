@@ -1,0 +1,89 @@
+// 物語の画面: 背景・立ち絵・吹き出し・音。台本は ep1.js などの1行ずつ
+import React, { useEffect, useRef, useState } from "react";
+import { X, FastForward, ChevronDown, NotebookPen, Volume2, VolumeX, ScrollText } from "lucide-react";
+import { WHO, CLUES } from "./story";
+import { amb } from "./amb";
+import { Backdrop, PAINT, art } from "./ui";
+
+const NOBODY = ["me", "tape", "sensei"], INSIDE = { counter: ["shihan"] }; // 絵のない人／背景の絵の中にいる人
+// 1行の文。男の子の主人公の言い方（m）、まだ自分の歌を歌っていないときの言い方（ns）
+export const textOf = ([, raw, act = {}], { name, hero, song }) => ((!song && act.ns) || (hero === "hero_m" && act.m) || raw).replaceAll("{name}", name).replaceAll("{song}", song || "あの歌");
+// 立ち絵: 同じ場所のなかで、最後に話した人（show は、語りの途中で見せる人）
+export function actorAt(lines, i, end) {
+  const from = lines.slice(0, i + 1).findLastIndex((l) => l[2]?.bg), bg = lines[from]?.[2].bg;
+  let who = null;
+  for (const [sp, , act = {}] of lines.slice(Math.max(0, from), i + 1)) {
+    if (act.mem) { who = null; continue; }
+    const next = act.show || (sp && !NOBODY.includes(sp) ? sp : null);
+    if (!next || (next === "noise" && who?.startsWith("foe-"))) continue; // 敵の声は、いま見えている敵の絵のまま
+    who = next;
+  }
+  if (INSIDE[bg]?.includes(who)) return null;
+  return who === "mio" && end && bg === "roof" ? "mio2" : who;
+}
+export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onExit }) {
+  const [i, setI] = useState(0), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
+  const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
+  // 選択肢の返事は、次の行の話し手が答える
+  const speaker = reply ? lines[i + 1]?.[0] ?? who : who, bg = lines.slice(0, i + 1).findLast((l) => l[2]?.bg)?.[2].bg || "street";
+  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = matchMedia("(prefers-reduced-motion: reduce)").matches, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, actor = actorAt(lines, i, step.id === "end");
+  useEffect(() => {
+    setTyped({ text, n: 0 });
+    if (quiet) return;
+    const id = setInterval(() => setTyped((t) => { if (t.n >= text.length) { clearInterval(id); return t; } return { text, n: t.n + 1 }; }), 38);
+    return () => clearInterval(id);
+  }, [i, reply]);
+  useEffect(() => {
+    setFresh(act.clue && !clues.includes(act.clue) ? act.clue : null);
+    onClue(act.clue);
+    act.se && amb.se(act.se);
+  }, [i]);
+  useEffect(() => { amb.scene(bg, wet); }, [bg, wet]);
+  // 次に出てくる絵を、先に読んでおく
+  useEffect(() => { for (const [sp, , a = {}] of lines) { for (const n of [a.show, sp]) if (n && WHO[n] !== undefined ? !NOBODY.includes(n) : n) new Image().src = art(n); if (PAINT[a.bg]) PAINT[a.bg].forEach((p) => p && (new Image().src = art(p))); } return () => amb.leave(); }, []);
+  const done = () => { if (gone.current) return; gone.current = true; onDone(); };
+  // 話の終わり: 文が出きったら、余韻を残さずに切る
+  useEffect(() => {
+    if (!act.cut || !full || log) return;
+    const id = setTimeout(done, quiet ? 6000 : act.cg ? 4200 : 1500);
+    return () => clearTimeout(id);
+  }, [i, full, log]);
+  function tap() {
+    if (log) return setLog(false);
+    if (!full) return setTyped({ text, n: text.length });
+    if (ask) return;
+    setReply(null);
+    i + 1 < lines.length ? setI(i + 1) : done();
+  }
+  useEffect(() => {
+    const k = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) { e.preventDefault(); tap(); } };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  });
+  const label = speaker === "me" ? name : WHO[speaker], pan = INSIDE[bg]?.includes(speaker) ? 74 : act.pan ?? (INSIDE[bg] && actor ? 20 : undefined);
+  if (act.cg) return <div className="rpg story cg" onClick={tap}><Backdrop name={act.cg + (hero === "hero_m" ? "_m" : "_f")} /></div>;
+  return (
+    <div className={"rpg story " + (reply ? "" : act.fx || "") + (act.mem ? " mem" : "")}>
+      <Backdrop name={bg} pan={pan} />
+      <button className="scene" aria-label="次へ" onClick={tap} />
+      {actor && <img key={actor} className={"actor a-" + actor + (actor.startsWith("foe-") ? " a-foe" : "") + (speaker && speaker !== "me" ? "" : " rest")} src={art(actor)} alt="" />}
+      {speaker === "me" && <img className={"actor me a-" + hero} src={art(hero)} alt="" />}
+      {speaker === "noise" && <div className="static" aria-hidden="true">{text}</div>}
+      {act.mem && <div className="film" aria-hidden="true"><i /><i /></div>}
+      <div className="top">
+        <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
+        <button aria-label="読んだ文を見る" onClick={() => setLog(!log)}><ScrollText size={19} /></button>
+        <button aria-label="場面を飛ばす" onClick={() => { lines.forEach((l) => onClue(l[2]?.clue)); done(); }}><FastForward size={18} /><span>場面を飛ばす</span></button>
+        <button aria-label="表紙へもどる" onClick={onExit}><X size={20} /></button>
+      </div>
+      {fresh && <p className="found" role="status"><NotebookPen size={17} />手帳に書きとめた「{CLUES[fresh][0]}」</p>}
+      {ask && <div className="asks">{act.ask.map(([a, b, m]) => <button key={a} onClick={() => setReply(b)}>{(hero === "hero_m" && m) || a}</button>)}</div>}
+      <div className={"talkbox" + (speaker ? " by-" + speaker : " narr")} onClick={tap}>
+        {label && <b className={"nm " + speaker}>{label}</b>}
+        <p aria-live="polite" aria-label={text}>{quiet ? text : <><span>{text.slice(0, shown)}</span><span className="rest" aria-hidden="true">{text.slice(shown)}</span></>}</p>
+        {full && !ask && !act.cut && <ChevronDown className="more" size={22} />}
+      </div>
+      {log && <div className="veil" onClick={tap}><section className="slip backlog" role="dialog" aria-label="読んだ文">{lines.slice(0, i + 1).filter((l) => l[1]).map((l, k) => <p key={k}><b>{l[0] === "me" ? name : WHO[l[0]] || ""}</b><span>{textOf(l, info)}</span></p>)}</section></div>}
+    </div>
+  );
+}

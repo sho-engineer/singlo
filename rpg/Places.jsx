@@ -1,16 +1,16 @@
 // 町の施設: カラオケ夜明け・楽器工房・記憶の図書館・自分の成長
 import { FEELS } from "./feel";
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, MessageSquare, Mic, Swords, Trash2, Play } from "lucide-react";
+import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck } from "lucide-react";
 import { songs } from "../music";
 import { Radar5 } from "../Coach";
-import { generateBattle, DIFFICULTY, FOES } from "../engine/songbattle";
+import { FOES } from "../engine/songbattle";
 import { ITEMS, SLOTS, STAT, statsOf, levelOf, nameOf, HERO_NAME } from "./hero";
 import { current, compare, advise } from "./voice";
 import { CAST, known } from "./people";
 import { beltOf, BELTS } from "./core";
 import { loadTakes, dropTakes } from "./takes";
-import { CLUES, STEPS } from "./story";
+import { CLUES, STEPS, EPISODES, MADE, firstOf } from "./story";
 import { SONGS } from "./songs";
 import { TAPES } from "./townmap";
 import { Backdrop, art } from "./ui";
@@ -27,30 +27,6 @@ export function Room({ bg, title, onBack, backLabel = "町へもどる", childre
   );
 }
 const Bonus = ({ item }) => <em>{Object.keys(STAT).filter((k) => item[k]).map((k) => `${STAT[k]}+${item[k]}`).join("　")}</em>;
-
-export function Karaoke({ save, onBack, onQuest, onNormal, onOpen }) {
-  const [diff, setDiff] = useState("normal"), list = useMemo(() => songs.map((s) => [s, generateBattle(s, diff)]), [diff]), open = save.flags.includes("b1"), { level } = levelOf(save.xp);
-  return (
-    <Room bg="shop" title="カラオケ夜明け" onBack={onBack}>
-      <div className="acts"><button className="go" onClick={onOpen}><Swords size={19} />好きな曲で戦う</button>{onNormal && <button onClick={onNormal}><Mic size={19} />ふつうに歌う</button>}</div>
-      <p>「好きな曲で戦う」は、テレビやYouTube、楽器の伴奏で歌えます。</p>
-      <section>
-        <h2>フリークエスト</h2>
-        {!open ? <p>はじめてのノイズを祓うと、好きな曲で戦えるようになります。</p> : <>
-          <div className="levels" role="group" aria-label="難易度">{Object.entries(DIFFICULTY).map(([k, [n, , tol]]) => <button key={k} aria-pressed={diff === k} onClick={() => setDiff(k)}>{n}<small>合格の幅 ±{tol}¢</small></button>)}</div>
-          <ul className="lessons quests">
-            {list.map(([s, b]) => (
-              <li key={s.id}><button onClick={() => onQuest(s, b)}>
-                <b>{s.title}</b><small>{b.foe.name}　目安 Lv.{b.rec}{b.rec > level ? "（いまは Lv." + level + "）" : ""}</small><em>{b.foe.weak}</em>
-                {save.won["q" + s.id + diff] && <Check className="dan" size={20} aria-label="祓った" />}
-              </button></li>
-            ))}
-          </ul>
-        </>}
-      </section>
-    </Room>
-  );
-}
 
 export function Craft({ save, onBack, onBuy, onEquip }) {
   return (
@@ -93,7 +69,8 @@ export function Library({ save, onBack, onReplay }) {
         <ul>{TAPES.map((t, i) => save.tapes.includes(i) ? <li key={i}><b>{t.label}</b>{t.text}</li> : <li key={i} className="blank">町のどこかに落ちている</li>)}</ul></section>
       <section className="notebook"><h2>ノイズ図鑑</h2>
         <ul>{FOES.map((f) => seen.has(f.id) ? <li key={f.id}><b>{f.name}</b>弱点　{f.weak}</li> : <li key={f.id} className="blank">まだ祓っていない</li>)}</ul></section>
-      <section><h2>回想</h2><ol className="steps">{STEPS.map((s, i) => <li key={s.id}><button disabled={i >= save.best} onClick={() => onReplay(i)}>{i >= save.best ? "？？？" : s.name}</button></li>)}</ol></section>
+      {STEPS.some((s) => save.guess[s.id]) && <section className="notebook"><h2>予想の封筒</h2><ul>{STEPS.filter((s) => save.guess[s.id]).map((s) => <li key={s.id} className="envelope"><b><MailCheck size={18} aria-hidden="true" />{s.ask}</b>「{save.guess[s.id].text}」<small>{new Date(save.guess[s.id].at).toLocaleDateString("ja-JP")}に封をしました。答えが出る話まで、あけられません。</small></li>)}</ul></section>}
+      <section><h2>回想</h2>{EPISODES.slice(0, MADE).map(([t], e) => save.best > firstOf(e + 1) && <React.Fragment key={t}><h3>第{e + 1}話　{t}</h3><ol className="steps">{STEPS.map((s, i) => s.ep === e + 1 && <li key={s.id}><button disabled={i >= save.best} onClick={() => onReplay(i)}>{i >= save.best ? "？？？" : s.name}</button></li>)}</ol></React.Fragment>)}</section>
     </Room>
   );
 }
@@ -114,7 +91,7 @@ function Profile({ save, onProfile }) {
 function Cast({ save }) {
   const list = CAST.map((c) => [c, known(c, save, save.flags)]);
   return <section><h2>出会った人（{list.filter((x) => x[1]).length} / {CAST.length}）</h2><ul className="castlist">
-    {list.map(([c, ok]) => <li key={c.id} className={ok ? "k-" + c.id : "hidden k-" + c.id}><span><img src={art(c.id)} alt="" loading="lazy" /></span><div>{ok ? <><b>{c.name}</b><small>{c.role}</small><p>{c.text}</p></> : <b>まだ会っていない</b>}{c.ep && <em>第{c.ep}話　Coming soon</em>}</div></li>)}
+    {list.map(([c, who]) => <li key={c.id} className={who ? "k-" + c.id : "hidden k-" + c.id}><span><img src={art(c.id)} alt="" loading="lazy" /></span><div>{who ? <><b>{who.name}</b><small>{who.role}</small><p>{who.text}</p></> : <b>まだ会っていない</b>}{c.ep > MADE ? <em>第{c.ep}話　Coming soon</em> : null}</div></li>)}
   </ul></section>;
 }
 export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, onFeedback }) {
@@ -167,15 +144,4 @@ function Voice({ save, onDojo }) {
     </section>
     <OpenLog list={save.open} />
   </>;
-}
-
-export function Ending({ save, onTown }) {
-  const l = levelOf(save.xp), log = save.log.at(-1);
-  return (
-    <div className="rpg ending"><Backdrop name="dawn" />
-      <div className="endcard"><small>第1話</small><h1>夜明け前の店　おわり</h1>
-        <ul><li><b>Lv.{l.level}</b>{nameOf(save)}</li><li><b>{save.clues.length} / {Object.keys(CLUES).length}</b>手がかり</li><li><b>{save.tapes.length} / {TAPES.length}</b>テープ</li>{log && <li><b>{Math.round(log.axes.acc * 100)}</b>最後に測った音程</li>}</ul></div>
-      <div className="nextup"><img src={art("riku")} alt="" /><div><small>次回　第2話（制作中）</small><h2>高架下の8ビート</h2><p>「数えるな。……止まるから」</p><p>拍を失くした太鼓打ちと、止まらない電車の音。</p><button className="go" onClick={onTown}>町を歩く</button></div></div>
-    </div>
-  );
 }

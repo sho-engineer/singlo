@@ -1,16 +1,18 @@
-// 謎解き: 数字の錠・声の錠・隠れたことば。まわりを調べて考え、困ったらヒントを順に開ける
+// 謎解き: 数字の錠・声の錠・手の錠・隠れたことば・しおり・口の形・客席。まわりを調べて考え、困ったらヒントを順に開ける
 import React, { useEffect, useRef, useState } from "react";
-import { X, Search, Lightbulb, ChevronUp, ChevronDown, Mic, Square } from "lucide-react";
+import { X, Search, Lightbulb, ChevronUp, ChevronDown, Mic, Square, Hand } from "lucide-react";
 import { yin } from "../sound";
 import { microphone } from "../Player";
 import { voiceLock, sameWord } from "./core";
+import { beat } from "./Echo";
 import { Backdrop, art } from "./ui";
 
+const DONE = { word: "読めた", program: "わかった", lips: "読めた", crowd: "見つけた" };
 export function Puzzle({ step, onSolve, onExit }) {
   const [seen, setSeen] = useState(null), [hint, setHint] = useState(0), [miss, setMiss] = useState(""), [open, setOpen] = useState(false);
-  const Kind = { code: Code, voice: Voice, word: Word }[step.kind];
+  const Kind = { code: Code, voice: Voice, word: Word, knock: Knock, program: Program, lips: Lips, crowd: Crowd }[step.kind];
   return (
-    <div className="rpg puzzle">
+    <div className={"rpg puzzle k-" + step.kind}>
       <Backdrop name={step.bg} />
       <button className="close" aria-label="表紙へもどる" onClick={onExit}><X /></button>
       <div className="sheet">
@@ -18,7 +20,7 @@ export function Puzzle({ step, onSolve, onExit }) {
         <p className="aim">{step.ask}</p>
         {open ? (
           <div className="opened" role="status">
-            <h2>{step.kind === "word" ? "読めた" : "開いた"}</h2>
+            <h2>{DONE[step.kind] || "開いた"}</h2>
             <button className="go" onClick={onSolve}>先へ進む</button>
           </div>
         ) : (
@@ -117,6 +119,92 @@ function Voice({ step, onRight, onWrong }) {
     <div className="ear">
       <div className="tones" role="img" aria-label={`聞こえた音 ${mids.length} / 3`}>{[0, 1, 2].map((k) => <i key={k} className={mids[k] != null ? "on" : on && k === mids.length ? "now" : ""} style={mids[k] != null ? { bottom: 14 + ((mids[k] - lo) / (hi - lo)) * 66 + "%" } : undefined} />)}</div>
       <button className="go" onClick={() => (on ? stop.current() : start())}>{on ? <><Square size={17} />止める</> : <><Mic size={20} />三つの音を歌う</>}</button>
+    </div>
+  );
+}
+// 手の錠: 八つの拍に合わせて叩く。叩かない所（休み）も、合図のうち
+function Knock({ step, onRight, onWrong }) {
+  const [state, setState] = useState("idle"), [at, setAt] = useState(-9), [hits, setHits] = useState([]);
+  const run = useRef(null), sec = 60 / step.bpm;
+  const stop = () => { const r = run.current; run.current = null; if (r) { clearInterval(r.timer); r.ctx.close(); } };
+  useEffect(() => stop, []);
+  async function start() {
+    stop();
+    onWrong("");
+    setHits([]);
+    const r = (run.current = { ctx: new AudioContext(), list: new Set() });
+    await r.ctx.resume();
+    if (run.current !== r) return;
+    r.t0 = r.ctx.currentTime + 0.35 + 4 * sec;
+    for (let i = -4; i < 8; i++) beat(r.ctx, r.t0 + i * sec, false, i === -4 || i === 0);
+    setState("run");
+    r.timer = setInterval(() => {
+      const u = (r.ctx.currentTime - r.t0) / sec;
+      setAt(Math.floor(u + 0.12));
+      if (u < 7.7) return;
+      const got = step.answer.map((_, i) => r.list.has(i));
+      stop();
+      setState("idle");
+      setAt(-9);
+      got.every((x, i) => x === !!step.answer[i]) ? onRight() : onWrong(got.some(Boolean) ? "戸は動かない。叩かない丸も、あるのかもしれない。" : "光る丸に合わせて、戸を叩こう。");
+    }, 25);
+  }
+  function knock() {
+    const r = run.current;
+    if (!r?.t0) return;
+    const u = (r.ctx.currentTime - r.t0) / sec, i = Math.round(u);
+    beat(r.ctx, r.ctx.currentTime, true, true);
+    if (i < 0 || i > 7 || Math.abs(u - i) > 0.42) return;
+    r.list.add(i);
+    setHits([...r.list]);
+  }
+  useEffect(() => {
+    const f = (e) => { if (e.key === " " && run.current) { e.preventDefault(); if (!e.repeat) knock(); } };
+    addEventListener("keydown", f);
+    return () => removeEventListener("keydown", f);
+  }, []);
+  return (
+    <div className="knock">
+      <div className="plank" role="img" aria-label={`八つの丸。叩いた丸 ${hits.length}`}>{step.answer.map((v, i) => <i key={i} className={(v ? "worn " : "") + (at === i ? "now " : "") + (hits.includes(i) ? "hit" : "")} />)}</div>
+      {state === "run" && at < 0 && at > -5 && <p className="lead" role="status">{-at}</p>}
+      {state === "run" ? <button className="go" onPointerDown={knock}><Hand size={20} />叩く</button> : <button className="go" onClick={start}><Hand size={20} />{hits.length ? "もう一度" : "拍を鳴らす"}</button>}
+    </div>
+  );
+}
+function Program({ step, onRight, onWrong }) {
+  const [pick, setPick] = useState(null);
+  return (
+    <div className="program">
+      <h2>{step.board.title}</h2>
+      <ol>{step.board.rows.map(([t, name], i) => <li key={i}><button aria-pressed={pick === i} onClick={() => setPick(i)}><span>{t}</span>{name ? <b>{name}</b> : <b className="blot" aria-label="黒くぬられた名前" />}</button></li>)}</ol>
+      <button className="go" disabled={pick == null} onClick={() => (pick === step.answer ? onRight() : onWrong("時間が、合わない。"))}>この人だ</button>
+    </div>
+  );
+}
+// 口の形 [横, 縦]。あいうえおの5つ
+const LIP = { あ: [27, 23], い: [36, 6], う: [11, 11], え: [31, 13], お: [18, 19] };
+const Mouth = ({ v }) => { const [w, h] = LIP[v]; return <svg viewBox="0 0 100 70" aria-hidden="true"><ellipse cx="50" cy="35" rx={w + 9} ry={h + 9} fill="#c4605c" /><ellipse cx="50" cy="35" rx={w} ry={h} fill="#3a0f1c" />{h > 5 && <path d={`M${50 - w * 0.72} ${35 - h * 0.62}Q50 ${35 - h * 0.98} ${50 + w * 0.72} ${35 - h * 0.62}L${50 + w * 0.6} ${35 - h * 0.3}H${50 - w * 0.6}Z`} fill="#fff6ea" />}{h > 14 && <ellipse cx="50" cy={35 + h * 0.62} rx={w * 0.6} ry={h * 0.3} fill="#e08a86" />}</svg>; };
+function Lips({ step, onRight, onWrong }) {
+  const [k, setK] = useState(0), n = step.mouths.length;
+  useEffect(() => { const id = setInterval(() => setK((x) => (x + 1) % (n + 2)), 620); return () => clearInterval(id); }, []);
+  return (
+    <div className="lips">
+      <div className="bigmouth" role="img" aria-label={"口の動き　" + step.mouths.map((v) => ({ あ: "大きく開く", い: "横に引く", う: "小さく丸く", え: "横に広く", お: "丸く開く" })[v]).join("、")}>{k < n ? <Mouth key={k} v={step.mouths[k]} /> : <svg viewBox="0 0 100 70" aria-hidden="true"><path d="M24 35Q50 42 76 35" stroke="#c4605c" strokeWidth="9" fill="none" strokeLinecap="round" /></svg>}</div>
+      <ol aria-hidden="true">{step.mouths.map((v, i) => <li key={i} className={k === i ? "now" : ""}><Mouth v={v} /></li>)}</ol>
+      <div className="picks">{step.words.map((w, i) => <button key={w} onClick={() => (i === step.answer ? onRight() : onWrong("口の形が、合わない。"))}>{w}</button>)}</div>
+    </div>
+  );
+}
+// 満員の客席。笑っている口は光り、ひとりだけ、光っていない
+const ROWS = 6, COLS = 9, QUIET = [1, 3]; // うしろから2列目、左から4番目
+function Crowd({ onRight, onWrong }) {
+  return (
+    <div className="crowd" role="group" aria-label="客席">
+      {Array.from({ length: ROWS }, (_, r) => <div key={r} style={{ "--r": r }}>{Array.from({ length: COLS }, (_, c) => { const odd = r === QUIET[0] && c === QUIET[1], v = (r * 7 + c * 5) % 4; return (
+        <button key={c} className={"seat h" + v + (odd ? " odd" : "")} style={{ "--d": ((r * 13 + c * 29) % 17) * 0.05 + "s" }} aria-label={`うしろから${r + 1}列目、左から${c + 1}番目${odd ? "　口が光っていない" : ""}`} onClick={() => (odd ? onRight() : onWrong("この人は、笑っている。"))}>
+          <svg viewBox="0 0 60 60" aria-hidden="true"><path className="body" d="M4 60Q6 43 22 40V34H38V40Q54 43 56 60Z" /><ellipse className="head" cx="30" cy="21" rx="14.5" ry="17" /><path className="hair" d={["M14 22Q12 3 30 3Q48 3 46 22Q43 11 30 11Q17 11 14 22Z", "M13 34Q9 3 30 3Q51 3 47 34L43 20Q38 11 30 11Q21 11 17 20Z", "M15 18Q16 4 30 4Q45 4 45 18Q38 9 30 12Q22 9 15 18Z", "M14 21Q13 3 31 3Q47 4 46 19Q54 20 53 37Q46 31 46 21Q40 10 30 11Q18 11 14 21Z"][v]} />
+            {odd ? <path className="shut" d="M24.5 29H35.5" /> : <path className="laugh" d="M21 25H39Q38 36 30 36Q22 36 21 25Z" />}</svg>
+        </button>); })}</div>)}
     </div>
   );
 }

@@ -1,0 +1,24 @@
+// 進み具合の保存（この端末の中だけ）。前の版の保存も、今の場面の並びに合わせて引きつぐ
+import { STEPS, V1, V2, firstOf } from "./story.js";
+export const EMPTY = { v: 3, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], learned: [], guess: {}, fav: null, last: null, x: 1180 };
+export function upgrade(old) {
+  const s = { ...EMPTY, ...old };
+  if (old.at != null && old.v !== 3) {
+    const order = old.v ? V2 : V1, over = old.best >= order.length, now = (i) => Math.max(0, STEPS.findIndex((x) => x.id === order[i]));
+    s.best = over ? firstOf(2) : now(old.best);
+    s.at = over ? s.best : Math.min(s.best, now(old.at));
+    s.damage = {}; // 敵の残りは、点数から割合に変わった
+  }
+  s.v = 3;
+  // 新しい話が増えていたら、その頭から
+  if (STEPS[s.best] && s.at === s.best - 1 && STEPS[s.best].ep !== STEPS[s.at].ep) s.at = s.best;
+  s.at = Math.max(0, Math.min(STEPS.length - 1, s.at));
+  return s;
+}
+export function load() { try { return upgrade(JSON.parse(localStorage.rpg || "{}")); } catch { return { ...EMPTY }; } }
+export function store(s) { try { localStorage.rpg = JSON.stringify(s); } catch { /* 保存できない端末でも、続きは遊べる */ } }
+// 町の進みの数: 第1話 0〜4、第2話 10〜13、第3話 20〜23（十の位が話、一の位が取り戻したサビ）
+export function progress(s) {
+  const at = Math.min(s.best, STEPS.length - 1), ep = STEPS[at].ep;
+  return (ep - 1) * 10 + STEPS.filter((x, i) => x.ep === ep && x.type === "battle" && (i < s.best || s.won[x.id])).length;
+}

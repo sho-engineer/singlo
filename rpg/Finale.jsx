@@ -1,0 +1,67 @@
+// 歌い終わり: 曲の札、成長、くわしい結果。勝ったときは、明るくなった舞台で見せる
+import React, { useRef } from "react";
+import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw } from "lucide-react";
+import { NAMES } from "../technique";
+import { AXES, FEELS } from "./feel";
+import { nameOf } from "./hero";
+import { lit } from "./scene";
+import { Listener } from "./Listener";
+import { Stage } from "./Stage";
+import { Brush } from "./ui";
+
+// r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
+export function Result({ r, save, children }) {
+  const you = nameOf(save), up = r.after.level > r.from, [kept, all] = r.kept || [0, 0],
+    head = !r.heard ? "声を測れませんでした" : r.won ? "" : r.beaten ? `${r.beaten}体 祓った` : "あと少し";
+  const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
+  return (
+    <>
+      {head && <h2>{head}</h2>}
+      {r.heard && <>
+        <div className="sungcard"><small>うた　{you}</small><b>{r.title}</b>{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
+        <div className="grew">
+          <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
+          <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={r.after.next ?? 1} aria-valuenow={r.after.next ? r.after.into : 1}><u style={{ width: (r.after.next ? r.after.into / r.after.next : 1) * 100 + "%" }} /></i>
+          <span>EXP +{r.gain.xp}</span>
+        </div>
+        <h3 className="orna"><MicVocal size={20} aria-hidden="true" />{r.kind === "own" ? "聴き心地" : "歌の成長"}</h3>
+        {r.kind === "own" && (r.mood ? <p className="mood"><b>{FEELS[r.mood.level]}</b></p> : <p className="fine">歌声が10秒に届かず、1曲の聴き心地は測定不能です。</p>)}
+        <dl className="metrics">
+          {r.acc != null && <div><dt><AudioLines aria-hidden="true" />音程</dt><dd>{pair(pct(r.was), pct(r.acc))}</dd></div>}
+          {r.best != null && <div><dt><Star aria-hidden="true" />最大コンボ</dt><dd>{pair(r.wasBest, r.best)}</dd></div>}
+          {all > 0 && <div><dt><VolumeX aria-hidden="true" />伴奏なしで、つないだ</dt><dd><em>{kept}/{all}</em></dd></div>}
+          {r.same != null && <div><dt><AudioLines aria-hidden="true" />前の自分と重なった</dt><dd><em>{pct(r.same)}</em></dd></div>}
+        </dl>
+        {r.bars && <p className="note">いまの歌声を、次に歌うときのバーにしました。</p>}
+        <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
+      </>}
+      <details className="more" open={!r.won}>
+        <summary>くわしく</summary>
+        {r.heard && !r.won && r.left != null && <p className="total"><span>敵の残り {Math.max(1, Math.round((r.left / r.full) * 100))}%</span></p>}
+        {!!r.gain.coin && <p className="total">夜光貨 +{r.gain.coin}</p>}
+        {r.mood && <ul className="feelbars">{Object.entries(AXES).map(([k, t]) => <li key={k}><span>{t}</span><i role="meter" aria-label={t} aria-valuemin="0" aria-valuemax="1" aria-valuenow={r.mood.axes[k].toFixed(2)}><u style={{ width: r.mood.axes[k] * 100 + "%" }} /></i></li>)}</ul>}
+        {r.advice && <p className="advice">{r.advice}</p>}
+        {r.phrases && <ul>{r.phrases.map((p, i) => <li key={i} className={p.grade || "none"}><span>{p.text}</span><small>{p.techs.map((t) => NAMES[t]).join("・")}</small><b>{p.acc == null ? "測定不能" : Math.round(p.acc * 100) + "%"}</b></li>)}</ul>}
+        {!!Object.keys(r.techs || {}).length && <p>出た技　{Object.entries(r.techs).map(([t, c]) => `${NAMES[t]} ${c}`).join("　")}</p>}
+        {r.kind === "own" && <p className="fine">声の響きとつながりを測った結果です。原曲どおりかは測っていません。</p>}
+      </details>
+      <div className="acts">{children}</div>
+    </>
+  );
+}
+// 物語の戦いに勝ったあと
+export function Finale({ step, save, r, onNext, onAgain }) {
+  const api = useRef();
+  return (
+    <div className="rpg battle in-result won">
+      <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1 })} /></div>
+      <h2 className="victory">サビを取り戻した！<Brush /></h2>
+      <section className="slip result">
+        <Result r={r} save={save}>
+          <button className="go" onClick={onNext}><Compass size={24} />冒険を続ける</button>
+          <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度歌う</button>
+        </Result>
+      </section>
+    </div>
+  );
+}
