@@ -219,19 +219,22 @@ try {
   }
   // 町を歩いて、人と話し、テープを拾う
   async function walk() {
-    const near = (t) => page.waitForFunction((t) => document.querySelector(".pad .go")?.textContent.includes(t), t, { timeout: 12000 });
+    // 矢印キーで歩く → 落とし物を拾う → となりの場面へ行って、人と話す → 道をもどる
+    const near = (t) => page.waitForFunction((t) => document.querySelector(".pad .go")?.textContent.includes(t), t, { timeout: 12000 }), tag = (k) => page.locator(`.tag[data-key="${k}"]`), arrive = (name) => page.waitForFunction((n) => document.querySelector(".placard")?.textContent === n && !document.querySelector(".is-fading"), name, { timeout: 20000 });
     await page.keyboard.down("ArrowRight"); await near("拾う"); await page.keyboard.up("ArrowRight"); await shot("walk");
-    await button(/拾う/).click(); await page.locator(".talkbox").click(); await page.locator(".talkbox").click();
-    const s = await read(); assert(s.x > 1300 && s.tapes.length === 1, "歩いた分だけ進み、テープが残る");
-    await page.keyboard.down("ArrowRight"); await near("話す"); await page.keyboard.up("ArrowRight");
-    await button(/話す/).click(); await page.locator(".talkbox .nm").waitFor(); await shot("talk"); while (await page.locator(".talkbox").count()) { await page.locator(".talkbox").click(); await ready(60); }
-    assert((await read()).met.length === 1, "話した人が、出会った人に入る");
+    await page.locator(".pad .go").click(); await page.locator(".talkbox").click(); await page.locator(".talkbox").click();
+    const s = await read(); assert(s.where[0] === "karaoke" && s.where[1] > 800 && s.tapes.length === 1, "歩いた分だけ進み、テープが残る");
+    await tag("exit:pier").click(); await arrive("港の堤防"); await ready(500); await fits("町 堤防"); await shot("town-pier");
+    await tag("man:ai").dispatchEvent("click"); // せまい画面では、歩いていくまで札が出ない
+    await page.locator(".talkbox .nm").waitFor({ timeout: 15000 }); await shot("talk"); while (await page.locator(".talkbox").count()) { await page.locator(".talkbox").click(); await ready(60); }
+    assert.deepEqual((await read()).met, ["ai"], "話した人が、出会った人に入る");
+    await tag("exit:karaoke").click(); await arrive("夜明け横丁"); assert.equal((await read()).where[0], "karaoke", "来た道を、もどれる");
   }
   let walked = false;
   async function town(step) {
     await page.locator(".town canvas").waitFor(); await ready(500); await shot(`town-${step.id}`); await fits("町");
     if (!walked && step.ep === 1) { walked = true; await walk(); }
-    await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); await button(/進む/).click();
+    await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 12000 }); await shot(`goal-${step.id}`); await page.locator(".pad .go").click();
   }
 
   // ── 通しで遊ぶ ──

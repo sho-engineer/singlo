@@ -6,7 +6,7 @@ export function sprite(name) {
 }
 // hip = 腰の高さ（頭の上 0 〜 足 1）、mid = 両脚の境目、face = 絵が向いている方向
 export const BODY = {
-  hero_m: { hip: 0.56, mid: 0.55, face: -1, legs: true }, hero_f: { hip: 0.62, mid: 0.52, face: -1, legs: true },
+  hero_m: { hip: 0.56, mid: 0.55, face: -1, legs: true }, hero_f: { hip: 0.62, mid: 0.52, face: -1, legs: true }, hero_f2: { hip: 0.62, mid: 0.52, face: -1, legs: true },
   riku: { hip: 0.55, mid: 0.5, face: -1, legs: true }, ai: { hip: 0.78, mid: 0.52, face: -1, legs: true }, hibiki: { hip: 0.56, mid: 0.44, face: -1, legs: true },
   kanade: { hip: 0.55, mid: 0.5, face: -1, legs: true }, noboru: { hip: 0.62, mid: 0.46, face: 1, legs: true }, mio: { hip: 0.72, mid: 0.5, face: -1, legs: true },
   old: { hip: 0.6, mid: 0.5, face: 1, legs: true }, mother: { hip: 1, face: -1 },

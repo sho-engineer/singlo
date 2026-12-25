@@ -2,7 +2,7 @@
 /* 曲名の欧文と数字は、筆の字だと読みちがえるので、明朝にする */
 @font-face { font-family: "Song Latin"; src: url("@fontsource/shippori-mincho-b1/files/shippori-mincho-b1-latin-600-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+0021-007E; }
 .rpg { --song: "Song Latin", "Yuji First", "Yuji Boku", var(--serif); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.3'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); --leaf: #f4e8cc; --sumi: #2b2130; --brush: "Yuji First", "Yuji Boku", "Shippori First", "Shippori Mincho B1", serif; --who: #2c4a72; --safe-t: env(safe-area-inset-top); --safe-b: env(safe-area-inset-bottom); }
-.by-lolo, .nm.lolo { --who: #b0521a; } .by-shihan, .nm.shihan { --who: #8a2a35; } .by-me, .nm.me { --who: #22665f; } .by-mute, .by-mio, .nm.mute, .nm.mio { --who: #4b3f88; } .by-riku, .nm.riku { --who: #8f4a1f; } .by-ai, .nm.ai { --who: #26648f; } .by-noise, .nm.noise { --who: #7a1c10; } .by-old, .nm.old { --who: #5f5230; } .by-mother, .nm.mother { --who: #8a4767; } .by-sensei, .nm.sensei { --who: #446048; } .by-tape, .nm.tape { --who: #4c5266; }
+.by-lolo, .nm.lolo { --who: #b0521a; } .by-shihan, .nm.shihan { --who: #8a2a35; } .by-me, .nm.me { --who: #22665f; } .by-mute, .by-mio, .nm.mute, .nm.mio { --who: #4b3f88; } .by-riku, .nm.riku { --who: #8f4a1f; } .by-ai, .nm.ai { --who: #26648f; } .by-noise, .nm.noise { --who: #7a1c10; } .by-old, .nm.old { --who: #5f5230; } .by-mother, .nm.mother { --who: #8a4767; } .by-sensei, .nm.sensei { --who: #446048; } .by-tape, .nm.tape { --who: #4c5266; } .by-hibiki, .nm.hibiki { --who: #9a3d22; } .by-kanade, .nm.kanade { --who: #3f6d4c; } .by-noboru, .nm.noboru { --who: #37587a; } .by-shop, .nm.shop { --who: #54652a; }
 
 /* 背景 */
 .backdrop { position: absolute; inset: 0; overflow: hidden; background: var(--ink); animation: rpg-in 0.9s; }
@@ -170,7 +170,7 @@
 .town .talkbox { pointer-events: auto; } .rpg .town-ui .goal.next { pointer-events: auto; cursor: pointer; font-weight: 800; padding-right: 0; } .goal.next svg:first-child { color: var(--gold); }
 @media (min-aspect-ratio: 9/10) {
   .town-top { left: 22px; right: 22px; top: 18px; } .town .goal { left: 22px; top: 122px; font-size: 18px; max-width: 420px; }
-  .walk { left: 22px; right: 22px; top: 52%; } .walk button { width: 62px; height: 62px; }
+ 
   .town .pad { left: auto; right: 22px; bottom: 26px; gap: 12px; } .town .pad .go { min-width: 260px; flex: none; }
 }
 
@@ -215,7 +215,7 @@
   .asks { bottom: 146px; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(740px, 92%); } .asks button { padding: 10px 14px; font-size: 16px; }
   .keepon { bottom: 50px; padding: 6px 0 8px; } .telop { bottom: 58px; } .until { bottom: 56px; } .whose, .lolosay { min-height: 58px; } .echoing .board { height: 38svh; } .beatno { font-size: 44px; } .echoing .singing { padding: 8px 18px !important; } .echoing .lolosay { padding-right: 52px; }
   .counting .slip { left: auto; right: 10px; translate: none; width: 60%; max-height: calc(100svh - 16px); } .counting .actor { left: 20%; } .bignum { min-height: 84px; } .bignum b { font-size: 70px; }
-  .town .goal { top: 74px; font-size: 15px; } .town .pad { bottom: 12px; } .town .pad .go { min-width: 200px; } .walk { top: 46%; } .walk button { width: 50px; height: 50px; }
+  .town .goal { top: 74px; font-size: 15px; } .town .pad { bottom: 12px; } .town .pad .go { min-width: 200px; }
   .trailer h1 { font-size: 34px; } .trailer > div { padding-block: 16px; } .lastword { display: none; } .townmap { aspect-ratio: 1.7; width: auto; height: 94svh; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .story .backdrop > i { animation: none !important; } }
@@ -501,3 +501,25 @@
 @media (max-height: 500px) and (min-aspect-ratio: 9/10) { .keeps:has(.keepgo) { grid-template-columns: auto auto; justify-content: start; gap: 10px; } .keeps:has(.keepgo) .clipgo { width: auto; padding-inline: 14px; font-size: 16px; white-space: nowrap; } .rpg .keepgo small { display: none; } }
 /* 主人公えらびだけの表紙（名前は、第1話のなかで聞かれる） */
 @media (max-aspect-ratio: 9/10) { .rpg .maker { grid-template-columns: 1fr; justify-items: center; } .maker fieldset { justify-self: center; } }
+/* ── 歩く町 ── 札は絵の上に重ねる。画面の外のものは、はしに寄せる */
+.tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 0.2s; } .tags.is-talking, .is-fading .tags { opacity: 0; visibility: hidden; }
+.rpg .tag { position: absolute; left: 0; top: 0; pointer-events: auto; min-height: 36px; height: 36px; padding: 0 13px; gap: 6px; border-radius: 18px; color: var(--paper); background: #0c1733e0; border: 1px solid #c9a86099; box-shadow: 0 3px 12px #0006; font: 700 14px/1 var(--serif); letter-spacing: 0.04em; white-space: nowrap; will-change: transform; transition: opacity 0.2s, background 0.2s; }
+.tag::before { content: ""; position: absolute; inset: -5px 0; } .tag svg { flex: none; color: var(--gold); } .tag > span { position: relative; }
+.rpg .tag.t-exit { background: #1a1f3bd9; border-color: #aebbe066; border-radius: 8px; } .tag.t-exit svg { color: #c5d3ff; }
+.rpg .tag.lead { background: linear-gradient(#ffe0a0, #eeb95a); color: #2a1a08; border-color: #fff2cf; box-shadow: 0 0 0 3px #f3cf8638, 0 4px 16px #0007; } .rpg .tag.lead svg { color: #7a2a12; }
+.rpg .tag.on { border-color: #ffe9b8; box-shadow: 0 0 0 2px #ffe9b8aa, 0 4px 16px #0008; }
+.tag.favor::after { content: "!"; position: absolute; right: -5px; top: -7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #d8492b; color: #fff; font: 900 12px/1 sans-serif; box-shadow: 0 0 0 2px #ffe9b8; }
+.tag[data-off="far"]:not(:focus-visible) { opacity: 0; pointer-events: none; } .tag:is([data-off="1"], [data-off="-1"]):not(.lead) { opacity: 0.86; }
+.town .placard { position: absolute; left: 0; right: 0; top: max(196px, 23%); text-align: center; font: 400 clamp(34px, 7vw, 60px)/1.3 var(--brush); color: #fff4d6; text-shadow: 0 2px 14px #050a1c, 0 0 3px #050a1c; letter-spacing: 0.1em; opacity: 0; animation: placard 2.1s ease-out; pointer-events: none; }
+.town .placard.hush { visibility: hidden; }
+@keyframes placard { 0% { opacity: 0; translate: 0 8px; } 18%, 62% { opacity: 1; translate: 0; } 100% { opacity: 0; } }
+.town .howto { position: absolute; left: 12px; top: calc(max(10px, var(--safe-t)) + 156px); padding: 9px 20px; border-radius: 22px; background: #0a1228e8; color: var(--paper); border: 1px solid var(--line); font-size: 15.5px; white-space: nowrap; animation: rise 0.5s 2.2s backwards; }
+.town .found { left: 50%; right: auto; translate: -50%; top: max(176px, 21%); max-width: calc(100% - 28px); width: max-content; border-color: var(--gold); z-index: 6; }
+.slip .sides { display: grid; gap: 8px; text-align: left; } .slip .sides li { padding: 9px 14px; border-left: 3px solid var(--gold); background: #ffffff0f; font-size: 15px; line-height: 1.6; } .slip .sides b { display: block; color: var(--gold); }
+.town .asks { bottom: 190px; }
+@media (prefers-reduced-motion: reduce) { .town .placard { animation: none; } }
+@media (orientation: landscape) and (max-height: 520px) { .rpg .tag { height: 32px; min-height: 32px; font-size: 13px; padding: 0 11px; } .town .asks { bottom: 142px; } .town .placard { top: 9%; } .town .howto { left: 22px; top: 152px; } .town .found { top: 9%; } }
+@media (min-width: 900px) and (min-height: 521px) { .town .placard { top: 12%; } .town .howto { left: 24px; top: 180px; } }
+.start .acts.four { grid-template-columns: repeat(4, 1fr); gap: 8px; } .start .acts.four > button:not(.go) { padding-inline: 2px; font-size: clamp(12.5px, 3.5vw, 16px); }
+@media (min-width: 640px) and (min-aspect-ratio: 9/10) and (max-height: 690px) { .start .acts.four > button:not(.go) svg { display: none; } }
+@media (max-height: 520px) and (orientation: landscape) { .start .acts.four { grid-template-columns: repeat(4, auto); gap: 6px; } .start .acts.four > button:not(.go) { font-size: 13px; padding-inline: 7px; } }

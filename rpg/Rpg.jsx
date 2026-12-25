@@ -55,7 +55,6 @@ export function Rpg({ exit }) {
   useEffect(() => { const f = () => amb.wake(); addEventListener("pointerdown", f); addEventListener("keydown", f); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", f); }; }, []);
   useEffect(() => {
     if (view === "title") amb.scene("dawn", false);
-    else if (view === "town") amb.scene("street", rain);
     else if (["craft", "library", "status", "feedback"].includes(view)) amb.scene("room", rain);
     else if (view === "play" && step.type === "puzzle" && !["voice", "knock"].includes(step.kind)) amb.scene(step.bg, rain);
     else if (view === "dojo" || (view === "play" && !["story", "battle"].includes(step.type))) amb.leave();
@@ -83,7 +82,7 @@ export function Rpg({ exit }) {
   const resume = () => setView(fresh ? "card" : over || step.place ? "town" : "play");
   const equip = (slot, id) => put({ equip: { ...latest.current.equip, [slot]: id } });
   const account = (from, first = false) => { via.current = from; signup.current = first; setView("account"); }; // first = はじめて預ける人
-  const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); }, walked = flags.includes("down");
+  const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); }, walked = flags.includes("down"), stroll = walked && !over && !step.place; // 物語の途中でも、表紙から町へ出られる
 
   const mark = (kind) => save.at === save.best && tally.mark(kind, step.id); // 場面のどこまで来たか。はじめて通るときだけ
   let page = null;
@@ -108,7 +107,7 @@ export function Rpg({ exit }) {
   else if (view === "karaoke") page = <P.Sing save={full} rain={rain} onExit={walked && !home ? town : back} onNormal={exit} onEnd={(r) => { if (r.stay) keep(r.quest, r); else if (r.dojo) setView("dojo"); }} />;
   else if (view === "dojo") page = <P.Dojo save={save} onPass={pass} start={lesson} onBack={() => (walked && !home ? town() : back())} />;
   else if (view === "town") page = <P.Town save={full} n={progress(save)} rain={rain} away={step.place ? AWAY[step.id] : []} goal={step.place} hint={step.place ? step.hint : ""} chapter={step.place ? null : over ? { text: `第${MADE + 1}話は、いま作っています` } : { text: fresh ? `第${step.ep}話　${EPISODES[step.ep - 1][0]}` : "物語のつづきへ", go: resume }}
-    onReach={() => { mark("in"); setView("play"); }} onEnter={setView} onMove={(x) => put({ x })} onExit={back}
+    onReach={() => { mark("in"); setView("play"); }} onEnter={setView} onMove={(where) => put({ where })} onErrand={(id, k, xp) => { const s = latest.current; put({ errands: { ...s.errands, [id]: k }, xp: s.xp + xp }); }} onExit={back}
     onMeet={(id) => { if (!latest.current.met.includes(id)) put({ met: [...latest.current.met, id] }); }}
     onTape={(i) => put({ tapes: [...latest.current.tapes, i], xp: latest.current.xp + 10 })} />;
   else if (view === "craft") page = <P.Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
@@ -148,10 +147,11 @@ export function Rpg({ exit }) {
             </fieldset>
           </div>
         )}
-        <div className="acts">
+        <div className={"acts" + (stroll ? " four" : "")}>
           <button className="go" onClick={() => enter(() => { if (!started) { tally.once("start"); goTo(0); } else resume(); })}>
             {over ? <Footprints size={21} /> : <BookOpen size={21} />}<span>{!started ? "第1話をはじめる" : over ? "町を歩く" : fresh ? `第${step.ep}話をはじめる` : "つづきから"}{started && !over && <small>{fresh ? EPISODES[step.ep - 1][0] : `第${step.ep}話　${step.name}`}</small>}</span>
           </button>
+          {stroll && <button onClick={() => enter(() => { setHome(false); town(); })}><Footprints size={19} />町を歩く</button>}
           <button onClick={() => enter(() => { setHome(true); setView("karaoke"); })}><MicVocal size={19} /><span>好きな曲で<wbr />戦う</span>{!started && <small>すぐ歌える</small>}</button>
           <button onClick={() => enter(() => { setHome(true); setView("dojo"); })}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
           <button onClick={() => { setHome(true); setView("status"); }}><UserRound size={19} />マイページ</button>

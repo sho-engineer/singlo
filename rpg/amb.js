@@ -67,6 +67,8 @@ class Amb {
       glass: () => { this.bell(0, 0.18, 0.2, 1960); this.bell(0.34, 1.5, 0.2, 1960); },
       door: () => { for (let k = 0; k < 7; k++) this.tone(k * 0.085, 0.1, 0.05 + 0.012 * k, 300 + k * 26 + (k % 2) * 60, "sawtooth", 260 + k * 30); this.puff(0.62, 0.2, 0.4, 240); },
       hum: () => [[67, 0.4], [69, 0.8], [72, 0.4], [74, 0.4], [72, 0.4], [69, 0.8]].reduce((t, [p, l]) => (this.tone(t, l * 1.05, 0.12, hz(p), "triangle"), t + l), 0.1),
+      bell: () => { for (const [k, at] of [0, 0.11, 0.24, 0.62, 0.74].entries()) this.bell(at, 0.5, 0.07 - k * 0.006, k % 2 ? 3520 : 3136); },
+      done: () => { for (const [p, t] of [[76, 0], [81, 0.13], [85, 0.26]]) this.bell(t, 0.9, 0.1, hz(p)); },
       click: () => { this.puff(0, 0.04, 0.6, 1900, 3); this.puff(0.07, 0.03, 0.35, 1300, 3); },
       tape: () => { this.puff(0, 0.05, 0.6, 1200, 2); this.puff(0.1, 1.5, 0.12, 3600, 0.5); this.tone(0.08, 0.5, 0.05, 90, "sawtooth", 180); },
       drum7: () => { for (let k = 0; k < 7; k++) this.drum(k * 0.42, k % 4 ? 0.7 : 1); },

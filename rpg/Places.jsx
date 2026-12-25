@@ -13,6 +13,7 @@ import { loadTakes, dropTakes } from "./takes";
 import { CLUES, STEPS, EPISODES, MADE, firstOf } from "./story";
 import { SONGS } from "./songs";
 import { TAPES } from "./townmap";
+import { ERRANDS, finished } from "./errands";
 import { Backdrop, art } from "./ui";
 
 const titleOf = (sid) => (classicBy(sid) || Object.values(SONGS).find((s) => s.id === sid))?.title || "曲";
@@ -67,6 +68,8 @@ export function Library({ save, onBack, onReplay }) {
         <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", name)}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul></section>
       <section className="notebook"><h2>拾ったテープ（{save.tapes.length} / {TAPES.length}）</h2>
         <ul>{TAPES.map((t, i) => save.tapes.includes(i) ? <li key={i}><b>{t.label}</b>{t.text}</li> : <li key={i} className="blank">町のどこかに落ちている</li>)}</ul></section>
+      <section className="notebook"><h2>寄り道（{finished(save).length} / {ERRANDS.length}）</h2>
+        <ul>{ERRANDS.map((e) => finished(save).includes(e) ? <li key={e.id}><b>{e.name}</b>{e.end}</li> : <li key={e.id} className="blank">町のだれかが、困っている</li>)}</ul></section>
       <section className="notebook"><h2>ノイズ図鑑</h2>
         <ul>{FOES.map((f) => seen.has(f.id) ? <li key={f.id}><b>{f.name}</b>弱点　{f.weak}</li> : <li key={f.id} className="blank">まだ祓っていない</li>)}</ul></section>
       {STEPS.some((s) => save.guess[s.id]) && <section className="notebook"><h2>予想の封筒</h2><ul>{STEPS.filter((s) => save.guess[s.id]).map((s) => <li key={s.id} className="envelope"><b><MailCheck size={18} aria-hidden="true" />{s.ask}</b>「{save.guess[s.id].text}」<small>{new Date(save.guess[s.id].at).toLocaleDateString("ja-JP")}に封をしました。答えが出る話まで、あけられません。</small></li>)}</ul></section>}
