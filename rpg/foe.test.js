@@ -28,6 +28,18 @@ assert.deepEqual(make().phrase({ score: null, damage: 0 }), { damage: 0, dodge: 
 { const b = make({ endless: true }); b.hurt(9999); run(b, KNEEL + 1, false); b.hurt(9999); run(b, KNEEL + 1, false); assert(!b.lost, "好きな曲の戦いは、負けて止まらない"); }
 assert(make({ help: 1 }).max > make().max && make({ help: 9 }).max === make({ help: 3 }).max, "負けたあとは、少し打たれ強い。上限がある");
 { const b = make(); b.me = b.max * DANGER; assert(b.peril); }
+// ── 仲間: よく歌えたフレーズが三つで、要るときに一度だけ助ける。歌の点数にも、敵の残りにも触れない ──
+{
+  const { AIDS } = await import("./foe.js"), { PALS, palsOf, palOf, joined } = await import("./pals.js"), { lastOf } = await import("./story.js"), sing3 = (b, score = 0.7) => { let sum = 0; for (let i = 0; i < AIDS; i++) sum += b.phrase({ score, damage: 20, sure: true }).damage; return sum; };
+  { const b = make({ pal: "lolo" }); sing3(b, 0.4); assert(!run(b, 0.2, true).some((e) => e.kind === "aid"), "歌えていないうちは、来ない"); sing3(b); b.power = 10; const e = run(b, 0.2, true).filter((x) => x.kind === "aid"); assert.equal(e.length, 1); assert.equal(e[0].by, "lolo"); assert.equal(b.power, 32); }
+  { const b = make({ pal: "lolo" }); sing3(b); b.power = 90; assert(!run(b, 0.2, true).some((e) => e.kind === "aid"), "満ちかけなら、とっておく"); }
+  { const b = make({ pal: "riku" }); sing3(b); b.news(); const all = run(b, 14, true), w = all.findIndex((e) => e.kind === "warn"), a = all.findIndex((e) => e.kind === "aid"); assert(w >= 0 && a > w && all[a].move, "予告のあとに、技を止める"); assert(!all.slice(w, a).some((e) => ["hit", "guard", "parry"].includes(e.kind))); }
+  { const b = make({ pal: "ai" }); sing3(b); b.me = b.max * 0.9; assert(!run(b, 0.2, true).some((e) => e.kind === "aid")); b.me = b.max * 0.5; assert(run(b, 0.2, true).some((e) => e.kind === "aid" && e.by === "ai")); assert(Math.abs(b.me - b.max * 0.68) < 1); b.me = b.max * 0.3; assert(!run(b, 0.2, true).some((e) => e.kind === "aid"), "つづけては、来ない"); }
+  assert.equal(sing3(make({ pal: "riku" })), sing3(make()), "仲間がいても、敵へのダメージは同じ"); { const b = make({ pal: "ai", gentle: true }); sing3(b); b.me = 1; assert(!run(b, 0.2, true).some((e) => e.kind === "aid"), "はじめての戦いでは、出てこない"); }
+  const at = (best, pal = "lolo") => ({ best, pal });
+  assert.deepEqual(palsOf(at(0)), ["lolo"]); assert.deepEqual(palsOf(at(lastOf(2) + 1)), ["lolo", "riku"]); assert.deepEqual(palsOf(at(lastOf(3) + 1)), Object.keys(PALS)); assert.deepEqual([1, 2, 3].map(joined), [null, "riku", "ai"]);
+  assert.equal(palOf("free", at(99, "ai")), "ai"); assert.equal(palOf("x1", at(99, "riku")), "riku"); assert.equal(palOf("free", at(0, "ai")), "lolo", "まだ仲間でない人は、えらべない"); assert.equal(palOf("e2b2", at(99, "ai")), "riku", "物語の戦いでは、その場にいる人"); assert.equal(palOf("boss", at(99, "ai")), "lolo"); assert.equal(palOf(undefined, null), "lolo");
+}
 // ── 必殺技 ──
 { const b = make(); assert.equal(b.finish(1, 300), 0, "たまるまでは、出せない"); b.chorus(false); assert(!b.ready, "歌っていなければ、サビでも満ちない"); b.chorus(); assert(b.ready && kinds(b).includes("ready")); until(b, "warn"); const d = b.finish(1, 300); assert(d > 60 && d < 120, d); assert(kinds(b).includes("break") && !b.warn && !b.power, "出すと、敵の技を打ち消す"); assert(((x) => (x.chorus(), x.finish(0.2, 300)))(make()) < d, "うまく歌えたぶん、強い"); }
 // ── 台本: どの敵にも技と大技の名がある ──

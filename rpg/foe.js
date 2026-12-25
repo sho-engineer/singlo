@@ -21,6 +21,7 @@ export const easeOf = (pages) => Math.min(1, 4 / Math.max(1, pages));
 // 攻撃の重さ: 短い歌では、攻撃の数が少ない分、ひとつひとつが重い
 export const forceOf = ({ bar, boss, gentle, sung = 0 }) => (bar && !boss ? Math.max(1, (gentle ? 1.25 : 1.6) * Math.min(1, USUAL.plain[1] / (sung || 1)) ** 0.35) : 1);
 export const KNEEL = 6, STAND = 2.2; // ひざをついてから立ち上がるまでに待つ秒と、そのあいだに要る声の秒
+export const AIDS = 3; // 仲間がかけつけるまでに要る、よく歌えたフレーズの数
 export const DANGER = 0.3; // 残りがここを切ったら、あぶない
 export const WORD = { first: "先制攻撃", hit: "くらった", crit: "急所に、当たった", guard: "声で、防いだ", parry: "はね返した！", evade: "ひらりと、かわした", counter: "カウンター", dodge: "かわされた", flinch: "ひるんだ！", rage: "怒りだした", break: "技を、打ち消した", lead: "先手を、とった", stand: "まだ、歌える", big: "のみこまれた", watch: "ようすを見ている" };
 // 必殺技の名前。歌の色で変わる
@@ -32,9 +33,10 @@ const unit = (x) => Math.max(0, Math.min(1, x));
 export class Bout {
   // st = 主人公の能力値、attack = 敵の攻撃力、moves = 技の名前、big = 大技の名前、help = 前に負けた回数（少し打たれ強くなる）
   // endless = 負けて止まることのない戦い、gentle = はじめての戦い、pace / force = 歌の長さに合わせた、攻撃の間のあけかたと重さ
+  // pal = となりの仲間（pals.js）。
   // loose = 音符のわからない歌。声が止まっても、間奏なのか歌えないのか区別できないので、だまっている間は攻めてこない
-  constructor({ st, attack = 14, moves = ["ざわめき"], big = "静寂", rank = 1, boss = false, help = 0, endless = false, gentle = false, loose = false, pace = 1, force = 1, ease = 1, rnd = Math.random }) {
-    Object.assign(this, { st, attack, moves, big, boss, endless, gentle, loose, pace, force, ease, rnd, rule: RANK[rank] || RANK[1], rank, quiet: 0 });
+  constructor({ st, attack = 14, moves = ["ざわめき"], big = "静寂", rank = 1, boss = false, help = 0, endless = false, gentle = false, loose = false, pal = null, pace = 1, force = 1, ease = 1, rnd = Math.random }) {
+    Object.assign(this, { st, attack, moves, big, boss, endless, gentle, loose, pal, along: 0, pace, force, ease, rnd, rule: RANK[rank] || RANK[1], rank, quiet: 0 });
     this.max = Math.round(st.hp * (1 + 0.2 * Math.min(3, help)));
     this.me = this.max;
     this.power = 0; // 歌の力（0〜100）
@@ -68,6 +70,15 @@ export class Bout {
     if (r < this.rule.first - quick) this.tell("first", { move: this.move(), n: this.hurt(this.blow(TUNE.first)) });
     else if (r > 0.86 - quick) { this.lead = 1.2; this.gain(20); this.tell("lead"); }
   }
+  // 仲間は、いちばん要るときまで待っている。陸 = 技の予告のとき、藍 = 声が減ったとき、ロロ = 歌の力が満ちる前
+  help() {
+    const w = this.warn;
+    if (!this.pal || this.gentle || this.lost || this.kneel || this.along < AIDS) return;
+    if (this.pal === "riku") { if (!w || w.rest < w.sec * 0.4) return; this.warn = null; this.wait = Math.max(this.wait, 3); }
+    else if (this.pal === "ai") { if (this.me > this.max * 0.7) return; this.heal(this.max * 0.18); }
+    else { if (this.power >= 85 || w) return; this.gain(22); }
+    this.along = 0; this.tell("aid", { by: this.pal, move: w?.move });
+  }
   move() { return this.moves[this.turn++ % this.moves.length]; }
   // dt 秒ごと。on = いま声があるか、good = 音が合っているか（わからない歌では on と同じ）、can = 敵が動いてよい時か（間奏・大技・場面の演出の間は false）
   tick(dt, { on, good = on, can = true }) {
@@ -81,6 +92,7 @@ export class Bout {
       else if (k.left <= 0) { this.kneel = null; if (this.endless) { this.me = Math.round(this.max * 0.3); this.tell("stand"); } else { this.lost = true; this.tell("lose"); } }
       return;
     }
+    if (can) this.help();
     const w = this.warn;
     if (w) {
       w.left -= dt; w.rest += dt;
@@ -117,6 +129,7 @@ export class Bout {
     const s = score || 0, lucky = this.rnd(), r = { damage: 0, dodge: false, crit: false };
     this.gain(s * 27 + techs * 5 + (long ? 5 : 0));
     if (s >= 0.6) this.stiff = false;
+    if (s >= 0.55 && !quiet) this.along++;
     if (!damage) return r;
     if (!sure && !calm && !this.dodged && s < 0.92 && !this.warn && lucky < this.rule.dodge * (1.45 - s) * (this.rage ? 1.2 : 1)) { this.dodged = r.dodge = true; this.gain(14); this.tell("dodge"); return r; }
     this.dodged = false;

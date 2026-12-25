@@ -2,6 +2,7 @@
 // 座標は元の絵（横528）を基準にした長さで書き、画面に合わせて拡大する
 import { puppet, sprite, BODY } from "./puppet";
 import { air } from "./air";
+import { POSES, poseOf } from "./poses";
 const PAINT = 528, SLICES = 46, EYE = [408, 262], MIC = [206, 268]; // EYE = 敵の中心、MIC = 声の出どころ
 const INDOOR = ["under", "deep"]; // 雨の当たらない舞台
 const SEAT = [[436, 0, 262], [486, -74, 262], [350, -10, 250], [398, -70, 254], [508, -4, 246], [330, -78, 246]]; // アンコールを聴く人の [横, 足もと（画面の下を0とする）, 背の高さ]
@@ -22,7 +23,7 @@ export class Scene {
     this.eat = this.warm = 0;
     this.pale = null;
     this.bloom = -9;
-    ["spark", "lolo", ...names].forEach(sprite);
+    ["spark", "lolo", ...names, ...POSES.filter((p) => names.includes("sing_" + p.slice(-1)))].forEach((n) => sprite(n));
   }
   size() {
     const c = this.c, s = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * s), h = Math.round(c.clientHeight * s);
@@ -94,14 +95,14 @@ export class Scene {
     g.restore();
   }
   hero(g, name, t, age, action, { down, still, joy }) {
-    const img = sprite((joy ? "joy_" : "sing_") + name.slice(-1)), p = still ? 0 : age < 0.45 ? Math.sin((age / 0.45) * Math.PI) : 0, breath = still ? 0 : Math.sin(t * 2) * 0.004;
+    const pose = poseOf(name, { action, age, down, joy }), own = pose.startsWith("kneel") && !!sprite(pose).naturalWidth, img = sprite(own || sprite(pose).naturalWidth ? pose : "sing_" + name.slice(-1)), p = still ? 0 : age < 0.45 ? Math.sin((age / 0.45) * Math.PI) : 0, breath = still ? 0 : Math.sin(t * 2) * 0.004;
     if (!img.naturalWidth) return;
     // 絵の左端で切れているので、左下を留めたまま伸び縮みさせる
     const W = joy ? 464 : 320, H = (W * img.naturalHeight) / img.naturalWidth, y = joy ? 118 : 158, push = action === "attack" || action === "magic" ? 0.05 * p : 0, back = action === "hit" ? 0.09 * p : action === "evade" ? 0.07 * p : 0;
     g.save();
-    if (down === 2) g.filter = "brightness(.62) saturate(.7)"; // ひざをついている
-    g.translate(action === "evade" ? -26 * p : action === "hit" ? -10 * p : 0, y + H + (down === 2 ? 64 : 0));
-    g.transform(1 + push, 0, -0.05 * (push - back) * 6, 1 + push * 0.5 + breath - (down ? 0.035 : 0), 0, 0);
+    if (down === 2 && !own) g.filter = "brightness(.62) saturate(.7)"; // ひざをついている
+    g.translate(action === "evade" ? -26 * p : action === "hit" ? -10 * p : 0, y + H + (down === 2 && !own ? 64 : 0));
+    g.transform(1 + push, 0, -0.05 * (push - back) * 6, 1 + push * 0.5 + breath - (down && !own ? 0.035 : 0), 0, 0);
     g.drawImage(img, 0, -H, W, H);
     g.restore();
   }

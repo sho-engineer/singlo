@@ -1,6 +1,7 @@
 // 戦いのあいだのせりふ: 歌った曲と、マイクで測れたことだけを手がかりにえらぶ。点数や勝ち負けは変えない
 // 敵の言葉は、その人の一日から切り取られたかけら。歌が届くまではカタカナ（ノイズ）、届くと、ひらがな（人の声）に戻る
 // open = 歌いはじめ、match = 気持ちに合う歌だったとき、again = 前にも歌った曲、kept / broke = のみこまれた伴奏を、声でつないだ / とぎれた、half = 半分ほどけた
+import { palOf } from "./pals.js";
 const FOE = {
   b1: { open: "キョウモ　オキナイ", match: "その歌。……おきて、しまいそう", again: "……その歌、まえにも、きいた", kept: "……やまない。もう、いっかい？", broke: "シズカナ　アサ", half: "かいだんが、なった？" },
   b2: { open: "マダ　イッテナイ", match: "それ、かえりみちの、歌だ", again: "また、その歌。……まってたよ", kept: "「じゃ」のあとも、きこえる", broke: "ジャ　……ソレダケ", half: "まどに、あかり。……よかった" },
@@ -32,16 +33,14 @@ const MATE = {
     land: ["終わりが、泡みたいに、やさしい"], just: ["あの、ぴったりです。口の形も"], peril: ["あの、小さくて、いいです。ふるえても"], stand: ["……きこえました。となりに、います"], alone: ["伴奏、なくても。……歌でした"],
   },
 };
-// となりにいる人。ここにない戦いは、ロロ
-const BY = { e2b2: "riku", e2boss: "riku", e3b1: "ai", e3b2: "ai" };
 export const said = (id) => (Object.hasOwn(FOE, id) ? FOE[id] : null); // その敵の、もとのせりふ
-export const mateOf = (id) => MATE[BY[id]] || MATE.lolo;
+export const mateOf = (id, save) => MATE[palOf(id, save)]; // となりにいる人
 const last = {}; // 同じ言い方を、続けて使わない
 const one = (key, list, rnd) => { const l = list.length > 1 ? list.filter((x) => x !== last[key]) : list; return (last[key] = l[Math.floor(rnd() * l.length)]); };
 const SPAN = { say: 2700, gap: 2600, stale: 6500, read: 1300 };
 // 一戦のあいだに話すこと。hear() で起きたことを伝え、next() が「いま話してよいか」を聞いて、1つだけ返す
 export class Talk {
-  constructor({ id = "free", again = false, match = false, boss = false, rnd = Math.random }) { Object.assign(this, { foe: FOE[id] || FOE.free, mate: mateOf(id), rnd, left: boss ? 6 : 4, queue: [], used: {}, free: 0, praise: boss ? 2 : 1, now: null, count: 0 }); this.hear(match && this.foe.match ? "match" : again && this.foe.again ? "again" : "open", 0, 1e9); }
+  constructor({ id = "free", again = false, match = false, boss = false, save = null, rnd = Math.random }) { Object.assign(this, { foe: FOE[id] || FOE.free, mate: mateOf(id, save), rnd, left: boss ? 6 : 4, queue: [], used: {}, free: 0, praise: boss ? 2 : 1, now: null, count: 0 }); this.hear(match && this.foe.match ? "match" : again && this.foe.again ? "again" : "open", 0, 1e9); }
   hear(kind, now = 0, keep = SPAN.stale) {
     const foe = this.foe[kind], pal = !foe && this.mate[kind];
     if (this.used[kind] || (!foe && !pal)) return false;
@@ -91,8 +90,8 @@ export function townWord(who, song, hue, n = 0, line = null) {
 const AXIS = { settle: ["前より、落ち着いて聴こえた", "落ち着いた声だった"], smooth: ["前より、ずっとなめらかだった", "なめらかな声だった"], mood: ["前より、気持ちが見えた", "気持ちの見える声だった"], land: ["前より、終わりがやさしい", "終わりの、やさしい歌だった"] };
 const POLITE = { "ロロ": (n, x) => `${n}回目だね。${x}よ。`, "陸": (n, x) => `${n}回目か。${x.replace("だった", "だったな").replace(/やさしい$/, "やさしいな").replace(/えた$/, "えたな")}。`, "藍": (n, x) => `あの、${n}回目、ですね。${x.replace(/だった$/, "でした").replace(/えた$/, "えました").replace(/やさしい$/, "やさしいです")}。` };
 // 歌い終わりのひとこと。前に歌った同じ歌と、同じ物差し（feel.js の4つ）でくらべて、よくなった所だけを言う
-export function afterword({ id, count = 1, axes, was, acc, wasAcc, kept = [0, 0] }) {
-  const mate = mateOf(id), who = mate.name, face = mate.face;
+export function afterword({ id, save = null, count = 1, axes, was, acc, wasAcc, kept = [0, 0] }) {
+  const mate = mateOf(id, save), who = mate.name, face = mate.face;
   if (count > 1 && acc != null && wasAcc != null && acc - wasAcc >= 0.04) return { who, face, fact: "pitch", text: { "ロロ": `${count}回目だね。前より、音がぴったりだったよ。`, "陸": `${count}回目か。前より、はまってたな。`, "藍": `あの、${count}回目、ですね。前より、音が合ってました。` }[who] };
   if (axes && was && count > 1) {
     const [k, d] = Object.keys(AXIS).map((x) => [x, (axes[x] ?? 0) - (was[x] ?? 0)]).sort((a, b) => b[1] - a[1])[0];

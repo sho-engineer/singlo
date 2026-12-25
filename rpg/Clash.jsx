@@ -2,10 +2,11 @@
 import React, { useEffect } from "react";
 import { Flame, ShieldCheck, Flag } from "lucide-react";
 import { KNEEL, STAND, DANGER, FINISH } from "./foe";
+import { PALS } from "./pals";
 import { Face, art, named, widthOf } from "./ui";
 
 // 出来事を見せるまでの遅れ（ミリ秒）。歌の光が敵に届いてから、敵が動く
-const LATE = { counter: 640, flinch: 440, kneel: 520, lose: 520, rage: 760, ready: 260 };
+const LATE = { aid: 200, counter: 640, flinch: 440, kneel: 520, lose: 520, rage: 760, ready: 260 };
 // [上の小さな文, 大きな文, 見せる長さ, 種類]。{foe} = 敵の名前、{move} = 技の名前
 const SAY = {
   first: ["{foe}の、先制攻撃", "{move}", 1500, "bad"], hit: ["{move}", "くらった", 1100, "bad"], crit: ["{move}", "急所に、当たった", 1300, "bad"], guard: ["{move}", "声で、防いだ", 1100, "good"],
@@ -55,9 +56,11 @@ export class Clash {
       kneel: () => se.play("kneel", to),
       stand: () => { s?.play("guard"); se.play("stand", to); },
       lose: () => se.play("lose"),
+      aid: () => { if (e.by === "riku") { s?.foe("stagger"); se.play("hit3", { rate: 0.8 }); } else { s?.play("guard"); se.play(e.by === "ai" ? "stand" : "good", to); } },
     })[e.kind]?.();
     if (e.kind === "ready" && !this.taught && !knows() && (this.hint?.() ?? true)) { this.taught = true; this.tell("歌の力が、満ちた", "必殺技を、押せ", 2600, "best"); }
     const say = SAY[e.kind];
+    if (e.kind === "aid") { const p = PALS[e.by]; this.say = { id: ++this.id, text: [p.name + "の", p.big], n: 0, till: now + 1700, tone: "best", by: e.by, after: { lolo: "歌の力が、たまった", riku: `${e.move || "技"}を、止めた`, ai: "声が、もどった" }[e.by] }; }
     if (say) this.say = { id: ++this.id, text: say.slice(0, 2).map((x) => x.replace("{foe}", this.foe).replace("{move}", e.move || "")), n: e.n || 0, till: now + say[2], tone: say[3] };
   }
   // 戦いの出来事のほかに、帯で伝えること
@@ -80,7 +83,7 @@ export function Band({ v, hide }) {
   if (!v || hide) return null;
   const { kneel, say, warn } = v;
   if (kneel) return <div className="keepon clash kneel" role="alert"><small>まだ、終わっていない</small><b>声を出して、立て</b><i><u style={{ width: kneel.voice * 100 + "%" }} /></i></div>;
-  if (say) return <div key={say.id} className={"keepon clash said " + say.tone} role="status"><div className="row"><small>{say.text[0]}</small><b>{say.text[1]}{!!say.n && <em>−{say.n}</em>}</b></div></div>;
+  if (say) return <div key={say.id} className={"keepon clash said " + say.tone + (say.by ? " aid" : "")} role="status">{say.by && <img src={art(say.by)} alt="" className={say.by} />}<div className="row"><small>{say.text[0]}</small><b>{say.text[1]}{!!say.n && <em>−{say.n}</em>}</b>{say.after && <span>{say.after}</span>}</div></div>;
   if (warn) return <div className={"keepon clash warn" + (warn.voice >= 1 ? " safe" : "")} style={{ "--left": warn.left }}><div className="row"><small>{v.foe}の</small><b>{warn.move}</b></div><i><u style={{ width: warn.voice * 100 + "%" }} /></i><p>{warn.voice >= 1 ? <><ShieldCheck size={18} aria-hidden="true" />防げる</> : "声を切らすな"}</p></div>;
   return null;
 }
