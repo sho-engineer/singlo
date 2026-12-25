@@ -340,10 +340,11 @@ async function start() {
   // 待つのは、最初に見える字だけの小さな書体（使う字の範囲が書いてあるもの）だけ。大きな書体は、必要になった時に読まれる
   const names = { zh: ["Mashan Zero", "Song Zero", "Shippori Zero"], th: ["Charm Zero", "Thai Zero", "Shippori Zero"] }[LANG] || ["Yuji Zero", "Shippori Zero"], small = [...(document.fonts || [])].filter((f) => names.includes(f.family.replace(/["']/g, "")) && !/^U\+0+-10FFFF$/i.test(f.unicodeRange));
   const we = mem.hero === "m" ? "pair_m" : "pair", need = [["dawn-d"], ["dawn", "dawn-s"], [we, we + "-s"], ["wall"]]; let n = 0; const come = Promise.all([...need.map((x) => load(...x).then(() => $("#load").style.setProperty("--n", ++n / need.length))), ...small.map((f) => f.load().catch(() => 0))]);
+  C.begin(() => LANG); // 絵を待たずに数え始める（読みこみの途中で帰った人・ゲームへ進んだ人を、数えもらさない）
   // はじめの支度は、少しずつ区切って進める（まとめると、画面が止まる）
   await rest(); for (const f of [() => world.ok && world.boot(), size, () => scrollTo(0, 0), speak, watch]) { f(); await rest(); } await come; for (const [x] of need) { world.need([x]); await rest(); }
   requestAnimationFrame(draw); await new Promise((r) => setTimeout(r, 60)); document.body.classList.remove("early"); later();
-  for (const k of [["dawn", we], ["rain-d", "rain"], ["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_m", "hero_f", mem.hero === "m" ? "pair" : "pair_m"]]) await Promise.all(k.map((x) => load(x, x, 1))); ready = true; C.begin(() => LANG); if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
+  for (const k of [["dawn", we], ["rain-d", "rain"], ["street-d", "street-bg", "street"], ["door-l", "door-r", "room-d", "room-bg", "room", "clock", "photo", "remote", "note", "lolo-off", "lolo"], ["mute", "dojo-d", "dojo", "noise", "sing_f", "hero_m", "hero_f", mem.hero === "m" ? "pair" : "pair_m"]]) await Promise.all(k.map((x) => load(x, x, 1))); ready = true; if (ask.get("note")) write({ say: 0, ask: 1, pen: 2 }[ask.get("note")] ?? 0);
 }
 let ready = false; start();
 // 動作確認用（?check のときだけ）
