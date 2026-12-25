@@ -13,6 +13,8 @@ export const PAINT = {
 // 縦長の画面か（styles の .backdrop と同じ境目）
 export const tallScreen = () => matchMedia("(max-aspect-ratio: 9/10)").matches;
 // pan = 縦長の画面で、絵の左右どこを見せるか（0〜100）
+// 絵が届くまでの画面。すぐ届くときは見せない（0.45秒待ってから出す）
+export const Coming = ({ to }) => <div className="coming" role="status"><img src={art("lolo")} alt="" /><p>{to && <b>{to}</b>}{to ? "へ、向かっています" : "読みこんでいます"}</p></div>;
 export function Backdrop({ name, pan }) {
   const [wide, tall] = PAINT[name] || PAINT.street;
   return (

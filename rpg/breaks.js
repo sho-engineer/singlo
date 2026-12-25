@@ -1,9 +1,9 @@
-// 改行を、言葉の切れ目にそろえる。Chrome は word-break: auto-phrase で自分でやるので、それができないブラウザー（iPhone の Safari など）でだけ動かす
+// 改行を、言葉の切れ目にそろえる。どのブラウザーでも、同じ折り方にする
 // 文の中に、見えない「ここで折ってよい」印（U+200B）を置く。要素は足さないので、React の管理をこわさない。どこに効かせるかは CSS（word-break: keep-all）が決める
 import { model } from "../zero/phrase/ja.js";
 import { cutter } from "../zero/phrase/row.js";
 const Z = "\u200b", CJK = /[\u3040-\u30ff\u3400-\u9fff]/, seen = new Map();
-const cut = cutter(model, "凪ヶ浦|となり|むこう|歌い手|歌い方|歌本|もう一度|その人|この人|この町|その話|あの頃|気がする|気になる|この端末|のみこ[まみむめん]|笑[わいうえお]|明る[いくさ]|さいご|ふるえ|ろうそく|まるごと|いちおう|あたた|買うた|もらってた|とたん");
+const cut = cutter(model, "凪ヶ浦|となり|むこう|歌い手|歌い方|歌本|もう一度|その人|この人|この町|その話|あの頃|気がする|気になる|この端末|のみこ[まみむめん]|笑[わいうえお]|明る[いくさ]|さいご|ふるえ|ろうそく|まるごと|いちおう|あたた|買うた|もらってた|とたん|桃太郎|よく届く|出てこ|つんのめ|くぼみ|へこみ|背もたれ|のどの|のどが|まちが[えいっわ]|「はい|しずく|だれか");
 // 文 → 折ってよい所（文の頭から何文字めか）
 export function spots(text) {
   let s = seen.get(text); if (s) return s; s = []; let n = 0; for (const p of cut(text)) { n += p.length; if (n < text.length) s.push(n); }

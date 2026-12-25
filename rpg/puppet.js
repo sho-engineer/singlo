@@ -1,9 +1,11 @@
 // 1枚の立ち絵を、紙芝居の人形のように動かす。横の帯に切り、腰から下は左右の脚に分けて振る
+import { settle } from "./queue.js";
 const cache = new Map();
-export function sprite(name) {
-  if (!cache.has(name)) cache.set(name, Object.assign(new Image(), { src: `/rpg/${name}.webp` }));
+export function sprite(name, priority = "auto") {
+  if (!cache.has(name)) { const i = new Image(); i.fetchPriority = priority; i.src = `/rpg/${name}.webp`; cache.set(name, i); i.onerror = () => setTimeout(() => cache.delete(name), 4000); } // 読めなかった絵は、少し待って読み直す
   return cache.get(name);
 }
+export const bring = (name, priority) => settle(sprite(name, priority), name);
 // hip = 腰の高さ（頭の上 0 〜 足 1）、mid = 両脚の境目、face = 絵が向いている方向
 export const BODY = {
   hero_m: { hip: 0.56, mid: 0.55, face: -1, legs: true }, hero_f: { hip: 0.62, mid: 0.52, face: -1, legs: true }, hero_f2: { hip: 0.62, mid: 0.52, face: -1, legs: true },

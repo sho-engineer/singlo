@@ -2,7 +2,7 @@
 // EP=1 / 2 / 3 で1話だけ、EP=4 で町の中だけ（何も付けなければ全部を続けて）。FROM=場面の番号 で途中から。W H SHOT BASE CHROME も使える
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, laps, lapWatch } from "./check.js";
+import { clear, laps, lapWatch, plain } from "./check.js";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story.js";
 import { SONGS } from "./songs.js";
 import { CLASSICS } from "./songbook.js";
@@ -11,7 +11,7 @@ import { keyFor } from "./range.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, EP = +(process.env.EP || 0), HERO = process.env.HERO || "hero_f", FROM = STEPS.findIndex((s) => s.id === process.env.FROM), NAME = HERO === "hero_f" ? "ハル" : "ソラ";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 try {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 });
+  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }); plain(page);
   if (process.env.SLOW) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: +process.env.SLOW }); // 古いスマホを想定して、処理を遅くする
   const errors = [], out = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -212,7 +212,7 @@ try {
       await tab("この場面の歌"); await page.locator(".songs .song", { hasText: "ロロと覚えた歌" }).first().click(); await bars(step, SONGS.yoakeFull); await echo(step); await finale(step);
     } else {
       await tab("この場面の歌"); await page.locator(".songs .song").first().click();
-      if (step.boss) await page.getByLabel(/この端末に残す/).check();
+      if (step.boss) await page.getByLabel("この端末に残す").check();
       await bars(step, SONGS[step.song]); await finale(step);
       assert((await read()).learned.includes(step.song), "歌った歌を覚える");
     }
@@ -220,7 +220,7 @@ try {
   // 町を歩いて、人と話し、テープを拾う
   async function walk() {
     // 矢印キーで歩く → 落とし物を拾う → となりの場面へ行って、人と話す → 道をもどる
-    const near = (t) => page.waitForFunction((t) => document.querySelector(".pad .go")?.textContent.includes(t), t, { timeout: 12000 }), tag = (k) => page.locator(`.tag[data-key="${k}"]`), arrive = (name) => page.waitForFunction((n) => document.querySelector(".placard")?.textContent === n && !document.querySelector(".is-fading"), name, { timeout: 20000 });
+    const near = (t) => page.waitForFunction((t) => document.querySelector(".pad .go")?.textContent.replace(/\u200b/g, "").includes(t), t, { timeout: 12000 }), tag = (k) => page.locator(`.tag[data-key="${k}"]`), arrive = (name) => page.waitForFunction((n) => document.querySelector(".placard")?.textContent.replace(/\u200b/g, "") === n && !document.querySelector(".is-fading"), name, { timeout: 20000 });
     await page.keyboard.down("ArrowRight"); await near("拾う"); await page.keyboard.up("ArrowRight"); await shot("walk");
     await page.locator(".pad .go").click(); await page.locator(".talkbox").click(); await page.locator(".talkbox").click();
     const s = await read(); assert(s.where[0] === "karaoke" && s.where[1] > 800 && s.tapes.length === 1, "歩いた分だけ進み、テープが残る");
@@ -234,7 +234,7 @@ try {
   async function town(step) {
     await page.locator(".town canvas").waitFor(); await ready(500); await shot(`town-${step.id}`); await fits("町");
     if (!walked && step.ep === 1) { walked = true; await walk(); }
-    await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 12000 }); await shot(`goal-${step.id}`); await page.locator(".pad .go").click();
+    await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.replace(/\u200b/g, "").includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 12000 }); await shot(`goal-${step.id}`); await page.locator(".pad .go").click();
   }
 
   // ── 通しで遊ぶ ──
@@ -258,7 +258,7 @@ try {
       else if (step.type === "dojo") await dojo(step);
       else if (step.type === "count") await count(step);
       else if (step.type === "hum") await hum(step);
-      else if (step.type === "book") { await page.getByLabel(/十八番/).fill("帰り道"); await shot("book"); await fits("歌本"); await press("歌本に書く"); await page.getByText("書いた").waitFor(); }
+      else if (step.type === "book") { await page.getByLabel("十八番").fill("帰り道"); await shot("book"); await fits("歌本"); await press("歌本に書く"); await page.getByText("書いた").waitFor(); }
       else if (step.type === "guess") { await button(step.choices[2]).click(); await press("封をする"); await page.getByText("あけられません").waitFor(); await shot("guess"); await press("先へ進む"); }
       else await battle(step);
     }

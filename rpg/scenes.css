@@ -452,7 +452,7 @@
 @media (max-height: 740px) and (min-height: 521px) { .rpg .rulebox { padding-block: 14px 8px; } .rpg .rulebox h2 { font-size: 26px; } .rulebox ul { margin-block: 8px 4px; } .rulebox li { padding: 7px 0; } .rulebox li b { font-size: 17px; } .rulebox li span { font-size: 14px; } .rulebox a { min-height: 40px; } .rpg .rulebox p { gap: 0 14px; font-size: 14px; } .rpg .rulebox .acts { margin-top: 6px; gap: 0; } }
 
 /* ほかの画面を読んでいる間 */
-.rpg.waiting { display: grid; place-items: center; } .waiting p { font: 600 17px var(--serif); opacity: 0; animation: rpg-in 0.4s 0.5s forwards; }
+.coming { position: absolute; z-index: 5; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; background: #0a1228; animation: rpg-in 0.4s 0.45s backwards; } .coming img { height: 124px; animation: bob 1.6s ease-in-out infinite alternate; } .rpg .coming p { margin: 0; color: var(--paper); font: 600 18px/1.6 var(--serif), serif; text-align: center; } .rpg .coming b { display: block; font-size: 25px; } @keyframes bob { from { translate: 0 -7px; } to { translate: 0 7px; } } @media (prefers-reduced-motion: reduce) { .coming img { animation: none; } }
 
 /* 15秒の予告編をつくる */
 .rpg .clipgo { display: flex; align-items: center; justify-content: center; gap: 10px; justify-self: center; width: min(420px, 100%); min-height: 50px; margin-top: 12px; padding: 8px 18px; border: 1px solid var(--gold); border-radius: 10px; background: #0b1530d9; color: #ffe3a6; font: 700 17px/1.4 var(--serif); }
@@ -486,10 +486,8 @@
 .title .bg-dawn { background: linear-gradient(#3b3a6b, #a4574f 52%, #16203f 70%, #0c1530); }
 
 .rpg .fine.ytrules{display:flex;flex-wrap:wrap;gap:0 16px}.rpg .fine.ytrules a{white-space:nowrap}
-/* 言葉の切れ目で折る機能（auto-phrase）がないブラウザー: rpg/breaks.js が置く印の所でだけ折る。上で auto-phrase を付けたものと、同じ並び */
-@supports not (word-break: auto-phrase) {
-  .notebook li, .odai h1, .rpg p, .rpg small, .rpg dd, .rpg blockquote, .slip label, .lolosay span, .rules span, .songname, .letterbox h2, .epcard h1, .epcard .before, .trailer blockquote, .riddle, .telop b, .rpg.broken h1, .rpg .clipbox p, .rpg .oops p, .rpg .rulebox .outfirst p { word-break: keep-all; overflow-wrap: break-word; }
-}
+/* 言葉の切れ目でだけ折る: rpg/breaks.js が置く印の所。上で auto-phrase を付けたものと、同じ並び（印が置かれるまでの間だけ、auto-phrase のかわりに overflow-wrap が受ける） */
+.notebook li, .odai h1, .rpg p, .rpg small, .rpg dd, .rpg blockquote, .slip label, .lolosay span, .rules span, .songname, .letterbox h2, .epcard h1, .epcard .before, .trailer blockquote, .riddle, .telop b, .rpg.broken h1, .rpg .clipbox p, .rpg .oops p, .rpg .rulebox .outfirst p { word-break: keep-all; overflow-wrap: break-word; }
 /* 技名は、顔の下の帯に置く。人物には、かぶせない */
 .rpg .battle .enemy > .cutin img, .rpg.battle .enemy > .cutin img { left: 50%; right: auto; translate: -50% 0; top: -5%; height: 400%; } .rpg .battle .enemy > .cutin img.hero_f, .rpg.battle .enemy > .cutin img.hero_f { top: -16%; }
 .battle .enemy > .cutin div { inset: auto 0 0; translate: none; height: 37%; display: grid; place-content: center; justify-items: center; gap: 5px; padding: 0 9%; background: linear-gradient(90deg, #070b1cf5, color-mix(in srgb, var(--c) 34%, #070b1c) 50%, #070b1cf5); border-top: 2px solid color-mix(in srgb, var(--c) 70%, #fff); }
@@ -518,7 +516,7 @@
 .slip .sides { display: grid; gap: 8px; text-align: left; } .slip .sides li { padding: 9px 14px; border-left: 3px solid var(--gold); background: #ffffff0f; font-size: 15px; line-height: 1.6; } .slip .sides b { display: block; color: var(--gold); }
 .town .asks { bottom: 190px; }
 @media (prefers-reduced-motion: reduce) { .town .placard { animation: none; } }
-@media (orientation: landscape) and (max-height: 520px) { .rpg .tag { height: 32px; min-height: 32px; font-size: 13px; padding: 0 11px; } .town .asks { bottom: 142px; } .town .placard { top: 9%; } .town .howto { left: 22px; top: 152px; } .town .found { top: 9%; } }
+@media (orientation: landscape) and (max-height: 520px) { .rpg .tag { height: 32px; min-height: 32px; font-size: 13px; padding: 0 11px; } .tag::before { inset: -6px 0; } .town .asks { bottom: 142px; } .town .placard { top: 9%; } .town .howto { left: 22px; top: 152px; } .town .found { top: 9%; } }
 @media (min-width: 900px) and (min-height: 521px) { .town .placard { top: 12%; } .town .howto { left: 24px; top: 180px; } }
 .start .acts.four { grid-template-columns: repeat(4, 1fr); gap: 8px; } .start .acts.four > button:not(.go) { padding-inline: 2px; font-size: clamp(12.5px, 3.5vw, 16px); }
 @media (min-width: 640px) and (min-aspect-ratio: 9/10) and (max-height: 690px) { .start .acts.four > button:not(.go) svg { display: none; } }

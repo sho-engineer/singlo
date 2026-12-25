@@ -1,9 +1,10 @@
 // node rpg/start.ui.test.js（サーバー起動後）: 入口。電波が切れても続けられる・古い控えを片づける・読みこみに失敗しても行き止まりにならない・前からある #singlo と #remote=
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { plain } from "./check.js";
 const W = +(process.env.W || 390), H = +(process.env.H || 844), BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" }), errors = [];
-const fresh = async (o = {}) => { const c = await browser.newContext({ viewport: { width: W, height: H }, ...o }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on("pageerror", (e) => errors.push(e.message)); await p.addInitScript(() => { localStorage.rpgAgreed = "2026-12-25"; }); return [c, p]; };
+const fresh = async (o = {}) => { const c = await browser.newContext({ viewport: { width: W, height: H }, ...o }), p = await c.newPage(); plain(p); p.setDefaultTimeout(9000); p.on("pageerror", (e) => errors.push(e.message)); await p.addInitScript(() => { localStorage.rpgAgreed = "2026-12-25"; }); return [c, p]; };
 try {
   { // 控え: 古いものは消え、いまの版の表紙・ほかの画面・書体・絵が入る
     const [c, p] = await fresh(); await p.goto(BASE + "/licenses.txt"); await p.evaluate(async () => { for (const k of ["singlo-v9", "sabi-old"]) await (await caches.open(k)).put("/app/", new Response("古い版")); await (await caches.open("someone-else")).put("/x", new Response("x")); });

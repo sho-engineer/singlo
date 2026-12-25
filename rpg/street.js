@@ -7,7 +7,7 @@ export const picOf = (f, dry) => f.pic + (dry && DRY[f.pic] ? "-dry" : "");
 // 看板は1枚の板に描いてから、縦の細い帯に分けて、絵の看板の形に合わせる
 const boards = new Map(), FONT = '"Yuji First", "Yuji Boku", serif';
 function boardOf(text, color, plain) {
-  const key = text + color, ready = document.documentElement.dataset.letters === "all" && document.fonts?.check?.('400 40px "Yuji First", "Yuji Boku"', text) !== false, had = boards.get(key);
+  const key = text + color, ready = document.documentElement.dataset.letters === "all" && document.fonts?.check?.('400 40px "Yuji First"', text) !== false, had = boards.get(key);
   if (had && had.ready === ready) return had.c;
   const c = document.createElement("canvas"), w = (c.width = 520), h = (c.height = 210), g = c.getContext("2d");
   if (!plain) {

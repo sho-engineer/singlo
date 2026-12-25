@@ -1,4 +1,6 @@
 // 見た目の試験で使う、共通の確かめ
+// 画面の文字を、見えない改行の印（breaks.js の U+200B）を外して読む。はじめに一度だけ呼ぶ
+export const plain = (page) => { const kind = Object.getPrototypeOf(page.locator("body")), bare = (x) => (Array.isArray(x) ? x.map(bare) : typeof x === "string" ? x.replace(/\u200b/g, "") : x); if (kind.bare) return; kind.bare = true; for (const k of ["innerText", "textContent", "allInnerTexts", "allTextContents"]) { const f = kind[k]; kind[k] = async function (...a) { return bare(await f.apply(this, a)); }; } };
 // 歌う前と歌い終わりの板: ボタンは中身に重ならず、いつも画面の中にある。帯の文に、数字を重ねない
 export const clear = (page) => page.evaluate(() => {
   const at = (e) => e.getBoundingClientRect(), bad = [];

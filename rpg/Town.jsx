@@ -1,6 +1,7 @@
 // 凪ヶ浦を歩く。押した所へ歩き、人と話し、店に入り、道をえらんで次の場面へ行く
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { fonts } from "./later";
+import { later, needed, seen } from "./queue";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Menu, Map as Chart, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House, SlidersHorizontal, Bell, CassetteTape } from "lucide-react";
 import { townWord } from "./words";
 import { townAi, townAsk } from "./aitalk";
@@ -9,9 +10,9 @@ import { loadSongs } from "./songbook";
 import { FIELDS, PLACES, PEOPLE, TAPES, VIEWS, fieldOf, links, lineOf, moreOf, whereIs, bossAt, loloAt, place, revive, lampsAt, textAt } from "./townmap";
 import { ERRANDS, XP, errandAt, stageOf, doing } from "./errands";
 import { clamp, gap, inside, route, stride, tall, toward } from "./walk";
-import { puppet, sprite } from "./puppet";
+import { bring, puppet, sprite } from "./puppet";
 import { callOf } from "./people";
-import { Face } from "./ui";
+import { Coming, Face } from "./ui";
 import { still } from "./config";
 import { amb } from "./amb";
 import { levelOf, statsOf, nameOf } from "./hero";
@@ -28,7 +29,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
   const c = useRef(), tags = useRef(), box = useRef(), live = useRef({}), said = useRef({});
   const field = useMemo(() => fieldOf(fid, dawn), [fid, dawn]);
   const st = useRef(null);
-  if (!st.current) st.current = { field, pos: clamp(field.floor, [start[1], start[2]]), way: [], then: null, key: [0, 0], face: "back", dir: 1, step: 0, cam: null, fade: 0, spots: new Map() };
+  if (!st.current) st.current = { field, pos: clamp(field.floor, [start[1], start[2]]), way: [], then: null, key: [0, 0], face: "back", dir: 1, step: 0, cam: null, fade: 1, spots: new Map() };
   const known = (x) => !x.after || !!save.flags?.includes(x.after), mate = !!save.flags?.includes("wake"), song = save.last?.title || "あの歌", you = nameOf(save);
   const fill = (s) => s.replaceAll("{name}", you).replaceAll("{song}", song);
   // いまの場面にあるもの。同じ名前（key）で、札・動き・試験がつながる
@@ -47,9 +48,13 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     for (const x of list) { x.errand = errandAt(x.type === "man" && x.person ? "man:" + x.id : `spot:${fid}:${x.id}`, save, n); if (x.id === "boss" && x.type === "man") x.errand ||= errandAt("man:shihan", save, n); }
     return list;
   }, [field, n, goal, save.tapes, save.errands, save.flags?.length, away.join()]);
-  live.current = { items, talk, menu, save, near, fading };
+  // 背景と主人公がそろうまで、幕を下ろしておく
+  const front = [picOf(field, !rain || field.room), "back_" + save.hero.slice(-1), save.hero === "hero_f" ? "hero_f2" : "hero_m"], [here, setHere] = useState(() => front.every(seen)), [far, setFar] = useState(null);
+  useEffect(() => { if (here) return; let off; needed(front.map((x) => bring(x, "high"))).then(() => off || setHere(true)); return () => { off = true; }; }, []);
+  live.current = { items, talk, menu, save, near, fading: fading || !here, on: live.current.on };
+  useEffect(() => { live.current.on = true; return () => { live.current.on = false; }; }, []);
   useEffect(() => { townAsk(save.last); }, []);
-  useEffect(() => { st.current.field = field; amb.scene(field.air, rain && !field.room); for (const id of links(field.id)) sprite(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room)); }, [field, rain]); // となりの場面の絵は、先に読んでおく
+  useEffect(() => { st.current.field = field; amb.scene(field.air, rain && !field.room); for (const id of links(field.id)) later(() => bring(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room), "low")); }, [field, rain]); // となりの場面の絵は、先に読んでおく
 
   const save1 = () => { const s = st.current; onMove([s.field.id, Math.round(s.pos[0]), Math.round(s.pos[1])]); };
   // 場面を移る。来た道の側から入る
@@ -59,11 +64,11 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     live.current.fading = true;
     setFading(true); setNear(null); s.key = [0, 0]; s.held = true; s.way = []; s.then = null; s.finger = null;
     const f = fieldOf(to, dawn), door = f.exits.find((e) => e.to === from), mark = f.spots.find((x) => (spot ? x.id === spot : x.go === from));
-    const img = sprite(picOf(f, !rain || f.room)), since = performance.now();
+    const img = needed([bring(picOf(f, !rain || f.room), "high")]);
     if (!spot && FIELDS[from].room !== FIELDS[to].room) amb.se([to, from].includes("counter") ? "door" : "click");
-    // 次の絵が届いてから、幕を開ける（届かないときも、3秒で開ける）
-    const enter = () => {
-      if (!img.naturalWidth && performance.now() - since < 3000) return setTimeout(enter, 60);
+    // 次の絵が届いてから、幕を開ける
+    const enter = async () => {
+      setFar(f.name); await img; if (!live.current.on) return; setFar(null);
       s.field = f; s.cam = null;
       s.pos = (spot && mark?.pos) || door?.pos || mark?.pos || clamp(f.floor, [f.w / 2, 860]);
       const d = spot ? "d" : door?.dir || "u";
@@ -131,7 +136,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
   useEffect(() => {
     const g = c.current.getContext("2d"), s = st.current, lit = revive(n), hero = save.hero === "hero_f" ? "hero_f2" : "hero_m";
     ["back_" + save.hero.slice(-1), hero, "lolo"].forEach(sprite);
-    fonts().then(() => document.fonts?.load('400 40px "Yuji First", "Yuji Boku"', Object.values(FIELDS).map((f) => (f.sign || "") + f.name).join("") + "楽器工房豆腐")).catch(() => {});
+    fonts().then(() => document.fonts?.load('400 40px "Yuji First"', Object.values(FIELDS).map((f) => (f.sign || "") + f.name).join("") + "楽器工房豆腐")).catch(() => {});
     let raf, last = performance.now(), seen = "", stuck = 0, lx = 0, solid = [], solidAt = 0, tick = 0;
     const world = (cx, cy) => { const r = c.current.getBoundingClientRect(), v = s.view; return [v.x + (cx - r.left) / v.k, v.y + (cy - r.top) / v.k]; };
     s.world = world;
@@ -251,7 +256,8 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
   const { level } = levelOf(save.xp), hp = statsOf(save.xp, save.equip).hp, one = near && items.find((x) => x.key === near), Icon = one ? ICON[one.type] : MessageCircle, line = talk?.lines[talk.i], last = talk && talk.i + 1 >= talk.lines.length, side = doing(save, n);
   const called = (who) => (who === "me" ? you : who === "shop" ? "八百屋" : who ? callOf(who, save.flags) : talk.title);
   return (
-    <div className={"rpg town" + (fading ? " is-fading" : "")} ref={box}>
+    <div className={"rpg town" + (fading || !here ? " is-fading" : "")} ref={box}>
+      {(far || !here) && <Coming to={far || field.name} />}
       <canvas ref={c} onPointerDown={press} onPointerMove={drag} onPointerUp={lift} onPointerCancel={lift} role="img" aria-label={`${field.name}。押した所へ歩きます`} />
       <div className={"tags" + (talk ? " is-talking" : "")} ref={tags} role="group" aria-label="ここにいる人と、行ける場所">
         {items.map((x) => { const A = x.type === "exit" ? ARROW[x.dir] : x.type === "man" ? null : x.type === "tape" ? CassetteTape : ICON[x.type]; return (

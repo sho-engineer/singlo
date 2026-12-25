@@ -1,14 +1,14 @@
 // node rpg/open.ui.test.js（サーバー起動後）: J-POPなど、自分の歌で戦う画面。歌声は合成、YouTubeのプレーヤーと検索は代役
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, laps, lapWatch } from "./check.js";
+import { clear, laps, lapWatch, plain } from "./check.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, ID = "M7lc1UVf-VE";
 const API = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = 0; this.log = []; const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + o.videoId; el.replaceWith(f); this.f = f; window.yt = this; setTimeout(() => { o.events.onReady({}); if (o.videoId === "blockedXXXX") o.events.onError({ data: 150 }); }, 50); }
   getDuration() { return 240; } getCurrentTime() { return this.on ? this.t + (performance.now() - this.at) / 1000 : this.t; } seekTo(t) { this.t = t; this.at = performance.now(); } mute() { this.m = 1; this.log.push("mute"); } unMute() { this.m = 0; this.log.push("unmute"); } isMuted() { return !!this.m; }
   playVideo() { if (this.on) return; setTimeout(() => { this.on = 1; this.at = performance.now(); this.o.events.onStateChange({ data: 1 }); }, 400); } pauseVideo() { if (this.on) this.t = this.getCurrentTime(); this.on = 0; this.o.events.onStateChange({ data: 2 }); } destroy() { this.f.remove(); } } }; onYouTubeIframeAPIReady();`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 try {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }), errors = [], sent = [], asked = [], spots = [];
+  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }), errors = [], sent = [], asked = [], spots = []; plain(page);
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: API }));
   await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'>代役の動画" }));
@@ -91,7 +91,7 @@ try {
   assert.equal(sent.length, 0);
   await press("いちばん心地よかったところ"); await page.waitForFunction(() => document.querySelector(".listener audio").duration > 1);
   await press("AIに聴いてもらう"); assert(await button("送って聴いてもらう").isDisabled());
-  await page.getByLabel(/18歳以上/).check(); await press("送って聴いてもらう"); await page.getByText("「夜明け前の声」").waitFor();
+  await page.getByLabel("18歳以上").check(); await press("送って聴いてもらう"); await page.getByText("「夜明け前の声」").waitFor();
   const wav = sent[0], peak = Array.from({ length: (wav.length - 44) >> 1 }, (_, i) => Math.abs(wav.readInt16LE(44 + i * 2))).reduce((a, b) => Math.max(a, b), 0);
   assert(sent.length === 1 && wav.toString("latin1", 0, 4) === "RIFF" && wav.length <= 1e6 && peak > 1000, "30秒以内の、音の入った録音 " + wav.length + " " + peak);
   await page.locator(".listener blockquote").scrollIntoViewIfNeeded(); await shot("yt-ai"); await fits("ai");

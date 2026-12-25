@@ -10,14 +10,14 @@ import { TAPES } from "./townmap";
 import { ITEMS, nameOf } from "./hero";
 import { KEEP } from "./voice";
 import { useCloud } from "./useCloud";
-import { loaded, pages, fonts, calm, ahead } from "./later";
+import { loaded, pages, fonts, calm, ahead, faces, useReady } from "./later";
 import { dress } from "./config";
 import * as tally from "./tally";
 import { here } from "./watch";
 import { forgets } from "./mic";
 import { Before } from "./Before";
 import { agreed, agree, PAGE } from "./agree";
-import { Backdrop, art } from "./ui";
+import { Backdrop, Coming, art } from "./ui";
 import "./font/first.css";
 import "./rpg.css";
 import "./scenes.css";
@@ -47,7 +47,7 @@ export function Rpg({ exit }) {
   const fetchPages = () => pages().then((m) => setP(() => m), setLost);
   if (lost && view !== "title") throw lost; // 読めなかったときは、受け皿の画面へ
   const [rest, setRest] = useState(false); // 表紙の下の話の絵は、表紙がそろってから
-  useEffect(() => calm(() => { setRest(true); fonts(); fetchPages(); }), []);
+  useEffect(() => { fetchPages(); return calm(() => { setRest(true); fonts(); }); }, []);
   useEffect(() => { if (view !== "title" && !P) { setLost(null); fetchPages(); } }, [view]);
   useEffect(() => { const at = save.at; return calm(() => { for (const s of STEPS.slice(at, at + 3)) ahead(s, save.hero); }); }, [save.at, save.hero]);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over;
@@ -85,8 +85,10 @@ export function Rpg({ exit }) {
   const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); }, walked = flags.includes("down"), stroll = walked && !over && !step.place; // 物語の途中でも、表紙から町へ出られる
 
   const mark = (kind) => save.at === save.best && tally.mark(kind, step.id); // 場面のどこまで来たか。はじめて通るときだけ
+  const ready = useReady(view === "play" ? faces(step, save.hero) : []);
   let page = null;
-  if (view !== "title" && !P) return <div className="rpg waiting"><p role="status">読みこんでいます</p></div>;
+  if (view !== "title" && !P) return <div className="rpg waiting"><Coming /></div>;
+  if (!ready) return <div className="rpg waiting"><Coming /></div>;
   if (view === "card") page = <P.Card key={step.ep} ep={step.ep} onDone={() => setView(step.place ? "town" : "play")} />;
   else if (view === "closing") page = <P.Closing ep={ended} save={save} onNext={() => setView("card")} onTown={town} onKeep={sky.state === "out" && forgets() ? () => account("town", true) : null} />;
   else if (view === "play" && step.type === "puzzle") page = <P.Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;

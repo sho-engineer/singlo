@@ -1,9 +1,9 @@
 // FEEDBACK_KEY=… node rpg/tally.ui.test.js（サーバー起動後。新しい DB で）: 遊んだ場面が、運営の部屋に「どこで止まったか」で出る
-import assert from "node:assert/strict"; import { chromium } from "playwright-core"; import { STEPS, firstOf } from "./story.js";
+import assert from "node:assert/strict"; import { chromium } from "playwright-core"; import { STEPS, firstOf } from "./story.js"; import { plain } from "./check.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, BASE = process.env.BASE || "http://localhost:3000", KEY = process.env.FEEDBACK_KEY, browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" }), errors = [], sent = [];
 try {
   // ひとりめ: サイトを X から開いて、ゲームへ。最初の場面だけ見て、やめる
-  const c = await browser.newContext({ viewport: { width: W, height: H }, serviceWorkers: "block" }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on("pageerror", (e) => errors.push(String(e))); await p.exposeFunction("__sent", (x) => sent.push(JSON.parse(x)));
+  const c = await browser.newContext({ viewport: { width: W, height: H }, serviceWorkers: "block" }), p = await c.newPage(); plain(p); p.setDefaultTimeout(8000); p.on("pageerror", (e) => errors.push(String(e))); await p.exposeFunction("__sent", (x) => sent.push(JSON.parse(x)));
   await p.addInitScript(() => { const send = navigator.sendBeacon.bind(navigator); navigator.sendBeacon = (u, b) => { b.text().then(window.__sent); return send(u, b); }; });
   const all = () => sent.filter((x) => x.of === "game").flatMap((x) => x.e), wait = async (k) => { for (let i = 0; i < 60 && !all().includes(k); i++) await p.waitForTimeout(100); assert(all().includes(k), k + " が届く: " + all()); };
   await p.goto(BASE + "/?count&check&from=t01"); await p.waitForFunction(() => localStorage.getItem("sabi-from")); await p.goto(BASE + "/app/?count"); await wait("new"); await p.getByRole("button", { name: "第1話をはじめる" }).click(); await p.getByRole("button", { name: "同意して、はじめる" }).click(); await wait("start");
