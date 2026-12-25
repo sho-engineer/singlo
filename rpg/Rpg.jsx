@@ -7,6 +7,7 @@ import { SONGS } from "./songs";
 import { amb } from "./amb";
 import { BELTS, beltOf } from "./core";
 import { TAPES } from "./townmap";
+import { BOXES, boxOf, outOf, calm as hide } from "./outside";
 import { ITEMS, nameOf } from "./hero";
 import { KEEP } from "./voice";
 import { useCloud } from "./useCloud";
@@ -28,12 +29,12 @@ const thumb = (n) => art("t/" + n); // 話の一覧は、小さな絵で足り�
 const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
 export function Rpg({ exit }) {
   const [save, setSave] = useState(load), [view, setView] = useState("title"), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false), [ended, setEnded] = useState(1), [open, setOpen] = useState(null), [gate, setGate] = useState(null); // gate = 同意のあとにすること
-  const latest = useRef(save), sky = useCloud(), via = useRef("title"), signup = useRef(false), [P, setP] = useState(loaded), [lost, setLost] = useState(null); // via = 引き継ぎの画面から、もどる先。P = 表紙のほかの画面
+  const latest = useRef(save), sky = useCloud(), via = useRef("title"), signup = useRef(false), [P, setP] = useState(loaded), [lost, setLost] = useState(null), [wild, setWild] = useState(null), told = useRef(null); // wild = 町の外で戦っている相手、told = 町にもどったとき、はじめに出すせりふ、via = 引き継ぎの画面から、もどる先。P = 表紙のほかの画面
   // ログインしている人だけ: アカウントの続きと合わせる。置きかわったら、新しい続きで表紙から
   useEffect(() => { sky.start(() => { const s = load(); latest.current = s; setSave(s); setView((v) => (v === "account" ? v : "title")); }); return () => sky.rest(); }, []);
   // 条件を満たした装備は、その場で手に入る
   const put = (patch) => {
-    const s = { ...latest.current, ...patch }, gift = [["mic2", s.tapes.length >= TAPES.length], ["wear2", Object.values(s.stars).reduce((a, b) => a + b, 0) >= 3], ["charm3", s.best >= firstOf(2)]].filter(([id, ok]) => ok && !s.items.includes(id)).map(([id]) => id);
+    const s = { ...latest.current, ...patch }, gift = [["mic2", s.tapes.length >= TAPES.length], ["wear2", Object.values(s.stars).reduce((a, b) => a + b, 0) >= 3], ["charm3", s.best >= firstOf(2)], ["wear4", s.boxes.length >= BOXES.length]].filter(([id, ok]) => ok && !s.items.includes(id)).map(([id]) => id);
     if (gift.length) { s.items = [...s.items, ...gift]; setGot(ITEMS[gift[0]].name); }
     for (let k = latest.current.best; k < s.best; k++) tally.hit("did:" + STEPS[k].id);
     latest.current = s;
@@ -84,6 +85,14 @@ export function Rpg({ exit }) {
   const account = (from, first = false) => { via.current = from; signup.current = first; setView("account"); }; // first = はじめて預ける人
   const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); }, walked = flags.includes("down"), stroll = walked && !over && !step.place; // 物語の途中でも、表紙から町へ出られる
 
+  // 町の外のノイズと戦う。しりぞいたら、もとの道へもどる
+  const flee = (sec) => { hide(wild.id, sec); town(); };
+  const wildEnd = (r) => {
+    if (r.stay) { keep(wild.id, r); if (r.won) tally.hit("wild"); return put({ damage: { ...latest.current.damage, [wild.id]: r.won ? 1 : r.left } }); }
+    if (r.dojo) { hide(wild.id, 20); return setView("dojo"); }
+    if (!r.won) return flee(60);
+    told.current = [["", `${wild.enemy}が、ほどけた。`], ["", wild.after[0]], ["lolo", wild.after[1]]]; flee(240);
+  };
   const mark = (kind) => save.at === save.best && tally.mark(kind, step.id); // 場面のどこまで来たか。はじめて通るときだけ
   const ready = useReady(view === "play" ? faces(step, save.hero) : []);
   let page = null;
@@ -106,15 +115,18 @@ export function Rpg({ exit }) {
         if (r.skipped) tally.hit("pass:" + step.id);
         if (r.won || r.skipped) next();
       }} />;
-  else if (view === "karaoke") page = <P.Sing save={full} rain={rain} onExit={walked && !home ? town : back} onNormal={exit} onEnd={(r) => { if (r.stay) keep(r.quest, r); else if (r.dojo) setView("dojo"); }} />;
+  else if (view === "karaoke") page = <P.Sing save={full} rain={rain} onExit={walked && !home ? town : back} onNormal={exit} onPal={(pal) => put({ pal })} onEnd={(r) => { if (r.stay) keep(r.quest, r); else if (r.dojo) setView("dojo"); }} />;
+  else if (view === "wild") page = <P.Sing key={"wild" + wild.id} step={wild} save={full} rain={rain} onPal={(pal) => put({ pal })} onExit={() => flee(30)} onEnd={wildEnd} />;
   else if (view === "dojo") page = <P.Dojo save={save} onPass={pass} start={lesson} onBack={() => (walked && !home ? town() : back())} />;
   else if (view === "town") page = <P.Town save={full} n={progress(save)} rain={rain} away={step.place ? AWAY[step.id] : []} goal={step.place} hint={step.place ? step.hint : ""} chapter={step.place ? null : over ? { text: `第${MADE + 1}話は、いま作っています` } : { text: fresh ? `第${step.ep}話　${EPISODES[step.ep - 1][0]}` : "物語のつづきへ", go: resume }}
     onReach={() => { mark("in"); setView("play"); }} onEnter={setView} onMove={(where) => put({ where })} onErrand={(id, k, xp) => { const s = latest.current; put({ errands: { ...s.errands, [id]: k }, xp: s.xp + xp }); }} onExit={back}
     onMeet={(id) => { if (!latest.current.met.includes(id)) put({ met: [...latest.current.met, id] }); }}
+    news={told.current} onTold={() => (told.current = null)} onFoe={(id) => { setWild(outOf(id, full)); setView("wild"); }}
+    onBox={(id) => { const s = latest.current, b = boxOf(id); if (s.boxes.includes(id)) return; tally.hit("box"); if (b.item) setGot(ITEMS[b.item].name); put({ boxes: [...s.boxes, id], coin: s.coin + b.coin, items: b.item && !s.items.includes(b.item) ? [...s.items, b.item] : s.items }); }}
     onTape={(i) => put({ tapes: [...latest.current.tapes, i], xp: latest.current.xp + 10 })} />;
   else if (view === "craft") page = <P.Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
   else if (view === "library") page = <P.Library save={save} onBack={town} onReplay={goTo} />;
-  else if (view === "status") page = <P.Status save={full} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} onProfile={put} onFeedback={() => setView("feedback")} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
+  else if (view === "status") page = <P.Status save={full} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} onProfile={put} onFeedback={() => setView("feedback")} onEquip={equip} onPal={(pal) => put({ pal })} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
   else if (view === "account") page = <P.Handover rain={rain} first={signup.current} backLabel="もどる" onBack={() => setView(via.current)} />;
   else if (view === "settings") page = <P.Settings rain={rain} onAccount={() => account("settings")} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} />;
   else if (view === "feedback") page = <P.Feedback step={step.id} onBack={back} />;

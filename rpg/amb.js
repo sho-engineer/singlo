@@ -5,7 +5,7 @@ import { Se, AT } from "./se";
 import { conf } from "./config";
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 // 場所ごとの、[雨や波の大きさ, こもり具合（Hz）, 低いうなり]。どこでも、歌（約-24 LUFS）より8ほど小さく聞こえる大きさにそろえる
-const AIR = { street: [0.042, 4600, 0], shop: [0.042, 4600, 0], roof: [0.045, 4200, 0], counter: [0.06, 900, 0], room: [0.055, 800, 0], dojo: [0.025, 400, 0], under: [0.036, 1500, 0.015], home: [0.045, 700, 0.02], store: [0.035, 2600, 0.015], class: [0.025, 600, 0], music: [0.025, 600, 0], hall: [0.018, 500, 0.015], bath: [0.03, 700, 0], deep: [0.05, 260, 0.024], dawn: [0.07, 1600, 0] };
+const AIR = { street: [0.042, 4600, 0], shop: [0.042, 4600, 0], roof: [0.045, 4200, 0], cape: [0.045, 4200, 0], beach: [0.045, 4200, 0], counter: [0.06, 900, 0], room: [0.055, 800, 0], dojo: [0.025, 400, 0], under: [0.036, 1500, 0.015], home: [0.045, 700, 0.02], store: [0.035, 2600, 0.015], class: [0.025, 600, 0], music: [0.025, 600, 0], hall: [0.018, 500, 0.015], bath: [0.03, 700, 0], deep: [0.05, 260, 0.024], dawn: [0.07, 1600, 0] };
 class Amb {
   constructor() { this.on = globalThis.localStorage?.rpgSound !== "0"; this.now = null; }
   toggle() { this.on = !this.on; localStorage.rpgSound = this.on ? "1" : "0"; if (this.on) this.wake(); else this.hush(); return this.on; }
@@ -71,6 +71,7 @@ class Amb {
       done: () => { for (const [p, t] of [[76, 0], [81, 0.13], [85, 0.26]]) this.bell(t, 0.9, 0.1, hz(p)); },
       click: () => { this.puff(0, 0.04, 0.6, 1900, 3); this.puff(0.07, 0.03, 0.35, 1300, 3); },
       tape: () => { this.puff(0, 0.05, 0.6, 1200, 2); this.puff(0.1, 1.5, 0.12, 3600, 0.5); this.tone(0.08, 0.5, 0.05, 90, "sawtooth", 180); },
+      box: () => { this.wood(0); this.puff(0.05, 0.16, 0.22, 520, 1.2, 900); for (const [p, t] of [[76, 0.2], [81, 0.3], [83, 0.4], [88, 0.52]]) this.bell(t, 1.1, 0.075, hz(p)); },
       drum7: () => { for (let k = 0; k < 7; k++) this.drum(k * 0.42, k % 4 ? 0.7 : 1); },
       drum8: () => { for (let k = 0; k < 8; k++) this.drum(k * 0.42, k % 4 ? 0.75 : 1); this.puff(3.36, 1.4, 0.3, 5200, 0.4); },
       rope: () => { for (let k = 0; k < 3; k++) { this.puff(k * 0.62, 0.34, 0.3, 500, 0.8, 1900); this.puff(k * 0.62 + 0.36, 0.06, 0.45, 320); } },

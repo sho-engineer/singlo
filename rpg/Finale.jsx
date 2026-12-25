@@ -8,6 +8,8 @@ import { lit } from "./scene";
 import { moodOf } from "./mood";
 import { Listener } from "./Listener";
 import { ClipButton } from "./Clip";
+import { PostButton } from "./Post";
+import { milestone } from "./post";
 import { Stage } from "./Stage";
 import { keepVoice, dropVoice } from "./myvoice";
 import { Brush, Roll, art, named } from "./ui";
@@ -15,7 +17,7 @@ import { amb } from "./amb";
 
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
 export function Result({ r, save, children }) {
-  const you = nameOf(save), up = r.after.level > r.from, [kept, all] = r.kept || [0, 0],
+  const you = nameOf(save), up = r.after.level > r.from, five = milestone(r.from, r.after.level), [kept, all] = r.kept || [0, 0],
     head = !r.heard ? "声を測れませんでした" : r.lost ? "声を、持っていかれた" : r.won ? "" : r.beaten ? `${"〇一二三四五六七八九十"[r.beaten] ?? r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
   const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
   return (
@@ -45,6 +47,7 @@ export function Result({ r, save, children }) {
         {r.bars && <p className="note">いまの歌声を、次に歌うときのバーにしました。</p>}
         <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
         {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で、予告編をつくる</ClipButton>}
+        {(r.boss || five > 0) && <PostButton kind={five ? "level" : "boss"} save={save} lv={five || r.after.level} ep={r.ep} song={r.title}>{five ? `レベル${five}を、知らせる` : "この勝ちを、知らせる"}</PostButton>}
       </>}
       <details className="more" open={!r.won}>
         <summary>くわしく</summary>
@@ -85,12 +88,12 @@ export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
   return (
     <div className="rpg battle in-result won">
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>
-      <h2 className="victory">サビを取り戻した！<Brush /></h2>
+      <h2 className="victory">{step.wild ? "声が、ほどけた！" : "サビを取り戻した！"}<Brush /></h2>
       <section className="slip split result">
-        <Result r={{ ...r, ep: step.ep }} save={save}>
-          <button className="go" onClick={onNext}><Compass size={24} />冒険を続ける</button>
-          <button onClick={onEncore}><Mic size={18} />アンコール<small>1曲まるごと</small></button>
-          <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度戦う</button>
+        <Result r={{ ...r, ep: step.ep, boss: step.boss }} save={save}>
+          <button className="go" onClick={onNext}><Compass size={24} />{step.wild ? "道へもどる" : "冒険を続ける"}</button>
+          {!step.wild && <><button onClick={onEncore}><Mic size={18} />アンコール<small>1曲まるごと</small></button>
+          <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度戦う</button></>}
         </Result>
       </section>
     </div>

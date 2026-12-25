@@ -5,14 +5,16 @@ import { FIELDS, PLACES, PEOPLE, TAPES, VIEWS, fieldOf, links, place, whereIs, l
 import { ERRANDS, XP, errandAt, stageOf, doing, finished } from "./errands.js";
 import { inside, clamp, route, stride, gap, tall, toward, DEEP } from "./walk.js";
 import { STEPS } from "./story.js";
+import { BOXES, OUT, outOf, outAt, calm } from "./outside.js"; import { ITEMS } from "./hero.js"; import { hintsFor } from "./jpop.js"; import { roads } from "./townmap.js";
 import { EMPTY, upgrade } from "./save.js";
 const NS = [0, 1, 2, 3, 4, 10, 11, 12, 13, 20, 21, 22, 23], ids = Object.keys(FIELDS), flags = STEPS.map((s) => s.id);
 const reach = (f, a, b) => { let p = a, way = route(f.floor, a, b); for (let i = 0; i < 4000 && way.length; i++) { [p, way] = stride(p, way, 12); assert(inside(f.floor, p) || gap(clamp(f.floor, p), p) < 3, `${f.id} 床の外を歩く ${p}`); } return gap(p, b); };
 for (const id of ids) for (const dawn of [false, true]) {
-  const f = fieldOf(id, dawn), all = [...f.exits, ...f.spots, ...PEOPLE.flatMap((p) => NS.map((n) => whereIs(p, n)).filter((w) => w?.[0] === id).map((w) => ({ pos: f.on(w[1], w[2]), id: p.id }))), ...TAPES.filter((t) => t.at[0] === id).map((t) => ({ pos: f.on(t.at[1], t.at[2]), id: t.label }))];
+  const f = fieldOf(id, dawn), all = [...f.exits, ...f.spots, ...PEOPLE.flatMap((p) => NS.map((n) => whereIs(p, n)).filter((w) => w?.[0] === id).map((w) => ({ pos: f.on(w[1], w[2]), id: p.id }))), ...[...TAPES, ...BOXES, ...OUT].filter((t) => t.at[0] === id).map((t) => ({ pos: f.on(t.at[1], t.at[2]), id: t.label || t.id, ...(t.note && { box: true }), raw: [t.at[1], t.at[2]] }))];
   assert(existsSync(new URL(`../public/rpg/${f.pic}.webp`, import.meta.url)), f.pic);
   for (const e of f.exits) { assert(FIELDS[e.to], `${id} の行き先 ${e.to}`); assert(links(e.to).includes(id), `${e.to} から ${id} へもどれる`); assert("lrud".includes(e.dir)); }
   for (const x of all) { assert(gap(clamp(f.floor, x.pos), x.pos) < 1, `${id} ${x.id || x.to} が床の上`); for (const y of all) assert(reach(f, x.pos, y.pos) < 1, `${id} の中で行ける`); assert(tall(f.size, x.pos[1]) > 120); }
+  for (const b of all.filter((x) => x.box)) { assert(inside(FIELDS[id].floor, b.raw), `${id} の宝箱が床の外 ${b.raw}`); for (const x of all) assert(x === b || gap(b.pos, x.pos) > 84, `${id} の宝箱と ${x.id || x.to} が重なる ${gap(b.pos, x.pos).toFixed(0)}`); }
   for (const s of f.spots) { assert(s.name, `${id} ${s.id} の名前`); assert(s.text || s.go || s.view || s.who || s.only, `${id} ${s.id} を調べられる`); if (s.text) for (const n of NS) assert(s.after || textAt(s, n) || Object.keys(s.text)[0] >= 10, `${id} ${s.id} n=${n}`); if (s.after) assert(flags.includes(s.after), s.after); }
   assert(NS.filter((n) => !f.room || n >= 20).every((n) => loloAt(id, n)), `${id} ロロのひとこと`);
 }
@@ -40,6 +42,16 @@ for (const e of ERRANDS) {
   assert.equal(stageOf(e, save), e.steps.length); assert.equal(finished(save).length, ERRANDS.length); assert(e.end);
 }
 assert(!errandAt("man:mother", { flags: [], errands: {} }, 10), "お母さんの頼みは、家の場面のあと"); assert(XP > 0 && DEEP === 2);
+// 宝箱と、町の外のノイズ
+assert.equal(new Set(BOXES.map((b) => b.id)).size, BOXES.length); for (const b of BOXES) { assert(FIELDS[b.at[0]] && !FIELDS[b.at[0]].room && b.coin > 0 && b.note && b.by, b.id); if (b.item) assert(ITEMS[b.item] && !ITEMS[b.item].cost, b.item); }
+for (const [id, f] of Object.entries(FIELDS)) if (f.wild) { assert(OUT.some((x) => x.at[0] === id)); for (const o of ids) for (const e of FIELDS[o].exits) if (e[0] === id && !FIELDS[o].wild) assert(flags.includes(e[5]), `${o}→${id} は、道がひらいてから`); }
+for (const a of ids) if (!FIELDS[a].wild) for (const b of ids) if (!FIELDS[b].wild) { let at = a; while (at !== b) { at = toward(roads, at, b); assert(at && !FIELDS[at].wild, "案内は、町の外を通らない"); } }
+for (const x of OUT) {
+  assert(FIELDS[x.at[0]].wild && x.after.length === 2 && x.moves.every((m) => m.length <= 12) && x.big && !STEPS.some((s) => s.id === x.id), x.id); assert(hintsFor(x.tags).length >= 10, x.id + " お題に合う歌");
+  assert.equal(outOf(x.id, { won: {} }).foeArt, "noise", "まだ会っていない姿は、出さない"); const full = { won: Object.fromEntries(flags.map((k) => [k, true])) }; assert.equal(outOf(x.id, full).foeArt, x.foeArt); assert.equal(outOf(x.id, full).enemy, x.enemy);
+  const again = outOf(x.id, { won: { ...full.won, [x.id]: true } }); assert.equal(again.enemy, "はぐれノイズ", "ほどけた声は、もどってこない"); assert(again.xp < x.xp && again.after[0] !== x.after[0]);
+}
+{ const t = 1000; assert.equal(outAt("cape", {}, t), "x1", "一度に一体だけ"); assert.equal(outAt("cape", { x1: true }, t), "x2"); assert.equal(outAt("cape", { x1: 1, x2: 1, x3: 1 }, t), "x1"); assert.equal(outAt("pier", {}, t), ""); calm("x1", 20, t); assert.equal(outAt("cape", {}, t + 11000), "", "はなれたあとは、しばらくだれも出ない"); assert.equal(outAt("cape", {}, t + 13000), "x2"); assert.equal(outAt("cape", {}, t + 20001), "x1"); assert.equal(outAt("beach", {}, t), "x4"); }
 // 前の版の保存（x = 一本道の位置）も、そのまま続けられる
 { const s = upgrade({ v: 4, at: 20, best: 20, x: 3000, name: "ソラ" }); assert.deepEqual([s.where, s.errands], [[], {}]); assert.deepEqual(upgrade({ v: 4, at: 3, best: 3, where: "x", errands: [1] }).where, []); assert.deepEqual(EMPTY.errands, {}); }
 console.log("town ok");

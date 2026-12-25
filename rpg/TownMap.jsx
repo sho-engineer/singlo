@@ -3,7 +3,7 @@ import React from "react";
 import { X, MapPin } from "lucide-react";
 import { PLACES, FIELDS } from "./townmap";
 // 地図の上の位置（左から %、上から %）と、名前を出す側
-const AT = { light: [14, 78, "t"], pier: [31, 74, "b"], ware: [11, 54, "t"], karaoke: [30, 51, "b"], dojo: [14, 36, "r"], street: [54, 56, "b"], craft: [47, 45, "t"], library: [79, 53, "t"], plaza: [60, 73, "r"], bar: [88, 75, "b"], under: [89, 38, "t"], slope: [66, 36, "t"], school: [44, 24, "l"], hall: [68, 15, "r"] };
+const AT = { light: [14, 78, "t"], pier: [31, 74, "r"], ware: [11, 54, "t"], karaoke: [30, 51, "b"], dojo: [14, 36, "r"], street: [54, 56, "b"], craft: [47, 45, "t"], library: [79, 53, "t"], plaza: [60, 73, "r"], bar: [88, 75, "b"], under: [89, 38, "t"], slope: [66, 36, "t"], school: [44, 24, "l"], hall: [68, 15, "r"], cape: [6, 84, "r"], beach: [5, 64, "r"] };
 const HOME = { counter: "karaoke", store: "karaoke", dojo: "dojo", hall: "hall" }; // 建物の中にいるときの、地図での場所
 const BRANCH = [["karaoke", "dojo"], ["street", "craft"], ["school", "hall"]];
 // 場面のつながりを、手で引いたような、ゆるい曲線にする

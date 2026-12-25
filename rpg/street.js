@@ -2,7 +2,7 @@
 import { sprite } from "./puppet";
 // 横丁の絵の、看板の四すみ（左上・右上・右下・左下）と、のれん
 const SIGN = [[553, 236], [801, 309], [801, 386], [553, 349]], NOREN = [[686, 408], [747, 412], [747, 474], [686, 474]];
-const DRY = { "bg-street": 1, "bg-rain": 1 }; // 雨のあがった絵があるもの
+const DRY = { "bg-street": 1, "bg-rain": 1, "bg-cape": 1, "bg-beach": 1 }; // 雨のあがった絵があるもの
 export const picOf = (f, dry) => f.pic + (dry && DRY[f.pic] ? "-dry" : "");
 // 看板は1枚の板に描いてから、縦の細い帯に分けて、絵の看板の形に合わせる
 const boards = new Map(), FONT = '"Yuji First", "Yuji Boku", serif';

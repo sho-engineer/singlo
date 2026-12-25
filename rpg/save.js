@@ -1,6 +1,6 @@
 // 進み具合の保存（この端末の中だけ）。前の版の保存も、今の場面の並びに合わせて引きつぐ
 import { STEPS, V1, V2, V3, firstOf } from "./story.js";
-export const EMPTY = { v: 4, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, help: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], learned: [], guess: {}, fav: null, last: null, voice: null, where: [], errands: {} };
+export const EMPTY = { v: 4, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, help: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], learned: [], guess: {}, fav: null, last: null, voice: null, where: [], errands: {}, pal: "lolo", boxes: [] };
 export function upgrade(old) {
   const s = { ...EMPTY, ...old };
   // こわれた値は、はじめの値にもどす（形がちがうと、画面が止まるため）

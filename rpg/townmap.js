@@ -1,12 +1,12 @@
 // 凪ヶ浦の町: 歩ける場面・人・落とし物。進みの数 n（save.js の progress）で、せりふ・居場所・灯りが変わる
 import { clamp } from "./walk.js";
 // 1つの場面。座標は絵の中の位置（高さ1024）。floor = 歩ける床、size = [奥のy, 背の高さ, 手前のy, 背の高さ]、flip = 絵を左右逆に使う（座標は、もとの絵のまま書く）
-// exits = [行き先, x, y, 向き（l r u d）]、spots = 調べる所・入口（x, y は立つ位置、at は札の位置）
+// exits = [行き先, x, y, 向き（l r u d）, 札の位置, その場面のあとに開く]、spots = 調べる所・入口（x, y は立つ位置、at は札の位置）
 const ALLEY = { w: 1536, floor: [[590, 870], [965, 870], [945, 780], [925, 700], [900, 612], [830, 612], [760, 660], [690, 700], [650, 780]], size: [680, 262, 870, 402] }, DOOR = { x: 742, y: 700, at: [716, 470] };
 const QUAY = { pic: "bg-rain", w: 1536, floor: [[30, 870], [1506, 870], [1430, 690], [106, 690]], size: [690, 176, 870, 380], dawn: { pic: "bg-dawn", floor: [[30, 890], [1506, 890], [1450, 832], [86, 832]], size: [832, 250, 890, 340] } };
 export const FIELDS = {
   light: { name: "灯台への道", pic: "bg-light", w: 1550, air: "roof", floor: [[390, 870], [620, 870], [520, 810], [500, 770], [360, 695], [190, 695], [230, 790]], size: [695, 190, 870, 400],
-    exits: [["pier", 560, 868, "d"]],
+    exits: [["pier", 560, 868, "d"], ["cape", 196, 706, "l", null, "b2"]],
     spots: [{ id: "light", name: "灯台の戸", x: 330, y: 700, at: [300, 610], text: { 0: "灯台の戸。柵が閉まっている。光だけが、いつもどおり回っている。", 10: "柵の札。「灯台守　夜通し起きています」。字が、少しだけ笑っている。" } },
       { id: "offing", name: "沖", x: 610, y: 860, at: [1120, 640], text: { 0: "暗い海。灯台の光が、なでるように通りすぎる。", 20: "光が沖をひとまわりする。……むこうの暗がりも、こちらを見ている気がした。" } }],
     lolo: { 0: "あの光、ひと晩じゅう、だれを照らしてるんだろう。", 20: "ねえ。海のむこうにも、だれか起きてるかな。" } },
@@ -15,7 +15,7 @@ export const FIELDS = {
     spots: [{ id: "pier", name: "もやい杭", x: 930, y: 705, at: [975, 540], text: { 0: "太い綱が巻いてある。船は、三日前から出ていない。", 10: "杭のうらに、消えかけた落書きが、ふたつ。「またな」「おう」。" } }],
     lolo: { 0: "波の音って、サビがないのに、ずっと聴いていられるね。", 10: "……ここ、来たことがある気がする。ぼく、ずっと部屋にいたのにね。" } },
   ware: { ...ALLEY, name: "古い倉庫", pic: "bg-street", flip: true, sign: "第三倉庫", color: "#46506b", shut: true, air: "street",
-    exits: [["pier", 866, 622, "u"], ["karaoke", 880, 868, "d"]],
+    exits: [["pier", 866, 622, "u"], ["karaoke", 880, 868, "d"], ["beach", 632, 868, "d", null, "b2"]],
     spots: [{ id: "ware", name: "倉庫の扉", ...DOOR, text: { 0: "鍵穴のない扉。今は、しんとしている。", 10: "鍵穴のない扉。だれかが、背くらべをした跡がある。" } }],
     lolo: { 0: "声で開く扉なんて、変わってるね。……ぼくが言うのも、変か。" } },
   karaoke: { ...ALLEY, name: "夜明け横丁", pic: "bg-street", sign: "カラオケ夜明け", color: "#c23c17", air: "shop",
@@ -56,6 +56,15 @@ export const FIELDS = {
     spots: [{ id: "school", name: "学校", x: 704, y: 770, at: [704, 500], text: { 0: "門が閉まっている。窓の灯りが、ひとつだけついている。", 20: "合唱が聞こえる。きれいすぎて、息つぎの音がしない。", 23: "音楽室から、声がひとつ、ふたつ。息つぎの音がする。" } },
       { id: "hall", name: "旧講堂", x: 1300, y: 775, at: [1318, 400], go: "hall", after: "e3voice", text: { 0: "二年前から、閉まったままの扉。", 20: "扉のすきまから、海の匂いがする。" } }],
     lolo: { 0: "学校の時計も、おんなじ時間だ。", 20: "きれいな合唱だね。……きれいすぎない？" } },
+  // ここから、町の外。ノイズがいる（outside.js）
+  cape: { name: "岬のうら道", pic: "bg-cape", w: 1550, air: "roof", wild: true, floor: [[1160, 870], [930, 870], [1030, 810], [1050, 770], [1190, 695], [1360, 695], [1320, 790]], size: [695, 190, 870, 400],
+    exits: [["light", 1354, 706, "r"], ["beach", 1010, 866, "d"]],
+    spots: [{ id: "cape", name: "小さな鳥居", x: 1225, y: 698, at: [1140, 505], text: { 0: "小さな鳥居。手を合わせると、少しだけ、風がやんだ。", 10: "鳥居の足もとに、賽銭がわりの、あめ玉がひとつ。だれかが、毎晩、置いていく。", 20: "鳥居のむこうに、町の灯り。……ここから見ると、朝を待っているのが、わかる。" } }],
+    lolo: { 0: "町の外に、出ちゃったね。……ちょっと、どきどきする。", 10: "ねえ、町が見えるよ。あんなに、小さい。", 20: "風のなかに、声がまじってる。……町から、流れてきたのかな。" } },
+  beach: { name: "音のない浜", pic: "bg-beach", w: 1536, air: "roof", wild: true, floor: [[230, 900], [1230, 900], [1440, 850], [1440, 805], [110, 805], [110, 850]], size: [805, 262, 900, 385],
+    exits: [["cape", 1436, 828, "r"], ["ware", 114, 828, "l"]],
+    spots: [{ id: "beach", name: "砂の足あと", x: 900, y: 868, at: [880, 805], text: { 0: "波うちぎわから、だれかの足あと。……波の音だけが、しない。", 10: "足あとが、少しふえている。はだしだ。" } }],
+    lolo: { 0: "波が来てるのに、音がしないね。……サビだけじゃ、ないのかも。", 20: "さっき、ざぶん、って言わなかった？　……気のせいかな。" } },
   // ここから、建物の中
   counter: { name: "カラオケ夜明け", pic: "bg-counter", w: 1536, air: "counter", room: true, floor: [[110, 890], [600, 890], [560, 855], [140, 855]], size: [855, 520, 890, 552],
     exits: [["karaoke", 320, 858, "u", [310, 330]]],
@@ -80,7 +89,7 @@ export const loloAt = (f, n) => latest(FIELDS[f].lolo, n) || "";
 // 地図に載る場所。field = その場所のある場面。after = そこまで進むと入れる
 export const PLACES = [
   ["light", "light", "灯台への道"], ["pier", "pier", "港の堤防"], ["ware", "ware", "古い倉庫"], ["karaoke", "karaoke", "カラオケ夜明け"], ["dojo", "counter", "コブシ道場", "down"], ["craft", "street", "楽器工房"], ["street", "street", "岸壁通り"], ["library", "library", "記憶の図書館"],
-  ["plaza", "plaza", "港の広場"], ["bar", "bar", "港の酒場"], ["under", "under", "高架下"], ["slope", "slope", "海の見える坂"], ["school", "school", "坂の上の学校"], ["hall", "school", "旧講堂"],
+  ["plaza", "plaza", "港の広場"], ["bar", "bar", "港の酒場"], ["under", "under", "高架下"], ["slope", "slope", "海の見える坂"], ["school", "school", "坂の上の学校"], ["hall", "school", "旧講堂"], ["cape", "cape", "岬のうら道", "b2"], ["beach", "beach", "音のない浜", "b2"],
 ].map(([id, field, name, after]) => ({ id, field, name, after }));
 export const place = (id) => PLACES.find((p) => p.id === id);
 export const VIEWS = { karaoke: "karaoke", dojo: "dojo", craft: "craft", library: "library" }; // 地図から、すぐ入れる施設
@@ -88,9 +97,10 @@ export const VIEWS = { karaoke: "karaoke", dojo: "dojo", craft: "craft", library
 export function fieldOf(id, dawn) {
   const f = FIELDS[id], g = { ...f, ...(dawn && f.dawn) }, X = (x) => (f.flip ? f.w - x : x), S = { l: "r", r: "l" }, on = (x, y) => clamp(floor, [X(x), y]);
   const floor = g.floor.map(([x, y]) => [X(x), y]);
-  return { ...g, id, floor, on, exits: f.exits.map(([to, x, y, d, at]) => ({ to, pos: on(x, y), dir: (f.flip && S[d]) || d, at })), spots: f.spots.map((s) => ({ ...s, pos: on(s.x, s.y), at: [X(s.at[0]), s.at[1]] })) };
+  return { ...g, id, floor, on, exits: f.exits.map(([to, x, y, d, at, after]) => ({ to, pos: on(x, y), dir: (f.flip && S[d]) || d, at, after })), spots: f.spots.map((s) => ({ ...s, pos: on(s.x, s.y), at: [X(s.at[0]), s.at[1]] })) };
 }
 export const links = (id) => [...FIELDS[id].exits.map((e) => e[0]), ...FIELDS[id].spots.filter((s) => s.go).map((s) => s.go)];
+export const roads = (id) => links(id).filter((x) => !FIELDS[x].wild); // 目的地への案内は、町の外を通らせない
 // せりふは、進みの数 n 以下でいちばん新しいもの（第1話 0〜4、第2話 10〜13、第3話 20〜23）。at = 居場所、more = もう一度話しかけたとき、順に
 export const PEOPLE = [
   { id: "noboru", at: { 0: ["light", 440, 790] }, talk: {

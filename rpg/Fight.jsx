@@ -25,6 +25,7 @@ import { spotOf, fair, Rise, sharedSpot, shareSpot } from "./spot";
 import { Bout, FINISH, TRICKS, paceOf } from "./foe";
 import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
 import { Talk, afterword } from "./words";
+import { palOf } from "./pals";
 import { askTalk } from "./aitalk";
 import { Se, loadSe } from "./se";
 import { amb } from "./amb";
@@ -123,16 +124,16 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     }, STEP * 1000);
   }
   function fight() {
-    const r = run.current, se = r.se, quiet = still(), ph = new Phraser(r.gate), trace = [], mark = yt ? place() : null, asks = !!mark && !mark.sure && !whole, match = yt && guide.current ? new GuideMatch(guide.current) : null, queue = [...HUSH[rank]], rise = new Rise(STEP),
+    const r = run.current, se = r.se, pal = palOf(step?.id, save), quiet = still(), ph = new Phraser(r.gate), trace = [], mark = yt ? place() : null, asks = !!mark && !mark.sure && !whole, match = yt && guide.current ? new GuideMatch(guide.current) : null, queue = [...HUSH[rank]], rise = new Rise(STEP),
       go = new Span({ long: whole, hook: mark?.sure ? mark.at : null, end: book.current.end ?? null, video: yt }), hue = () => book.current.hue; // asks = サビの場所がはっきりしないので、サビで押してもらう
     if (!whole) go.before = true;
     let wave = 0, foe = foeOf(0), hp = story ? startHp : foe.hp, note = null, next = 0, id = 0, last = 0, begun = false, fell = 0,
       chorus = false, rose = -1e5, charge = 0, hush = null, soon = 0, sung = 0, rest = 0, hushes = 0, kept = 0, held = false, clear = false, near = null, nearAt = 0, count = null, dumb = 0, telop = performance.now(), heart = feelOf(foe, hp / foe.hp), truth = null, seenAt = 0, cutEnd = 0;
-    const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pace: paceOf({ long: whole, free: !story }) }),
+    const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pal, pace: paceOf({ long: whole, free: !story }) }),
       clash = new Clash({ bout, se, scene: () => scene.current, foe: foe.name }), shown = {};
     clash.hint = () => !(asks && !chorus);
-    const talk = new Talk({ id: step?.id, again: book.current.n > 0, match: !!hue() && reach(hue(), heart.hue).power > 1, boss: !!step?.boss });
-    askTalk("fight", book.current, { id: step?.id || "free" }).then((x) => run.current === r && talk.learn(x));
+    const talk = new Talk({ id: step?.id, save, again: book.current.n > 0, match: !!hue() && reach(hue(), heart.hue).power > 1, boss: !!step?.boss });
+    askTalk("fight", book.current, { id: (!step?.wild && step?.id) || "free" }).then((x) => run.current === r && talk.learn(x));
     Object.assign(r, { scores: [], phrases: [], techs: {}, beaten: 0, foes: [], ph, match });
     if (r.alone && window.MediaRecorder) try { r.chunks = []; r.rec = new MediaRecorder(r.stream); r.rec.ondataavailable = (e) => e.data.size && r.chunks.push(e.data); r.rec.start(); r.recAt = r.ctx.currentTime; } catch { r.rec = null; }
     setPhase("sing");
@@ -166,7 +167,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       if (!hue()) { const c = tintOf(r.phrases); if (c) { change({ hue: c }); clash.tell("この歌は", HUES[c].song + "だ", 2200, "best"); } } // 一覧にない歌の色は、歌っている声で決まる
       if (!hp) return;
       const weak = foe.hit(p), before = !chorus, tie = reach(hue(), heart.hue);
-      const s = strike({ acc: p.score, grade: gradeOf(p.score), techs: p.techs, stars: save.stars, charge: before ? 0 : charge, hero: { level: hero, rec: story ? step.rec : 1 + wave, equip: save.equip }, boost: (weak ? 1.25 : 1) * (p.steady ? 1.15 : 1) * (before ? 0.5 : 1.15) * tie.power }),
+      const s = strike({ acc: p.score, grade: gradeOf(p.score), techs: p.techs, stars: save.stars, charge: before ? 0 : charge, hero: { level: hero, rec: story ? step.rec : 1 + wave, equip: save.equip, friends: pal === "lolo" ? 0 : 1 }, boost: (weak ? 1.25 : 1) * (p.steady ? 1.15 : 1) * (before ? 0.5 : 1.15) * tie.power }),
         b = bout.phrase({ score: p.score, long: p.long, techs: p.techs.length, damage: s.damage, calm: !!hush || soon > 0 });
       if (before) charge = Math.min(1, charge + p.score * 0.6); else charge = 0;
       if (p.score >= 0.45) talk.praiseFor({ ...p, land: p.axes.land >= 0.75 }, performance.now());
@@ -301,8 +302,8 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     quit();
     setCut(null);
     if (heard) change({ axes: mood?.axes ?? was.axes, n: was.n + 1, best: mood ? Math.max(was.best ?? 0, mood.level) : was.best, keep: was.keep + s.kept, to: won && !was.to.includes(step.enemy) ? [...was.to, step.enemy] : was.to });
-    const say = heard && !s.lost ? afterword({ id: step?.id, count: book.current.n, axes: mood?.axes, was: was.axes, kept: [s.kept, s.hushes] }) : null;
-    const out = { voice: won && r.alone && blob?.size ? { blob, end: mood?.best.end ?? list.at(-1)?.end, title: song.title } : null, word: say && { ...say, ask: askTalk("after", song, { id: step?.id || "free", fact: say.fact }) }, kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: book.current.n, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
+    const say = heard && !s.lost ? afterword({ id: step?.id, save, count: book.current.n, axes: mood?.axes, was: was.axes, kept: [s.kept, s.hushes] }) : null;
+    const out = { voice: won && r.alone && blob?.size ? { blob, end: mood?.best.end ?? list.at(-1)?.end, title: song.title } : null, word: say && { ...say, ask: askTalk("after", song, { id: (!step?.wild && step?.id) || "free", fact: say.fact }) }, kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: book.current.n, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
     onEnd({ stay: true, won, lost: s.lost, left: story && !won ? s.hp / full : 1, gain, foes: r.foes, last: heard ? { title: song.title, kind: "own" } : null, open: heard ? { at: Date.now(), name: song.title, feel: mood?.level ?? null, beaten: story ? +won : r.beaten, v: 3 } : null });
     if (won) return onWon(out);
     setResult(out);

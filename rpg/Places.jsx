@@ -13,6 +13,9 @@ import { loadTakes, dropTakes } from "./takes";
 import { CLUES, STEPS, EPISODES, MADE, firstOf } from "./story";
 import { SONGS } from "./songs";
 import { TAPES } from "./townmap";
+import { BOXES, OUT } from "./outside";
+import { palsOf } from "./pals";
+import { Pals } from "./Pals";
 import { ERRANDS, finished } from "./errands";
 import { Backdrop, art } from "./ui";
 
@@ -68,6 +71,10 @@ export function Library({ save, onBack, onReplay }) {
         <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", name)}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul></section>
       <section className="notebook"><h2>拾ったテープ（{save.tapes.length} / {TAPES.length}）</h2>
         <ul>{TAPES.map((t, i) => save.tapes.includes(i) ? <li key={i}><b>{t.label}</b>{t.text}</li> : <li key={i} className="blank">町のどこかに落ちている</li>)}</ul></section>
+      <section className="notebook"><h2>夜祭りの宝箱（{save.boxes.length} / {BOXES.length}）</h2>
+        <ul>{BOXES.map((b) => save.boxes.includes(b.id) ? <li key={b.id}><b>{b.by}</b>{b.note.replace("見つけた人へ。", "")}</li> : <li key={b.id} className="blank">まだ、見つけていない</li>)}</ul></section>
+      <section className="notebook"><h2>聴きとどけた声（{OUT.filter((x) => save.won[x.id]).length} / {OUT.length}）</h2>
+        <ul>{OUT.map((x) => save.won[x.id] ? <li key={x.id}><b>{x.enemy}</b>{x.after.join("")}</li> : <li key={x.id} className="blank">まだ、聴いていない</li>)}</ul></section>
       <section className="notebook"><h2>寄り道（{finished(save).length} / {ERRANDS.length}）</h2>
         <ul>{ERRANDS.map((e) => finished(save).includes(e) ? <li key={e.id}><b>{e.name}</b>{e.end}</li> : <li key={e.id} className="blank">町のだれかが、困っている</li>)}</ul></section>
       <section className="notebook"><h2>ノイズ図鑑</h2>
@@ -98,7 +105,7 @@ function Cast({ save }) {
     <li className="hidden blank"><span /><div><b>まだ会っていない</b></div></li>
   </ul></section>;
 }
-export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, onFeedback }) {
+export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, onFeedback, onPal }) {
   const [tab, setTab] = useState("hero"), l = levelOf(save.xp), st = statsOf(save.xp, save.equip);
   return (
     <Room bg="dojo" title="マイページ" onBack={onBack} backLabel={backLabel}>
@@ -111,6 +118,7 @@ export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, on
           <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}</dd></div>)}</dl>
         </div></div>
         <ul className="tally">{[["道場", BELTS[beltOf(save.stars).i][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
+        {palsOf(save).length > 1 && <section><h2>となりで戦う仲間</h2><Pals save={save} onPal={onPal} /></section>}
         <Items save={save} onEquip={onEquip} ids={save.items} />
         <section><h2>主人公を変える</h2><Profile save={save} onProfile={onProfile} /></section>
         <button className="quietbtn" onClick={onFeedback}><MessageSquare size={16} />ご意見・ご感想を送る</button>

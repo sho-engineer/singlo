@@ -2,12 +2,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { fonts } from "./later";
 import { later, needed, seen } from "./queue";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Menu, Map as Chart, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House, SlidersHorizontal, Bell, CassetteTape } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Menu, Map as Chart, Backpack, Footprints, MessageCircle, DoorOpen, Search, X, BookOpen, UserRound, House, SlidersHorizontal, Bell, CassetteTape, Gift, MicVocal } from "lucide-react";
 import { townWord } from "./words";
 import { townAi, townAsk } from "./aitalk";
 import { cardOf } from "./cards";
 import { loadSongs } from "./songbook";
-import { FIELDS, PLACES, PEOPLE, TAPES, VIEWS, fieldOf, links, lineOf, moreOf, whereIs, bossAt, loloAt, place, revive, lampsAt, textAt } from "./townmap";
+import { FIELDS, PLACES, PEOPLE, TAPES, VIEWS, fieldOf, links, roads, lineOf, moreOf, whereIs, bossAt, loloAt, place, revive, lampsAt, textAt } from "./townmap";
 import { ERRANDS, XP, errandAt, stageOf, doing } from "./errands";
 import { clamp, gap, inside, route, stride, tall, toward } from "./walk";
 import { bring, puppet, sprite } from "./puppet";
@@ -15,39 +15,47 @@ import { callOf } from "./people";
 import { Coming, Face } from "./ui";
 import { still } from "./config";
 import { amb } from "./amb";
-import { levelOf, statsOf, nameOf } from "./hero";
+import { levelOf, statsOf, nameOf, ITEMS } from "./hero";
 import { paint, picOf, back } from "./street";
 import { TownMap } from "./TownMap";
+import { BOXES, OUT, outOf, outAt, boxOf, calm } from "./outside";
+import { chest, ghost } from "./things";
 
-const INK = "#11162c", GOLD = "#f3cf86", ARROW = { l: ChevronLeft, r: ChevronRight, u: ChevronUp, d: ChevronDown };
-const VERB = { goal: "進む", man: "話す", tape: "拾う", exit: "行く", door: "入る", spot: "調べる", bell: "たどる" }, ICON = { goal: DoorOpen, man: MessageCircle, tape: Search, exit: Footprints, door: DoorOpen, spot: Search, bell: Bell };
-const RANK = { goal: 0, man: 1, tape: 2, bell: 2, door: 3, spot: 3, exit: 4 };
-// n = 町の進みの数（save.js の progress）、away = 物語の都合で、いま町にいない人、chapter = 次に進むものが町の中にないときの案内
-export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, onEnter, onMeet, onTape, onMove, onErrand, onExit }) {
+const THING = ["tape", "bell", "box", "foe"], INK = "#11162c", GOLD = "#f3cf86", ARROW = { l: ChevronLeft, r: ChevronRight, u: ChevronUp, d: ChevronDown };
+const VERB = { goal: "進む", man: "話す", tape: "拾う", exit: "行く", door: "入る", spot: "調べる", bell: "たどる", box: "開ける", foe: "歌う" }, ICON = { goal: DoorOpen, man: MessageCircle, tape: Search, exit: Footprints, door: DoorOpen, spot: Search, bell: Bell, box: Gift, foe: MicVocal };
+const RANK = { goal: 0, foe: 1, man: 1, tape: 2, bell: 2, box: 2, door: 3, spot: 3, exit: 4 };
+// n = 町の進みの数（save.js の progress）、away = 物語の都合で、いま町にいない人、chapter = 次に進むものが町の中にないときの案内、news = もどってきたとき、はじめに出すせりふ
+export function Town({ save, n, rain, goal, hint, chapter, away = [], news = null, onTold, onBox, onFoe, onReach, onEnter, onMeet, onTape, onMove, onErrand, onExit }) {
   const dawn = n === 4, quiet = still(), start = FIELDS[save.where[0]] && save.where.slice(1).every(Number.isFinite) ? save.where : ["karaoke", 800, 790];
-  const [fid, setFid] = useState(start[0]), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [menu, setMenu] = useState(false), [fading, setFading] = useState(false), [moved, setMoved] = useState(!!save.where[0]), [won, setWon] = useState(null);
+  const [fid, setFid] = useState(start[0]), [near, setNear] = useState(null), [talk, setTalk] = useState(news && { i: 0, lines: news }), [menu, setMenu] = useState(false), [fading, setFading] = useState(false), [moved, setMoved] = useState(!!save.where[0]), [won, setWon] = useState(null);
   const c = useRef(), tags = useRef(), box = useRef(), live = useRef({}), said = useRef({});
   const field = useMemo(() => fieldOf(fid, dawn), [fid, dawn]);
   const st = useRef(null);
-  if (!st.current) st.current = { field, pos: clamp(field.floor, [start[1], start[2]]), way: [], then: null, key: [0, 0], face: "back", dir: 1, step: 0, cam: null, fade: 1, spots: new Map() };
+  if (!st.current) st.current = { field, pos: clamp(field.floor, [start[1], start[2]]), way: [], then: null, key: [0, 0], face: "back", dir: 1, step: 0, cam: null, fade: 1, spots: new Map(), roam: new Map(), safe: performance.now() + 2500 };
+  useEffect(() => { onTold?.(); }, []);
   const known = (x) => !x.after || !!save.flags?.includes(x.after), mate = !!save.flags?.includes("wake"), song = save.last?.title || "あの歌", you = nameOf(save);
   const fill = (s) => s.replaceAll("{name}", you).replaceAll("{song}", song);
+  // 町の外のノイズ。しばらくすると、また出てくる
+  const [up, setUp] = useState(() => outAt(fid, save.won));
+  useEffect(() => { setUp(outAt(fid, save.won)); if (!field.wild) return; const id = setInterval(() => setUp(outAt(fid, save.won)), 1000); return () => clearInterval(id); }, [fid]);
   // いまの場面にあるもの。同じ名前（key）で、札・動き・試験がつながる
   const items = useMemo(() => {
-    const to = goal && place(goal).field, lead = to && toward(links, fid, to), list = [];
+    const to = goal && place(goal).field, lead = to && toward(roads, fid, to), list = [];
     for (const s of field.spots) {
       if (s.only && s.id !== goal) continue;
       if (s.hide && !known(s)) continue;
       const g = s.id === goal && fid === to, go = s.go && known(s);
       list.push({ key: "spot:" + s.id, type: g ? "goal" : go || s.view ? "door" : s.who ? "man" : "spot", id: s.id, name: (!known(s) && s.veil) || s.name, pos: s.pos, at: s.at, spot: s, lead: go && lead === s.go });
     }
-    for (const e of field.exits) list.push({ key: "exit:" + e.to, type: "exit", id: e.to, name: FIELDS[fid].room ? "外へ" : FIELDS[e.to].name, pos: e.pos, dir: e.dir, at: e.at, lead: lead === e.to });
+    for (const e of field.exits) if (known(e)) list.push({ key: "exit:" + e.to, type: "exit", id: e.to, name: FIELDS[fid].room ? "外へ" : FIELDS[e.to].name, pos: e.pos, dir: e.dir, at: e.at, lead: lead === e.to });
     for (const p of PEOPLE) { const [f, x, y] = whereIs(p, n) || []; if (f === fid && known(p) && !away.includes(p.id)) list.push({ key: "man:" + p.id, type: "man", id: p.id, name: callOf(p.id, save.flags), pos: field.on(x, y), person: p }); }
     TAPES.forEach((q, i) => { if (q.at[0] === fid && !save.tapes.includes(i)) list.push({ key: "tape:" + i, type: "tape", id: i, name: "落とし物", pos: field.on(q.at[1], q.at[2]) }); });
+    for (const b of BOXES) if (b.at[0] === fid && !save.boxes.includes(b.id)) list.push({ key: "box:" + b.id, type: "box", id: b.id, name: "小さな箱", pos: field.on(b.at[1], b.at[2]) });
+    if (up) { const id = up, x = OUT.find((o) => o.id === id), home = field.on(x.at[1], x.at[2]); list.push({ key: "foe:" + id, type: "foe", id, name: outOf(id, save).enemy, foe: outOf(id, save), home, pos: st.current.roam.get(id) || home }); }
     for (const e of ERRANDS) { const s = e.steps[stageOf(e, save)]; if (s?.only?.[0] === fid) list.push({ key: "spot:bell", type: "bell", id: "bell", name: "鈴の音", pos: field.on(s.only[1], s.only[2]) }); }
     for (const x of list) { x.errand = errandAt(x.type === "man" && x.person ? "man:" + x.id : `spot:${fid}:${x.id}`, save, n); if (x.id === "boss" && x.type === "man") x.errand ||= errandAt("man:shihan", save, n); }
     return list;
-  }, [field, n, goal, save.tapes, save.errands, save.flags?.length, away.join()]);
+  }, [field, n, goal, save.tapes, save.errands, save.boxes, save.flags?.length, away.join(), up]);
   // 背景と主人公がそろうまで、幕を下ろしておく
   const front = [picOf(field, !rain || field.room), "back_" + save.hero.slice(-1), save.hero === "hero_f" ? "hero_f2" : "hero_m"], [here, setHere] = useState(() => front.every(seen)), [far, setFar] = useState(null);
   useEffect(() => { if (here) return; let off; needed(front.map((x) => bring(x, "high"))).then(() => off || setHere(true)); return () => { off = true; }; }, []);
@@ -69,7 +77,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     // 次の絵が届いてから、幕を開ける
     const enter = async () => {
       setFar(f.name); await img; if (!live.current.on) return; setFar(null);
-      s.field = f; s.cam = null;
+      s.field = f; s.cam = null; s.safe = performance.now() + 1500; // 来てすぐは、おそわれない
       s.pos = (spot && mark?.pos) || door?.pos || mark?.pos || clamp(f.floor, [f.w / 2, 860]);
       const d = spot ? "d" : door?.dir || "u";
       s.face = d === "u" ? "front" : d === "d" ? "back" : "front"; s.dir = d === "l" ? 1 : d === "r" ? -1 : s.dir;
@@ -96,6 +104,8 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     save1();
     if (Math.abs(it.pos[0] - s.pos[0]) > 12) s.dir = Math.sign(it.pos[0] - s.pos[0]);
     if (it.type === "tape") { const q = TAPES[it.id]; onTape(it.id); amb.se("tape"); return setTalk({ i: 0, lines: [["", `テープを拾った。「${q.label}」`], ["", q.text]] }); }
+    if (it.type === "box") return openBox(it);
+    if (it.type === "foe") { s.dir = s.pos[0] - s.view.x < tall(s.field.size, s.pos[1]) * 0.7 ? 1 : (s.pos[0] - s.view.x) * s.view.k > c.current.clientWidth - tall(s.field.size, s.pos[1]) * s.view.k * 0.7 ? -1 : Math.sign(it.pos[0] - s.pos[0]) || 1; s.face = "front"; return setTalk({ i: 0, foe: true, lines: [["", `${it.name}が、道をふさいだ。　目安 Lv.${it.foe.rec}`], ["lolo", `聴きたいのは……「${it.foe.theme}」、だって。`]], asks: [["歌う", () => onFoe(it.id)], ["はなれる", () => { calm(it.id, 20); s.roam.delete(it.id); setUp(""); setTalk(null); }]] }); }
     const [e, step] = it.errand || [], said1 = said.current;
     if (it.type === "man") s.face = "front";
     // 寄り道。弁当は、わたすかどうかを選べる
@@ -108,6 +118,12 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
     setTalk({ i: 0, title: it.name, lines: [["", it.spot?.text ? textAt(it.spot, n) : it.id === "dojo" ? "階段の下は、まだ暗い。" : "のれんの奥は、まだ暗い。"]] });
   }
   const run = (e, step, before = []) => { step.se && amb.se(step.se); setTalk({ i: 0, lines: [...before, ...step.lines], errand: e, asks: step.ask?.map(([a, reply]) => [a, () => setTalk({ i: 0, lines: reply, errand: e })]) }); };
+  // 宝箱。はじめて見つけたときは、ロロがわけを話す
+  function openBox(it) {
+    const b = boxOf(it.id), left = BOXES.length - save.boxes.length - 1, what = [`夜光貨 ${b.coin}枚`, b.item && `「${ITEMS[b.item].name}」`].filter(Boolean).join("と、");
+    amb.se("box"); onBox(it.id);
+    setTalk({ i: 0, lines: [...(save.boxes.length ? [] : [[mate ? "lolo" : "", "夜祭りの、見つけっこの箱だ。町の人がね、見つけた人のために、かくすんだよ。"]]), ["", `「${b.note}」　――${b.by}`], ["", `${what}が、入っていた。　${left ? `あと${left}箱` : "ぜんぶ見つけた！"}`]] });
+  }
   // はじめて話すときは、その話のせりふ。もう一度なら、暮らしのひとこと
   function first(it) {
     const song = live.current.save.last, p = it.person, more = p && townWord(p.id, song, song && (loadSongs().find((x) => x.title === song.title)?.hue || cardOf(song)?.hue), n, townAi(p.id, song)), who = p ? p.id : "shihan";
@@ -160,6 +176,13 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
           if (!s.way.length && s.then) { const it = L.items.find((x) => x.key === s.then); s.then = null; if (it) meet1.current(it); }
         }
       }
+      // 町の外のノイズ: うろうろして、近づくと、ゆっくり寄ってくる。ふれたら、戦うかどうかをえらぶ
+      for (const x of L.items) if (x.foe && L.talk?.foe) { const T = tall(f.size, s.pos[1]), to = [s.pos[0] + s.dir * T * 0.56, s.pos[1] + 4], u = quiet ? 1 : Math.min(1, dt * 7); x.pos = [x.pos[0] + (to[0] - x.pos[0]) * u, x.pos[1] + (to[1] - x.pos[1]) * u]; } // 向かい合う
+      else if (x.foe && !busy && !quiet) {
+        const T = tall(f.size, x.pos[1]), near = gap(x.pos, s.pos), hunt = near < T * 1.5 && now > s.safe, q = x.home[0] * 0.7, to = hunt ? s.pos : [x.home[0] + Math.sin(t * 0.45 + q) * 95, x.home[1] + Math.cos(t * 0.33 + q) * 14];
+        x.pos = clamp(f.floor, stride(x.pos, [to], v * (hunt ? 0.42 : 0.22))[0]); s.roam.set(x.id, x.pos);
+        if (hunt && near < T * 0.42 && !L.fading) { meet1.current(x); break; }
+      }
       const mx = s.pos[0] - was[0], my = (s.pos[1] - was[1]) * 2, going = Math.hypot(mx, my) > v * 0.12 && !busy;
       stuck = going ? 0 : stuck + dt;
       if (going) { s.step += dt * 8.5; if (Math.abs(mx) > Math.abs(my) * 0.25) s.dir = Math.sign(mx); s.face = my < -Math.abs(mx) * 0.35 ? "back" : "front"; if (s.pending !== true) s.pending = true; }
@@ -178,11 +201,13 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
       const aim = L.items.find((x) => x.type === "goal" || x.lead);
       if (aim) { const [x, y0] = aim.pos, y = y0 + (quiet ? 0 : Math.sin(t * 3.4) * 5) - 12, r = tall(f.size, y0) * 0.05; for (const [z, q] of [[1.3, INK], [1.05, GOLD], [0.72, INK], [0.4, "#ffe28a"]]) { g.fillStyle = q; g.beginPath(); g.moveTo(x, y - r * z * 1.25); g.lineTo(x + r * z, y); g.lineTo(x, y + r * z * 1.25); g.lineTo(x - r * z, y); g.fill(); } }
       // 人・落とし物・主人公。奥にいるものから順に
-      const cast = [...L.items.filter((x) => x.person || x.type === "tape" || x.type === "bell"), { me: true, pos: s.pos }].sort((a, b) => a.pos[1] - b.pos[1] || (a.me ? 1 : -1));
+      const cast = [...L.items.filter((x) => x.person || THING.includes(x.type)), ...BOXES.filter((b) => b.at[0] === f.id && L.save.boxes.includes(b.id)).map((b) => ({ type: "box", open: true, pos: f.on(b.at[1], b.at[2]) })), { me: true, pos: s.pos }].sort((a, b) => a.pos[1] - b.pos[1] || (a.me ? 1 : -1));
       let by = null; // いちばん近くにいる人との、横の距離
       for (const e of cast) {
         const [x, y] = e.pos, T = tall(f.size, y);
         if (e.person) { if (Math.abs(x - s.pos[0]) < Math.abs(by ?? T)) by = x - s.pos[0]; puppet(g, e.id, x, y, T, { t: t + x, dir: Math.sign(s.pos[0] - x) || 1, still: quiet }); }
+        else if (e.foe) { if (L.talk?.foe) by = x - s.pos[0]; ghost(g, e.foe.foeArt, x, y, T, quiet ? 0 : t + x, s.pos[0] < x ? -1 : 1); }
+        else if (e.type === "box") chest(g, x, y, T / 340, e.open, quiet ? 0 : t + x);
         else if (e.me) {
           if (mate) { const want = 0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir); lx += (want - lx) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * 0.52, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999 }); }
           if (s.face === "back") back(g, save.hero, x, y, T, s.step, going && !quiet); else puppet(g, hero, x, y, T, { t: s.step / 9, dir: s.dir, action: going && !quiet ? "walk" : "idle", still: quiet });
@@ -199,22 +224,22 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
       s.fade = quiet ? 0 : Math.max(0, Math.min(1, s.fade + (L.fading ? dt / 0.2 : -dt / 0.28)));
       if (s.fade) { g.fillStyle = `rgba(6,10,28,${s.fade})`; g.fillRect(0, 0, w, h); }
       // 近くにあるもの
-      const it = L.fading ? null : L.items.map((x) => [x, gap(x.pos, s.pos)]).filter(([x, q]) => q < Math.max(74, tall(f.size, x.pos[1]) * (x.person ? 0.66 : x.type === "exit" ? 0.3 : 0.42))).sort((a, b) => RANK[a[0].type] - RANK[b[0].type] || a[1] - b[1])[0]?.[0].key || null;
+      const it = L.fading ? null : L.items.map((x) => [x, gap(x.pos, s.pos)]).filter(([x, q]) => q < Math.max(74, tall(f.size, x.pos[1]) * (x.person || x.foe ? 0.66 : x.type === "exit" ? 0.3 : 0.42))).sort((a, b) => RANK[a[0].type] - RANK[b[0].type] || a[1] - b[1])[0]?.[0].key || null;
       if (it !== seen) { seen = it; setNear(it); }
       // 札: 人の頭の上・入口・道のさき。画面の外のものは、はしに寄せて矢印にする。重なるときは、上へずらす
-      if (now - solidAt > 400) { solidAt = now; const o = c.current.getBoundingClientRect(); solid = [...box.current.querySelectorAll(".me-card, .town-top .ring, .goal, .howto, .found, .pad > *")].map((x) => { const r = x.getBoundingClientRect(); return [r.left - o.left - 4, r.top - o.top - 4, r.right - o.left + 4, r.bottom - o.top + 4]; }); }
+      if (now - solidAt > 400) { solidAt = now; const o = c.current.getBoundingClientRect(); solid = [...box.current.querySelectorAll(".me-card, .town-top .ring, .goal, .howto, .found, .pad > *")].map((x) => { const r = x.getBoundingClientRect(); return [r.left - o.left - 4, r.top - o.top - 4, r.right - o.left + 4, r.bottom - o.top + 4]; }); const q = box.current.querySelector(".placard"), r = q && +getComputedStyle(q).opacity > 0.2 && document.createRange(); s.sign = null; if (r) { r.selectNodeContents(q); const z = r.getBoundingClientRect(); s.sign = [z.left - o.left - 4, z.top - o.top - 2, z.right - o.left + 4, z.bottom - o.top + 2]; } }
       const face = (x, y, H, q) => { const X = (x - cx) * k, Y = (y - cy) * k, T = H * k; return [X - T * q, Y - T * 0.95, X + T * q, Y - T * 0.6]; }; // 顔に札をかけない（主人公は、立ち止まっているとき）
       const taken = [...solid, ...L.items.filter((x) => x.person).map((x) => face(...x.pos, tall(f.size, x.pos[1]), 0.12)), ...(s.way.length || s.finger || s.key[0] || s.key[1] ? [] : [face(...s.pos, tall(f.size, s.pos[1]), 0.1)])], byKey = new Map([...tags.current.children].map((x) => [x.dataset.key, x]));
       for (const x of [...L.items].sort((a, b) => (a.key === seen ? -1 : b.key === seen ? 1 : RANK[a.type] - RANK[b.type]))) {
         const el = byKey.get(x.key);
         if (!el) continue;
-        const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person ? [x.pos[0], x.pos[1] - T - 14 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * 0.3]);
-        const W = el.offsetWidth, Q = el.offsetHeight, px = (ax - cx) * k, py = (ay - cy) * k, off = px < -W * 0.2 ? -1 : px > w + W * 0.2 ? 1 : 0, X = Math.max(W / 2 + 8, Math.min(w - W / 2 - 8, px)), mode = off && far ? "far" : String(off);
-        if (el.dataset.off !== mode) el.dataset.off = mode;
-        if (off && far) { el.style.transform = `translate(${(X - W / 2).toFixed(1)}px, ${Math.max(8, Math.min(h - Q - 10, py - Q / 2)).toFixed(1)}px)`; continue; }
+        const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person || x.foe ? [x.pos[0], x.pos[1] - T - 14 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * 0.3]);
+        const W = el.offsetWidth, Q = el.offsetHeight, px = (ax - cx) * k, py = (ay - cy) * k, off = px < -W * 0.2 ? -1 : px > w + W * 0.2 ? 1 : 0, X = Math.max(W / 2 + 8, Math.min(w - W / 2 - 8, px)), gone = (off && far) || (x.type === "box" && gap(x.pos, s.pos) > T * 1.3), show = (m) => { if (el.dataset.off !== m) el.dataset.off = m; }; // 宝箱の札は、近くまで行ってから
+        if (gone) { show("far"); el.style.transform = `translate(${(X - W / 2).toFixed(1)}px, ${Math.max(8, Math.min(h - Q - 10, py - Q / 2)).toFixed(1)}px)`; continue; }
         let Y = Math.max(Q / 2 + 8, Math.min(h - Q / 2 - 10, py));
         const hit = (y) => taken.find(([a, b, c, d]) => X + W / 2 > a && X - W / 2 < c && y + Q / 2 > b && y - Q / 2 < d);
         for (let m = 0, dir = -1, q; m < 14 && (q = hit(Y)); m++) { Y = dir < 0 ? q[1] - Q / 2 - 1 : q[3] + Q / 2 + 1; if (Y < Q / 2 + 6) { dir = 1; Y = q[3] + Q / 2 + 1; } }
+        const [a1, b1, c1, d1] = (x.key !== seen && s.sign) || []; show(X + W / 2 > a1 && X - W / 2 < c1 && Y + Q / 2 > b1 && Y - Q / 2 < d1 ? "far" : String(off)); // 地名が出ている間は、そこにかかる札を待たせる
         taken.push([X - W / 2, Y - Q / 2, X + W / 2, Y + Q / 2]);
         const old = s.spots.get(x.key), y = old && old.f === f.id && !quiet ? old.y + (Y - old.y) * Math.min(1, dt * 12) : Y;
         s.spots.set(x.key, { y, f: f.id });
@@ -243,7 +268,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
   // 絵を押す: そこへ歩く。人を押したら、話しに行く。押したまま動かすと、ついてくる
   const press = (e) => {
     if (talk) return next();
-    const s = st.current, p = s.world(e.clientX, e.clientY), man = items.find((x) => { const T = tall(s.field.size, x.pos[1]); return (x.person || x.type === "tape" || x.type === "bell") && Math.abs(p[0] - x.pos[0]) < T * (x.person ? 0.2 : 0.14) && p[1] < x.pos[1] + 12 && p[1] > x.pos[1] - T * (x.person ? 1.02 : 0.2); });
+    const s = st.current, p = s.world(e.clientX, e.clientY), man = items.find((x) => { const T = tall(s.field.size, x.pos[1]); const big = x.person || x.foe; return (big || THING.includes(x.type)) && Math.abs(p[0] - x.pos[0]) < T * (big ? 0.2 : 0.14) && p[1] < x.pos[1] + 12 && p[1] > x.pos[1] - T * (big ? 1.02 : 0.2); });
     // 床の外（戸や棚）を押したら、そこを調べに行く
     const door = !inside(s.field.floor, p) && items.filter((x) => !x.person && x.type !== "exit" && x.at).map((x) => [x, Math.min(Math.hypot(p[0] - x.at[0], p[1] - x.at[1]), Math.hypot(p[0] - x.pos[0], p[1] - x.pos[1] + tall(s.field.size, x.pos[1]) * 0.5))]).filter(([x, q]) => q < tall(s.field.size, x.pos[1]) * 0.42).sort((a, b) => a[1] - b[1])[0]?.[0];
     setMoved(true);
@@ -261,7 +286,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], onReach, o
       <canvas ref={c} onPointerDown={press} onPointerMove={drag} onPointerUp={lift} onPointerCancel={lift} role="img" aria-label={`${field.name}。押した所へ歩きます`} />
       <div className={"tags" + (talk ? " is-talking" : "")} ref={tags} role="group" aria-label="ここにいる人と、行ける場所">
         {items.map((x) => { const A = x.type === "exit" ? ARROW[x.dir] : x.type === "man" ? null : x.type === "tape" ? CassetteTape : ICON[x.type]; return (
-          <button key={x.key} data-key={x.key} data-off="0" className={"tag t-" + x.type + (x.lead || x.type === "goal" ? " lead" : "") + (x.errand ? " favor" : "") + (x.key === near ? " on" : "")} aria-label={x.name === "外へ" ? "外へ出る" : x.name.endsWith("する") ? x.name : x.name + { exit: "へ行く", man: "と話す", door: "に入る", goal: "へ進む", tape: "を拾う", spot: "を調べる", bell: "をたどる" }[x.type]} onClick={() => goTo(x)}>
+          <button key={x.key} data-key={x.key} data-off="0" className={"tag t-" + x.type + (x.lead || x.type === "goal" ? " lead" : "") + (x.errand ? " favor" : "") + (x.key === near ? " on" : "")} aria-label={x.name === "外へ" ? "外へ出る" : x.name.endsWith("する") ? x.name : x.name + { exit: "へ行く", man: "と話す", door: "に入る", goal: "へ進む", tape: "を拾う", spot: "を調べる", bell: "をたどる", box: "を開ける", foe: "と歌で戦う" }[x.type]} onClick={() => goTo(x)}>
             {A && <A size={16} />}<span>{x.name}</span></button>); })}
       </div>
       <div className="town-ui">

@@ -260,6 +260,11 @@ try {
     if (taped) { taped = false; await page.locator(".endtitle .mine").waitFor({ timeout: 9000 }); await page.waitForTimeout(4200); await shot(`mine-${ep}`); const h = await page.evaluate(() => [...document.querySelectorAll(".mine i")].map((e) => +e.style.getPropertyValue("--h"))); assert(h.length > 30 && Math.max(...h) > 0.5, "声の線が出る"); }
     await page.locator(".endtitle.s1 .credit").waitFor({ timeout: 45000 }); await shot(`credit-${ep}`);
     await page.locator(".nextep").waitFor({ timeout: 12000 }); await ready(700); await shot(`next-${ep}`); await fits("次回");
+    // みんなに知らせる: 投稿する画面へのリンクだけ。開いただけでは、どこにも送らない
+    { await button(/歌いきったと、知らせる/).click(); const box = page.getByRole("dialog"); await box.getByRole("link", { name: "絵を保存する" }).waitFor(); await ready(300); await shot(`post-${ep}`);
+      const [x, f] = await Promise.all(["X に書く", /Facebook/].map((n) => box.getByRole("link", { name: n }).getAttribute("href"))); assert(x.startsWith("https://x.com/intent/post?") && decodeURIComponent(x.replaceAll("+", " ")).match(new RegExp(`第${ep}話|episode ${ep}\\.`)) && f.startsWith("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsabidorobou"), x + f);
+      assert.equal(await box.evaluate((d) => [d.scrollWidth - d.clientWidth > 0 && "横にはみ出す", ...[...d.querySelectorAll("a,button")].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent)].filter(Boolean).join()), "", "投稿の画面");
+      await box.getByLabel("名前を、絵にのせる").uncheck(); await ready(400); await shot(`post-${ep}b`); await box.getByRole("button", { name: "閉じる" }).click(); }
     const s = await read(); assert.equal(s.best, lastOf(ep) + 1, `第${ep}話を終えた`);
     if (EP || ep === MADE) break;
     await button(/次の話へ/).click();

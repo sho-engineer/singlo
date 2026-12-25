@@ -7,6 +7,8 @@ import { still } from "./Stage";
 import { nameOf } from "./hero";
 import { hasVoice, openMine, playMine, stopMine, takeOf } from "./myvoice";
 import { ClipButton } from "./Clip";
+import { PostButton } from "./Post";
+import { Joined } from "./Pals";
 import { Backdrop, art } from "./ui";
 
 export const EPNO = ["一", "二", "三", "四", "五", "六"];
@@ -53,12 +55,14 @@ export function Closing({ ep, save, onNext, onTown, onKeep }) {
           <h1>{coming[0]}</h1>
           <blockquote>{coming[5]}</blockquote>
           <p>{coming[1]}</p>
+          <Joined ep={ep} />
           <div className="acts">
             {ready && <button className="go" onClick={onNext}>次の話へ<ChevronRight size={22} /></button>}
             <button className={ready ? "" : "go"} onClick={onTown}><Footprints size={20} />町を歩く</button>
           </div>
           <div className="keeps">
             <ClipButton take={takeOf(ep)} save={save} ep={ep}>15秒の予告編をつくる</ClipButton>
+            <PostButton kind="ep" save={save} ep={ep} song={save.last?.title}>歌いきったと、知らせる</PostButton>
             {onKeep && <button className="clipgo keepgo" onClick={onKeep}><Cloud size={21} aria-hidden="true" /><span>つづきを残す<small>しばらく開かないと、<wbr />記録が消えることがあります</small></span></button>}
           </div>
         </div>
