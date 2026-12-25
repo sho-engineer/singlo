@@ -12,6 +12,7 @@ import { ITEMS, nameOf } from "./hero";
 import { KEEP } from "./voice";
 import { useCloud } from "./useCloud";
 import { loaded, pages, fonts, calm, ahead, faces, useReady } from "./later";
+import { settle, later } from "./queue";
 import { dress } from "./config";
 import * as tally from "./tally";
 import { here } from "./watch";
@@ -27,6 +28,12 @@ const DRY = STEPS.findIndex((s) => s.id === "e2nine"); // この場面で、雨�
 const AWAY = { e2store: ["riku"], e2hole: ["riku"], e3ai: ["ai"], e3deep: ["ai"] }; // 物語でいっしょにいる人は、町に立っていない
 const thumb = (n) => art("t/" + n); // 話の一覧は、小さな絵で足りる
 const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
+// 表紙の、うしろの人たち。遊びはじめに要るものを読んでから、そっと出す。表紙を離れたら、読みかけはやめる
+function Side({ n, on }) {
+  const img = useRef(null);
+  useEffect(() => { const i = img.current; return () => { if (!i.complete) i.removeAttribute("src"); }; }, []);
+  return <img ref={img} className={"p-" + n} src={on ? art(n) : undefined} alt="" fetchPriority="low" onLoad={(e) => e.currentTarget.classList.add("in")} />;
+}
 export function Rpg({ exit }) {
   const [save, setSave] = useState(load), [view, setView] = useState("title"), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false), [ended, setEnded] = useState(1), [open, setOpen] = useState(null), [gate, setGate] = useState(null); // gate = 同意のあとにすること
   const latest = useRef(save), sky = useCloud(), via = useRef("title"), signup = useRef(false), [P, setP] = useState(loaded), [lost, setLost] = useState(null), [wild, setWild] = useState(null), told = useRef(null); // wild = 町の外で戦っている相手、told = 町にもどったとき、はじめに出すせりふ、via = 引き継ぎの画面から、もどる先。P = 表紙のほかの画面
@@ -48,7 +55,7 @@ export function Rpg({ exit }) {
   const fetchPages = () => pages().then((m) => setP(() => m), setLost);
   if (lost && view !== "title") throw lost; // 読めなかったときは、受け皿の画面へ
   const [rest, setRest] = useState(false); // 表紙の下の話の絵は、表紙がそろってから
-  useEffect(() => { fetchPages(); return calm(() => { setRest(true); fonts(); }); }, []);
+  useEffect(() => { let off; const hero = document.querySelector(".p-hero"); (hero ? Promise.race([settle(hero), new Promise((r) => setTimeout(r, 4000))]) : Promise.resolve()).then(() => off || requestAnimationFrame(() => off || fetchPages())); const end = calm(() => { setRest(true); later(fonts); }); return () => { off = true; end(); }; }, []); // 主人公の絵が先。押されたら、待たずに読む
   useEffect(() => { if (view !== "title" && !P) { setLost(null); fetchPages(); } }, [view]);
   useEffect(() => { const at = save.at; return calm(() => { for (const s of STEPS.slice(at, at + 3)) ahead(s, save.hero); }); }, [save.at, save.hero]);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over;
@@ -142,11 +149,11 @@ export function Rpg({ exit }) {
       <div className="poster">
         <div className="sun" aria-hidden="true" />
         <div className="cast" aria-hidden="true">
-          <img className="p-mute" src={art("mute")} alt="" fetchPriority="low" />
-          <img className="p-shihan" src={art("shihan")} alt="" fetchPriority="low" />
-          <img className="p-mio" src={art("mio")} alt="" fetchPriority="low" />
+          <Side n="mute" on={!!P || !!lost} />
+          <Side n="shihan" on={!!P || !!lost} />
+          <Side n="mio" on={!!P || !!lost} />
           <img className="p-hero" src={art(save.hero)} alt="" fetchPriority="high" />
-          <img className="p-lolo" src={art("lolo")} alt="" fetchPriority="low" />
+          <Side n="lolo" on={!!P || !!lost} />
         </div>
         <h1>{TITLE.slice(0, 2)}<wbr />{TITLE.slice(2)}</h1>
       </div>

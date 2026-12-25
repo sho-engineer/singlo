@@ -4,12 +4,13 @@ import { sprite } from "./puppet";
 const SIGN = [[553, 236], [801, 309], [801, 386], [553, 349]], NOREN = [[686, 408], [747, 412], [747, 474], [686, 474]];
 const DRY = { "bg-street": 1, "bg-rain": 1, "bg-cape": 1, "bg-beach": 1 }; // 雨のあがった絵があるもの
 export const picOf = (f, dry) => f.pic + (dry && DRY[f.pic] ? "-dry" : "");
-// 看板は1枚の板に描いてから、縦の細い帯に分けて、絵の看板の形に合わせる
+// 看板は1枚の板に描いてから、絵の看板の形に合わせてゆがめる。3倍の大きさで作って縮めるので、ふちも字もなめらか
 const boards = new Map(), FONT = '"Yuji First", "Yuji Boku", serif';
 function boardOf(text, color, plain) {
   const key = text + color, ready = document.documentElement.dataset.letters === "all" && document.fonts?.check?.('400 40px "Yuji First"', text) !== false, had = boards.get(key);
   if (had && had.ready === ready) return had.c;
-  const c = document.createElement("canvas"), w = (c.width = 520), h = (c.height = 210), g = c.getContext("2d");
+  const c = document.createElement("canvas"), w = 520, h = 210, g = c.getContext("2d");
+  c.width = w * 1.5; c.height = h * 1.5; g.scale(1.5, 1.5);
   if (!plain) {
     g.fillStyle = "#1c120e"; g.fillRect(0, 0, w, h);
     g.fillStyle = "#7a5836"; g.fillRect(8, 8, w - 16, h - 16);
@@ -21,12 +22,16 @@ function boardOf(text, color, plain) {
   boards.set(key, { c, ready });
   return c;
 }
+const bent = new WeakMap();
 function quad(g, img, [a, b, c, d]) {
-  const n = 40;
-  for (let i = 0; i < n; i++) {
-    const u = i / n, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, y2 = d[1] + (c[1] - d[1]) * u;
-    g.drawImage(img, img.width * u, 0, img.width / n, img.height, x, y, (b[0] - a[0]) / n + 0.6, y2 - y);
+  const x = a[0], y = Math.min(a[1], b[1]) - 1, w = b[0] - x, h = Math.max(c[1], d[1]) + 1 - y, key = [a, b, c, d].join();
+  let had = bent.get(img);
+  if (had?.key !== key) {
+    const e = document.createElement("canvas"), n = (e.width = Math.round(w * 3)), q = e.getContext("2d"); e.height = Math.ceil(h * 3); q.imageSmoothingQuality = "high";
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, top = a[1] + (b[1] - a[1]) * u, low = d[1] + (c[1] - d[1]) * u; q.drawImage(img, (img.width * i) / n, 0, img.width / n, img.height, i, (top - y) * 3, 1, (low - top) * 3); }
+    bent.set(img, (had = { key, e }));
   }
+  g.imageSmoothingQuality = "high"; g.drawImage(had.e, x, y, w, had.e.height / 3);
 }
 // 景色ひとつ。lit = 町の明るさ、lamps = 灯っている提灯の数
 export function paint(g, f, { dry, lit = 1, lamps = 0, t = 0 }) {
@@ -62,11 +67,12 @@ function lanterns(g, W, on, t) {
   all.forEach(([x, y], i) => {
     const lit = order.indexOf(i) < on, sway = Math.sin(t * 1.1 + i * 1.7) * 0.05;
     g.save(); g.translate(x, y); g.rotate(sway);
-    if (lit) { const l = g.createRadialGradient(0, 44, 4, 0, 44, 130); l.addColorStop(0, "rgba(255,170,80,.62)"); l.addColorStop(1, "rgba(255,150,60,0)"); g.fillStyle = l; g.fillRect(-130, -86, 260, 260); }
+    if (lit) { g.globalCompositeOperation = "screen"; const l = g.createRadialGradient(0, 44, 10, 0, 44, 120); for (const [u, o] of [[0, 0.62], [0.25, 0.34], [0.55, 0.11], [1, 0]]) l.addColorStop(u, `rgba(255,128,44,${o})`); g.fillStyle = l; g.fillRect(-120, -76, 240, 240); g.globalCompositeOperation = "source-over"; } // 光は、夜空に足す（重ねて濁らせない）
     const b = g.createLinearGradient(-26, 0, 26, 0);
     for (const [u, c] of lit ? [[0, "#b8401c"], [0.5, "#ffc978"], [1, "#a8361a"]] : [[0, "#1c1f3a"], [0.5, "#3a3550"], [1, "#171a33"]]) b.addColorStop(u, c);
     g.fillStyle = "#0b1022"; g.fillRect(-13, 4, 26, 9); g.fillRect(-13, 76, 26, 8);
     g.fillStyle = b; g.beginPath(); g.ellipse(0, 44, 28, 34, 0, 0, 7); g.fill();
+    if (lit) { const m = g.createRadialGradient(0, 52, 2, 0, 48, 30); m.addColorStop(0, "rgba(255,246,205,.95)"); m.addColorStop(0.5, "rgba(255,206,120,.45)"); m.addColorStop(1, "rgba(255,150,60,0)"); g.fillStyle = m; g.fill(); } // 中の灯り
     g.strokeStyle = lit ? "rgba(120,40,16,.5)" : "rgba(8,10,28,.6)"; g.lineWidth = 1.6; for (const h of [-18, -6, 6, 18]) { g.beginPath(); g.ellipse(0, 44 + h, 28 * Math.sqrt(1 - (h / 34) ** 2), 3, 0, 0, 3.14); g.stroke(); }
     g.restore();
   });

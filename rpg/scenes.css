@@ -29,7 +29,7 @@
 .story:has(.me) .actor:not(.me) { left: 68%; }
 @media (min-aspect-ratio: 9/10) { .actor.me { left: 30%; } .story:has(.me) .actor:not(.me) { left: 64%; } }
 .talkbox { position: absolute; z-index: 2; left: 50%; bottom: max(18px, var(--safe-b)); translate: -50%; width: min(820px, calc(100% - 28px)); min-height: 142px; padding: 28px 26px 22px; color: var(--paper); background: linear-gradient(105deg, color-mix(in srgb, var(--who) 34%, #0c1530) , #0a1228 52%); border: 1px solid color-mix(in srgb, var(--who) 45%, var(--line)); border-radius: 16px; box-shadow: 0 14px 44px #0009; cursor: pointer; }
-.talkbox p { font-size: clamp(18px, 2.5vw, 21px); line-height: 1.85; line-break: strict; text-wrap: pretty; }
+.talkbox p { font-size: clamp(18px, 2.5vw, 21px); line-height: 1.85; line-break: strict; text-wrap: balance; }
 .talkbox .rest { opacity: 0; }
 /* ノイズの声: 文字は枠の中だけに出し、テープが引っかかったように揺らす */
 .talkbox.by-noise p { font-size: clamp(21px, 2.9vw, 26px); font-weight: 700; letter-spacing: 0.08em; color: #ffc2ad; animation: hiss 0.26s steps(2) infinite; }
@@ -363,9 +363,9 @@
 .vital .who i { grid-column: 1 / -1; position: relative; height: 11px; border-radius: 11px; background: #071124; outline: 1px solid #f0d59b; overflow: hidden; }
 .vital i s, .vital i u { position: absolute; inset: 0 auto 0 0; border-radius: inherit; } .vital i s { background: #ff5a4a; transition: width 0.8s 0.4s; } .vital i u { background: linear-gradient(90deg, #57caae, var(--mint)); transition: width 0.12s; }
 .vital.down i u { background: linear-gradient(90deg, #d0432a, #ff8b67); } .vital.down em { color: #ff9c86; animation: throb 1.05s infinite; }
-.rpg .vital .fin { flex: none; position: relative; isolation: isolate; overflow: hidden; width: 122px; height: 48px; min-height: 0; padding: 0 8px; margin: 0 0 0 auto; border-radius: 26px; border: 1px solid #5c6a94; background: #0b1226; color: #b6bfdc; font: 800 17px/1.1 var(--serif); display: flex; align-items: center; justify-content: center; gap: 5px; cursor: default; box-shadow: none; }
-.vital .fin::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, #0b1226), color-mix(in srgb, var(--c) 66%, #0b1226)); transform-origin: left; transform: scaleX(var(--p)); transition: transform 0.25s; }
-.rpg .vital .fin.ready { color: #fff; border-color: #fff3cc; cursor: pointer; text-shadow: 0 1px 4px #0009; animation: finglow 0.7s infinite alternate; } .vital .fin.mark { font-size: 15px !important; letter-spacing: 0; } .vital .fin span { white-space: nowrap; } .vital .fin.ready::before { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 78%, #1a0f10), var(--c)); }
+.rpg .vital .fin { flex: none; position: relative; isolation: isolate; overflow: hidden; width: 122px; height: 48px; min-height: 0; padding: 0 8px; margin: 0 0 0 auto; border-radius: 26px; border: 1px solid #5c6a94; background: #0b1226; color: #e4e9f7; font: 800 17px/1.1 var(--serif); display: flex; align-items: center; justify-content: center; gap: 5px; cursor: default; box-shadow: none; }
+.vital .fin::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, #0b1226), color-mix(in srgb, var(--c) 36%, #0b1226)); transform-origin: left; transform: scaleX(var(--p)); transition: transform 0.25s; }
+.rpg .vital .fin.ready { color: #1a0f10; border-color: #fff3cc; cursor: pointer; text-shadow: none; animation: finglow 0.7s infinite alternate; } .vital .fin.mark { font-size: 15px !important; letter-spacing: 0; } .vital .fin span { white-space: nowrap; } .vital .fin.ready::before { background: linear-gradient(100deg, var(--c), color-mix(in srgb, var(--c) 70%, #fff6df)); }
 @keyframes finglow { from { box-shadow: 0 0 0 1px var(--c), 0 0 10px var(--c); } to { box-shadow: 0 0 0 3px var(--c), 0 0 30px var(--c); } }
 @keyframes throb { 0%, 100% { opacity: 1; } 18% { opacity: 0.45; } 34% { opacity: 1; } }
 .danger { position: absolute; z-index: 1; inset: 0 0 66px; box-shadow: inset 0 0 110px 26px #d10a24a8; animation: throb 1.05s infinite; pointer-events: none; } .danger.deep { box-shadow: inset 0 0 150px 60px #b00018cc; animation-duration: 0.64s; }
@@ -543,7 +543,7 @@
 @media (max-width: 400px) { .battle .foe b { font-size: 19px; gap: 7px; flex-wrap: nowrap; white-space: nowrap; } .battle .foe b > svg { display: none; } .battle .foe b .hue { font-size: 13px; } }
 @media (max-width: 380px) { .battle .foe b { font-size: 17px; } }
 @media (max-width: 350px) {
-  .battle .foe b { font-size: 16px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; } .battle .foe b > svg { display: none; } .battle .foe b .hue { font-size: 12px; gap: 3px; margin: 0; padding: 0 7px 0 4px; } .battle .foe b .hue svg { width: 13px; height: 13px; }
+  .battle .foe b { font-size: 16px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; } .battle .foe b > svg { display: none; } .battle .foe b .hue { font-size: 13px; gap: 1px; margin: 0 0 0 -2px; padding: 0 5px 0 3px; letter-spacing: -0.02em; } .battle .foe b .hue svg { width: 13px; height: 13px; }
   .battle:not(.arena).in-sing .foe { left: 12px; width: calc(100% - 134px); }
   .vital { gap: 9px; padding: 0 10px; } .vital .face { width: 52px; height: 52px; } .vital .who b { font-size: 17px; text-overflow: ellipsis; } .vital .who em small { display: none; }
   .battle.in-sing .enemy > .strike.big, .openb.in-sing:not(.with-yt) .enemy > .strike.big { font-size: 18px; } .battle:not(.with-yt) .enemy > .strike.big b { font-size: 1.8em; } .battle.in-sing .enemy:has(> .strike.big) > .loose, .openb.in-sing .enemy:has(> .strike.big) > .loose { visibility: hidden; } .battle:not(.with-yt) .enemy:has(> :is(.keepon, .telop)) > .strike:not(.big) { top: 56px; } .battle:not(.with-yt) .enemy:has(> :is(.keepon, .telop)) > .strike:not(.big) b { font-size: 2.1em; }
@@ -594,3 +594,6 @@
 @media (max-width: 340px) { .rpg .trailer .acts .go { font-size: 17px; letter-spacing: 0; } .trailer .acts .go svg:last-child { display: none; } }
 @media (max-aspect-ratio: 9/10) { .battle.with-yt .enemy > .cutin:not(.finishcut), .with-yt .arena .cutin:not(.finishcut) { height: calc(100% - 98px); } .with-yt .battle .enemy > .cutin:not(.finishcut) div, .battle.with-yt .enemy > .cutin:not(.finishcut) div { height: 44%; gap: 1px; font-size: clamp(25px, 8vw, 60px); } }
 @media (max-aspect-ratio: 9/10) and (max-height: 640px) { .battle.with-yt .enemy > .cutin.finishcut, .with-yt .arena .cutin.finishcut { height: calc(100% - 98px); } .with-yt .battle .enemy > .cutin.finishcut div, .battle.with-yt .enemy > .cutin.finishcut div { height: 50%; gap: 1px; font-size: 25px; } }
+.cast img:not(.p-hero) { opacity: 0; transition: opacity 0.6s; } .cast img.in { opacity: 1; }
+@media (orientation: portrait) and (max-width: 560px) { .start .acts:not(.four) { grid-template-columns: 1.24fr 1fr 1fr; } }
+.rpg .postbox .toend { align-items: center; min-height: 44px; margin-top: 2px; cursor: pointer; } .rpg .postbox .toend input { margin: 0; }

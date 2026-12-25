@@ -138,7 +138,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], news = nul
     said.current[it.key] = k + 1;
     setTalk({ i: 0, lines: [[it.person ? it.id : "shihan", list[(k - 1) % list.length]]] });
   }
-  const lolo = () => { const to = goal && place(goal), say = loloAt(fid, n); setTalk({ i: 0, lines: [say && ["lolo", say], to && ["lolo", `つぎは、${to.name}だよ。${hint}。`]].filter(Boolean) }); };
+  const lolo = () => { const to = goal && place(goal), say = loloAt(fid, n); setTalk({ i: 0, lines: [say && ["lolo", say], to && ["lolo", hint.includes(to.name) ? `${hint}。行ってみよう。` : `つぎは、${to.name}だよ。${hint}。`]].filter(Boolean) }); };
   function next() {
     if (talk.i + 1 < talk.lines.length) return setTalk({ ...talk, i: talk.i + 1 });
     if (talk.asks) return;
@@ -228,16 +228,19 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], news = nul
       if (it !== seen) { seen = it; setNear(it); }
       // 札: 人の頭の上・入口・道のさき。画面の外のものは、はしに寄せて矢印にする。重なるときは、上へずらす
       if (now - solidAt > 400) { solidAt = now; const o = c.current.getBoundingClientRect(); solid = [...box.current.querySelectorAll(".me-card, .town-top .ring, .goal, .howto, .found, .pad > *")].map((x) => { const r = x.getBoundingClientRect(); return [r.left - o.left - 4, r.top - o.top - 4, r.right - o.left + 4, r.bottom - o.top + 4]; }); const q = box.current.querySelector(".placard"), r = q && +getComputedStyle(q).opacity > 0.2 && document.createRange(); s.sign = null; if (r) { r.selectNodeContents(q); const z = r.getBoundingClientRect(); s.sign = [z.left - o.left - 4, z.top - o.top - 2, z.right - o.left + 4, z.bottom - o.top + 2]; } }
-      const face = (x, y, H, q) => { const X = (x - cx) * k, Y = (y - cy) * k, T = H * k; return [X - T * q, Y - T * 0.95, X + T * q, Y - T * 0.6]; }; // 顔に札をかけない（主人公は、立ち止まっているとき）
-      const taken = [...solid, ...L.items.filter((x) => x.person).map((x) => face(...x.pos, tall(f.size, x.pos[1]), 0.12)), ...(s.way.length || s.finger || s.key[0] || s.key[1] ? [] : [face(...s.pos, tall(f.size, s.pos[1]), 0.1)])], byKey = new Map([...tags.current.children].map((x) => [x.dataset.key, x]));
+      const face = (x, y, H, q) => { const X = (x - cx) * k, Y = (y - cy) * k, T = H * k; return [X - T * q, Y - T - 2, X + T * q, Y - T * 0.6]; }; // 顔に札をかけない（主人公は、立ち止まっているとき）
+      const taken = [...solid, ...L.items.filter((x) => x.person).map((x) => face(...x.pos, tall(f.size, x.pos[1]), 0.12)), ...(s.way.length || s.finger || s.key[0] || s.key[1] ? [] : [face(...s.pos, tall(f.size, s.pos[1]), 0.13)])], byKey = new Map([...tags.current.children].map((x) => [x.dataset.key, x]));
+      const still = !(s.way.length || s.finger || s.key[0] || s.key[1]), body = (x, y, H, q, top = 1, foot = 0) => [(x - cx) * k - H * k * q, (y - cy) * k - H * k * top, (x - cx) * k + H * k * q, (y - cy) * k - H * k * foot]; // 道の札は、立っている人の体やロロにも重ねない
+      const bodies = [...L.items.filter((x) => x.person).map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.15)), ...(still ? [body(...s.pos, tall(f.size, s.pos[1]), 0.12)] : []), ...(still && mate ? [body(s.pos[0] + lx * tall(f.size, s.pos[1]), s.pos[1], tall(f.size, s.pos[1]), 0.13, 0.84, 0.46)] : [])];
       for (const x of [...L.items].sort((a, b) => (a.key === seen ? -1 : b.key === seen ? 1 : RANK[a.type] - RANK[b.type]))) {
         const el = byKey.get(x.key);
         if (!el) continue;
-        const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person || x.foe ? [x.pos[0], x.pos[1] - T - 14 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * 0.3]);
+        const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person || x.foe ? [x.pos[0], x.pos[1] - T - 24 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * 0.3]);
         const W = el.offsetWidth, Q = el.offsetHeight, px = (ax - cx) * k, py = (ay - cy) * k, off = px < -W * 0.2 ? -1 : px > w + W * 0.2 ? 1 : 0, X = Math.max(W / 2 + 8, Math.min(w - W / 2 - 8, px)), gone = (off && far) || (x.type === "box" && gap(x.pos, s.pos) > T * 1.3), show = (m) => { if (el.dataset.off !== m) el.dataset.off = m; }; // 宝箱の札は、近くまで行ってから
         if (gone) { show("far"); el.style.transform = `translate(${(X - W / 2).toFixed(1)}px, ${Math.max(8, Math.min(h - Q - 10, py - Q / 2)).toFixed(1)}px)`; continue; }
         let Y = Math.max(Q / 2 + 8, Math.min(h - Q / 2 - 10, py));
         const hit = (y) => taken.find(([a, b, c, d]) => X + W / 2 > a && X - W / 2 < c && y + Q / 2 > b && y - Q / 2 < d);
+        if (x.type === "exit" && /[lr]/.test(x.dir)) { const free = (y) => y > Q / 2 + 6 && y < h - Q / 2 - 8 && ![...taken, ...bodies].some(([a, b, c, d]) => X + W / 2 > a && X - W / 2 < c && y + Q / 2 > b && y - Q / 2 < d); for (let m = 0; m < 300; m += 6) { const y = free(Y + m) ? Y + m : free(Y - m) ? Y - m : null; if (y !== null) { Y = y; break; } } }
         for (let m = 0, dir = -1, q; m < 14 && (q = hit(Y)); m++) { Y = dir < 0 ? q[1] - Q / 2 - 1 : q[3] + Q / 2 + 1; if (Y < Q / 2 + 6) { dir = 1; Y = q[3] + Q / 2 + 1; } }
         const [a1, b1, c1, d1] = (x.key !== seen && s.sign) || []; show(X + W / 2 > a1 && X - W / 2 < c1 && Y + Q / 2 > b1 && Y - Q / 2 < d1 ? "far" : String(off)); // 地名が出ている間は、そこにかかる札を待たせる
         taken.push([X - W / 2, Y - Q / 2, X + W / 2, Y + Q / 2]);

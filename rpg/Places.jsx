@@ -114,7 +114,7 @@ export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, on
         <div className="herocard"><img src={art(save.hero)} alt="" /><div>
           <h2>{nameOf(save)}</h2><p className="lv">Lv.<b>{l.level}</b></p>
           <div className="xpbar" role="meter" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax={l.next || 1} aria-valuenow={l.into}><i style={{ width: l.next ? (l.into / l.next) * 100 + "%" : "100%" }} /></div>
-          <small>{l.next ? `次のレベルまで 経験値 ${l.next - l.into}` : "これ以上は上がりません"}</small>
+          <small>{l.next ? <>次のレベルまで<wbr /><span className="nb">あと {l.next - l.into}</span></> : "これ以上は上がりません"}</small>
           <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}</dd></div>)}</dl>
         </div></div>
         <ul className="tally">{[["道場", BELTS[beltOf(save.stars).i][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
