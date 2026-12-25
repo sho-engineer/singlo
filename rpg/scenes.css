@@ -561,3 +561,11 @@
 
 /* 技のカットインが出ている間は、「サビまで」の数字と、連続の数字を引っこめる */
 .enemy:has(.cutin) :is(.until, .chain), .arena:has(.cutin) :is(.until, .chain) { visibility: hidden; }
+
+/* 敵の残りのうち、もう届いていて、さいごの一声でほどける分 */
+.battle .hp i { position: relative; } .battle .hp i::after { content: ""; position: absolute; inset: 0 0 0 auto; width: var(--held, 0%); background: linear-gradient(90deg, #ffd66b, #fff3c4); transition: width 0.45s cubic-bezier(0.2, 0.9, 0.3, 1); }
+/* はじめから声が入っていないとき */
+.veil .slip.deaf { display: grid; gap: 12px; } .slip.deaf h2 { margin: 0; font-size: min(27px, 7.2vw); word-break: keep-all; } .slip.deaf .go { font-size: min(21px, 5.6vw); word-break: keep-all; } .slip.deaf p { margin: 0; font: 600 17px/1.75 var(--serif); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+/* 背の低いスマホ: 技の一枚絵の文字が、体力の欄にかからないように上げる */
+@media (max-aspect-ratio: 9/10) and (max-height: 640px) { .battle .enemy > .cutin { top: 13%; } }
+.deafband b { white-space: nowrap; font-size: min(46px, calc(var(--w, 1vw) * 7.4)); }

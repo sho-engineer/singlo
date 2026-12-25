@@ -59,6 +59,18 @@ export class Span {
   blow(scores, full) { const d = this.held + (scores.length ? Math.round(full * (0.08 + 0.2 * (scores.reduce((a, x) => a + x, 0) / scores.length))) : 0); this.held = 0; return d; }
 }
 
+// バーのある歌: 敵の残りは、歌の進みより先には減らない。先に届いた分はためておき、さいごのフレーズで、まとめて届く
+// 届いた力の合計は変えないので、勝ち負けは、ためても、ためなくても同じ
+export class Reserve {
+  constructor(full, start = full) { Object.assign(this, { full, start, held: 0, open: false }); }
+  // u = 歌の進み（0〜1）。戻り値 = いまは、ここまでしか減らない
+  floor(u, deep = 0) { return this.open ? 0 : Math.ceil(this.start * Math.max(0.05, 0.6 * (1 - Math.min(1, Math.max(0, u))) - deep)); }
+  cut(hp, d, u, deep = 0) { const left = Math.max(Math.min(hp, this.floor(u, deep)), hp - d); this.held += left - (hp - d); return this.open ? Math.max(0, left) : left; }
+  // さいごのフレーズ: ためた分を、いっしょに放つ
+  release() { const d = this.held; this.held = 0; this.open = true; return d; }
+  real(hp) { return Math.max(0, hp - this.held); } // ためた分も引いた、ほんとうの残り。怒り・負け・次への持ち越しは、こちらで決める
+}
+
 // ── まねっこ ───────────────────────
 // 歌い出しの高さは自由。samples: { t: 秒, p: 音の高さ（無声は NaN）}、notes: { t, len: 拍, p }、sec: 1拍の秒数
 export function matchEcho(samples, notes, sec) {

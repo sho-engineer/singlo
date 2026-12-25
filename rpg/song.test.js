@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 globalThis.localStorage = {};
 const { MINNA } = await import("./minna.js"), { JPOP, hintsFor, recall } = await import("./jpop.js"), { hits } = await import("../hits.js");
 const { CLASSICS, classicOf, classicBy, fits, newSong, putSong, loadSongs, dropSong, clock } = await import("./songbook.js");
-const { HUES, against, reach, bestFor, feelOf, WILD } = await import("./hue.js"), { hushResult, hushPower, hushPages, barHp, matchEcho, entryOf, lampOf, Span } = await import("./duel.js");
+const { HUES, against, reach, bestFor, feelOf, WILD } = await import("./hue.js"), { hushResult, hushPower, hushPages, barHp, matchEcho, entryOf, lampOf, Span, Reserve } = await import("./duel.js");
 const { STEPS, V1, V2, V3, firstOf } = await import("./story.js"), { SONGS, wholeOf } = await import("./songs.js"), { WAVES } = await import("./open.js"), { FOES } = await import("../engine/songbattle.js");
 const { pagesOf, gradeOf } = await import("../phrase.js"), { strike } = await import("./core.js"), { upgrade, progress } = await import("./save.js");
 const { rangeOf, middle, keyFor, keyOf, setKey } = await import("./range.js"), { moodOf, SCENERY } = await import("./mood.js"), { AIRS } = await import("./air.js"), { GUESTS, guestsOf, comers, CAST } = await import("./people.js");
@@ -66,6 +66,21 @@ const sing = (o, { on = () => true, sec = 120, start = 0, chorus = null, dmg = 0
   const b = new Span({ long: true }); for (let i = 0; i < 300; i++) b.tick(0.1, { on: true }); assert(!b.enough, "1番まるごとは、30秒では歌いきりにできない"); for (let i = 0; i < 110; i++) b.tick(0.1, { on: true }); assert(b.enough && b.done() && !b.done());
 }
 for (const s of battles.filter((x) => x.boss)) { const f = SONGS[s.song]; assert(f.sabi && f.lines.length === 8 && SONGS[f.sabi].lines.join() === f.lines.slice(4).join() && wholeOf(SONGS[f.sabi]) === f && wholeOf(f) === f && s.echo === s.song, s.id + ": 話のさいごは、1番まるごと"); }
+
+// バーのある歌: さいごのフレーズまで敵は倒れず、勝ち負けは、ためない数え方とまったく同じ
+{
+  let x = 7; const rnd = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648; let wins = 0, losses = 0;
+  for (let g = 0; g < 4000; g++) {
+    const full = 400 + Math.floor(rnd() * 700), start = Math.ceil(full * [1, 0.7, 0.3, 0.06][g % 4]), n = 8 + Math.floor(rnd() * 12), mean = (start / n) * (0.4 + rnd() * 1.6), p = new Reserve(full, start); let hp = start, plain = start;
+    for (let i = 0; i < n; i++) {
+      const last = i === n - 1, d = rnd() < 0.2 ? 0 : Math.round(mean * (0.5 + rnd())), was = hp; plain = Math.max(0, plain - d);
+      hp = p.cut(hp, d + (last ? p.release() : 0), i / (n - 1), rnd() < 0.1 ? 0.14 : 0); assert(hp <= was && hp >= 0, "残りは、増えない");
+      if (!last) assert(hp >= Math.floor(start * 0.05) && hp > 0, "さいごのフレーズまでは、倒れない"); assert.equal(p.real(hp), plain, "ほんとうの残りは、ためない数え方と同じ");
+    }
+    assert.equal(hp, plain); hp === 0 ? wins++ : losses++;
+  }
+  assert(wins > 500 && losses > 500);
+}
 
 // ── 歌の景色とアンコール
 assert.deepEqual([...AIRS].sort(), Object.keys(SCENERY).sort()); for (const s of [...JPOP.map((h) => ({ title: h.title, by: h.artist, hue: "fire" })), ...CLASSICS, ...Object.values(SONGS)]) assert(AIRS.includes(moodOf(s)), s.title);

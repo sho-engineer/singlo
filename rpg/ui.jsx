@@ -32,6 +32,8 @@ export const widthOf = (t) => [...t].reduce((n, c) => n + (c < "\u0100" ? 0.62 :
 const bits = (t) => { const l = t.split("\n").filter(Boolean); return l.length < 2 ? t : l.map((x, i) => (x.trim() ? <span key={i} className="nb">{x}</span> : " ")); };
 // 曲名やお題: 読点のあとと、「（」や、空白のある「〜」の前で折る
 const halves = (t) => t.replace(/([、。！？!?])(?=[^、。！？!?\s）)」』])/g, "$1\n").replace(/[^\S\n]+(?=[〜~（(「])/g, "\n \n").replace(/(\S)(?=[（(「])/g, "$1\n");
+// 敵の残りのうち、もう届いている分（さいごの一声でほどける）
+export const heldOf = (held, hp) => (held > 0 && hp > 0 ? Math.min(100, (held / hp) * 100) : 0) + "%";
 export const named = (t) => bits(halves(t));
 // その中で、いちばん長い所の幅
 export const longest = (t) => Math.max(...halves(t).split("\n").map(widthOf));

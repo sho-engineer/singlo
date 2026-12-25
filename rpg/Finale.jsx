@@ -1,6 +1,6 @@
 // 歌い終わり: 曲の札、成長、くわしい結果。勝ったときは、明るくなった舞台で見せる
 import React, { useEffect, useRef, useState } from "react";
-import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic } from "lucide-react";
+import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic, Send } from "lucide-react";
 import { NAMES } from "../technique";
 import { AXES, FEELS } from "./feel";
 import { nameOf } from "./hero";
@@ -27,7 +27,6 @@ export function Result({ r, save, children }) {
         <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         {r.word && <Word w={r.word} />}
         {r.stored && <Stored p={r.stored} />}
-        {r.ep && r.voice && <ToEnd ep={r.ep} take={r.voice} />}
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
           <i role="meter" aria-label="経験値" aria-valuemin="0" aria-valuemax={r.after.next ?? 1} aria-valuenow={r.after.next ? r.after.into : 1}><u style={{ width: (r.after.next ? r.after.into / r.after.next : 1) * 100 + "%" }} /></i>
@@ -36,11 +35,13 @@ export function Result({ r, save, children }) {
         <h3 className="orna"><MicVocal size={20} aria-hidden="true" />{r.kind === "own" ? "聴き心地" : "歌の成長"}</h3>
         {r.kind === "own" && (r.mood ? <p className="mood"><b>{FEELS[r.mood.level]}</b></p> : <p className="fine">歌声が10秒に届かず、1曲の聴き心地は測定不能です。</p>)}
         <dl className="metrics">
-          {r.acc != null && <div><dt><AudioLines aria-hidden="true" />音程</dt><dd>{pair(pct(r.was), pct(r.acc))}</dd></div>}
+          {!!r.phrases?.length && <div><dt><Send aria-hidden="true" />届いたフレーズ</dt><dd><em>{r.phrases.filter((p) => p.acc >= 0.6).length}/{r.phrases.length}</em></dd></div>}
           {r.best != null && <div><dt><Star aria-hidden="true" />最大コンボ</dt><dd>{pair(r.wasBest, r.best)}</dd></div>}
           {all > 0 && <div><dt><VolumeX aria-hidden="true" />伴奏なしで、つないだ</dt><dd><em>{kept}/{all}</em></dd></div>}
+          {r.acc != null && <div><dt><AudioLines aria-hidden="true" />音程</dt><dd>{pair(pct(r.was), pct(r.acc))}</dd></div>}
           {r.same != null && <div><dt><AudioLines aria-hidden="true" />前の自分と重なった</dt><dd><em>{pct(r.same)}</em></dd></div>}
         </dl>
+        {r.ep && r.voice && <ToEnd ep={r.ep} take={r.voice} />}
         {r.bars && <p className="note">いまの歌声を、次に歌うときのバーにしました。</p>}
         <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
         {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で、予告編をつくる</ClipButton>}

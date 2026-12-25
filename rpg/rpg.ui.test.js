@@ -144,15 +144,21 @@ try {
     const { voice } = await read(), key = keyFor(song.notes, voice), sign = (k) => "キー " + (k > 0 ? "+" + k : k), keys = page.getByRole("group", { name: "キー" });
     assert((await keys.innerText()).includes(sign(key)), sign(key));
     if (voice) { const up = key < 6 ? 1 : -1, plus = button("キーを上げる"); await plus.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); const was = await plus.boundingBox(); await button(up > 0 ? "キーを上げる" : "キーを下げる").click(); const is = await plus.boundingBox(); assert(Math.abs(was.x - is.x) < 1 && Math.abs(was.y - is.y) < 1, "キーのボタンは、押しても動かない " + JSON.stringify([was, is])); await keys.getByText("声に合わせる").waitFor(); assert((await keys.innerText()).includes(sign(key + up))); await keys.getByText("声に合わせる").click(); await keys.getByText("声に合わせた").waitFor(); assert((await keys.innerText()).includes(sign(key))); }
+    if (["b2", "e2b2", "e3b1"].includes(step.id)) { // 声がまったく入らないとき: 歌う所の5秒で止めて、大きく知らせる
+      await sing([]); await press("歌う"); await page.locator(".board").waitFor({ timeout: 20000 }); const t0 = Date.now(); await page.getByRole("heading", { name: "声が、届いていません" }).waitFor({ timeout: 20000 });
+      console.log(step.id, "声が入らないとき、知らせるまで", ((Date.now() - t0) / 1000).toFixed(1) + "秒（歌い出しの前を含む）"); await ready(400); await shot(step.id + "-deaf"); await fits(step.id + " 声が届かない"); await press("はじめから歌う"); await button("歌う").waitFor();
+    }
     await sing(song.notes.map((n) => [0.12 + n.t * sec, n.len * sec * 0.96, n.p - 12 + key])); await page.evaluate((late) => { window.withBand = true; window.lateBy = late; }, step.id === "e2b2" ? 0.2 : 0); // 第2話は、声が0.2秒遅れて届くワイヤレスのイヤホンで歌う
     await press("歌う"); await page.locator(".versus").waitFor(); await ready(250); await shot(step.id + "-versus");
     await page.locator(".board").waitFor(); await ready(2500);
     const board = await page.locator(".board").boundingBox();
     assert(board.y + board.height <= H + 1 && board.height >= 120, "音程バーが画面に収まる");
+    await page.evaluate(() => { window.__zero = null; clearInterval(window.__watch); window.__watch = setInterval(() => { const hp = document.querySelector(".foe .hp"), all = document.querySelectorAll(".phrases i").length; if (hp && all) { const past = document.querySelectorAll(".phrases .past").length; if (+hp.ariaValueNow === 0 && !window.__zero) window.__zero = [past, all]; window.__low = [+hp.ariaValueNow, +hp.ariaValueMax, past, all]; } }, 60); });
     await page.getByText("歌いつづけて").waitFor({ timeout: 90000 }); await shot(step.id + "-hush"); assert.equal(await clear(page), "", step.id);
     // 伴奏の消えている間に必殺技を押しても、歌は止まらない。つないだあとで出る
     const fin = page.locator(".vital .fin"), lit = await fin.isEnabled(); if (lit) { await fin.click({ force: true }); await page.locator(".finishcut").waitFor({ timeout: 15000 }); } console.log(step.id, lit ? "伴奏の消えている間に、必殺技を押した" : "必殺技は、まだたまっていない");
     await page.waitForFunction(() => !document.querySelector(".in-sing"), null, { timeout: 120000 }); await page.evaluate(() => { window.lateBy = 0; });
+    const zero = await page.evaluate(() => (clearInterval(window.__watch), window.__zero)); console.log(step.id, "敵の残りが0になったフレーズ", zero?.join("/")); assert(zero && zero[0] >= zero[1] - 1, "さいごのフレーズまで、敵は倒れない " + zero);
   }
   const tab = (name) => page.getByRole("tab", { name }).click(), row = (title) => page.locator(".songs .song").filter({ has: page.locator("b", { hasText: new RegExp("^" + title) }) }).first();
   async function battle(step) {
