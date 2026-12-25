@@ -14,8 +14,22 @@
       .boot { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 22px; background: linear-gradient(#3b3a6b, #a4574f 52%, #16203f 70%, #0c1530); color: #fff6e0; text-align: center; }
       .boot b { font: 400 min(15.8vw, 132px)/1.05 "Yuji First", serif; text-shadow: 0 3px 0 #7a2412, 0 6px 26px #2a0c06; white-space: nowrap; }
       .boot i { width: 132px; height: 3px; border-radius: 3px; overflow: hidden; background: #ffffff2e; } .boot i::after { content: ""; display: block; width: 40%; height: 100%; background: #f3cf86; animation: boot 1.2s ease-in-out infinite alternate; } @keyframes boot { to { transform: translateX(150%); } }
+      .boot p { margin: 0; padding: 0 16px; font: 600 min(17px, 4.7vw)/1.8 sans-serif; } .boot button { min-height: 52px; padding: 0 30px; border: 1px solid #f3cf86; border-radius: 26px; background: #a8321a; color: #fff6e0; font: 700 17px/1 sans-serif; cursor: pointer; } .boot button:focus-visible { outline: 3px solid #fff6e0; outline-offset: 3px; }
     </style>
     <script>
+      // 電波が弱くて、始めるのに要る部品を読みそこねたとき: 2回までは自動で読み直し、それでもだめなら案内を出す（題名だけの画面で止めない）
+      (function () {
+        var KEY = "rpgReload", n = 9, going = false; try { n = +sessionStorage[KEY] || 0; } catch (e) {}
+        function boot() { return document.querySelector(".boot"); }
+        function again() { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+        function say(text) { var b = boot(); if (!b || going) return; b.setAttribute("role", "alert"); b.removeAttribute("aria-label"); b.innerHTML = "<b>サビどろぼう</b><p>" + text + "</p><button type=button>もう一度、読みこむ</button>"; b.querySelector("button").onclick = again; }
+        addEventListener("error", function (e) {
+          var t = e.target; if (going || !t || !boot() || !(t.tagName === "SCRIPT" || t.rel === "stylesheet")) return;
+          if (n < 2) try { sessionStorage[KEY] = n + 1; going = true; setTimeout(function () { location.reload(); }, 700 * (n + 1)); return; } catch (x) {}
+          setTimeout(function () { say("うまく、読みこめませんでした。<br>電波のよい所で、もう一度どうぞ。"); }, 0);
+        }, true);
+        setTimeout(function () { say("読みこみに、時間がかかっています。<br>このまま待つか、もう一度どうぞ。"); }, 25000);
+      })();
       // 先に頼むのは、主人公の絵だけ。空の絵は、ボタンが出てから（遅い回線で、ボタンを待たせない）
       try { if (!/^#(singlo|remote)/.test(location.hash)) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.fetchPriority = "high"; l.href = "/rpg/" + (JSON.parse(localStorage.rpg || "{}").hero === "hero_f" ? "hero_f" : "hero_m") + ".webp"; document.head.appendChild(l); } } catch (e) {}
     </script>
