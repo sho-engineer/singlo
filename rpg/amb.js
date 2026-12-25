@@ -3,6 +3,7 @@ import { SONGS } from "./songs";
 import { band } from "./band";
 import { Se, AT } from "./se";
 import { conf } from "./config";
+import { Bgm } from "./bgm";
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 // 場所ごとの、[雨や波の大きさ, こもり具合（Hz）, 低いうなり]。どこでも、歌（約-24 LUFS）より8ほど小さく聞こえる大きさにそろえる
 const AIR = { street: [0.042, 4600, 0], shop: [0.042, 4600, 0], roof: [0.045, 4200, 0], cape: [0.045, 4200, 0], beach: [0.045, 4200, 0], counter: [0.06, 900, 0], room: [0.055, 800, 0], dojo: [0.025, 400, 0], under: [0.036, 1500, 0.015], home: [0.045, 700, 0.02], store: [0.035, 2600, 0.015], class: [0.025, 600, 0], music: [0.025, 600, 0], hall: [0.018, 500, 0.015], bath: [0.03, 700, 0], deep: [0.05, 260, 0.024], dawn: [0.07, 1600, 0] };
@@ -14,7 +15,7 @@ class Amb {
     if (!this.on) return;
     if (!this.ac) this.boot();
     if (this.ac?.state === "suspended" && !document.hidden) this.ac.resume();
-    if (this.now) this.scene(this.now, this.wet);
+    if (this.now) this.scene(this.now, this.wet, this.song);
   }
   boot() {
     const C = window.AudioContext || window.webkitAudioContext;
@@ -24,7 +25,7 @@ class Amb {
     this.noise = a.createBuffer(1, a.sampleRate * 3, a.sampleRate);
     const d = this.noise.getChannelData(0); let p = 0;
     for (let i = 0; i < d.length; i++) d[i] = p = p * 0.6 + (Math.random() * 2 - 1) * 0.4;
-    this.fx = new Se(a, 0.8, this.out);
+    this.fx = new Se(a, 0.8, this.out); this.bgm = new Bgm(a, this.out);
     const s = a.createBufferSource(); s.buffer = this.noise; s.loop = true;
     this.lp = a.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 900;
     this.air = a.createGain(); this.air.gain.value = 0;
@@ -35,9 +36,9 @@ class Amb {
     for (const f of [55, 82.6]) { const o = a.createOscillator(); o.frequency.value = f; o.connect(this.low); o.start(); }
     document.addEventListener("visibilitychange", () => (document.hidden ? a.suspend() : this.on && this.now && a.resume()));
   }
-  // 場所の音。rain = 雨が降っているか（やんだあとは波）
-  scene(name, rain = true) {
-    this.now = name; this.wet = rain;
+  // 場所の音。rain = 雨が降っているか（やんだあとは波）、song = 流す曲（なければ、雨と波だけ）
+  scene(name, rain = true, song = null) {
+    this.now = name; this.wet = rain; this.song = song;
     const a = this.ac;
     if (!a) return;
     const [v, cut, low] = AIR[name] || [0, 500, 0], t = a.currentTime, on = this.on ? 1 : 0;
@@ -45,12 +46,15 @@ class Amb {
     this.lp.frequency.setTargetAtTime(rain ? cut : Math.min(cut, 900), t, 0.3);
     this.depth.gain.setTargetAtTime(rain ? 0.05 : 0.6, t, 0.4);
     this.low.gain.setTargetAtTime(low * on, t, 0.3);
+    this.bgm.play(on && !this.held ? song : null);
   }
-  // 効果音の大きさを変えたとき
-  tune() { this.fx?.set(this.fx.level); }
-  hush() { this.stopTheme(); if (this.ac) { const t = this.ac.currentTime; this.air.gain.setTargetAtTime(0, t, 0.05); this.low.gain.setTargetAtTime(0, t, 0.05); } }
+  // 歌声を聞いている間だけ、曲を止める
+  hold(on) { this.held = on; this.bgm?.play(this.on && this.now && !on ? this.song : null, 0.35); }
+  // 効果音と曲の大きさを変えたとき
+  tune() { this.fx?.set(this.fx.level); this.bgm?.tune(); }
+  hush() { this.stopTheme(); this.bgm?.play(null, 0.35); if (this.ac) { const t = this.ac.currentTime; this.air.gain.setTargetAtTime(0, t, 0.05); this.low.gain.setTargetAtTime(0, t, 0.05); } }
   // マイクを使う画面へ行くとき
-  leave() { this.now = null; this.hush(); }
+  leave() { this.now = null; this.song = null; this.hush(); }
   // 戦いの前の太鼓。戻り値を呼ぶと止まる
   tension() { if (!this.on || !this.ac) return () => {}; const stop = this.fx.loop(0.8); return () => stop(0.3); }
   puff(at, len, vol, freq, q = 1.2, to = null) { const a = this.ac, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at; s.buffer = this.noise; s.loop = true; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, len / 4)); g.gain.exponentialRampToValueAtTime(0.0006, t + len); s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 2); s.stop(t + len + 0.05); }

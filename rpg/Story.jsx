@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X, FastForward, ChevronDown, NotebookPen, Volume2, VolumeX, ScrollText } from "lucide-react";
 import { WHO, CLUES } from "./story";
+import { tuneAt } from "./bgm";
 import { amb } from "./amb";
 import { conf, still } from "./config";
 import { HERO_NAME } from "./hero";
@@ -25,7 +26,7 @@ export function actorAt(lines, i, end) {
   if (INSIDE[bg]?.includes(who)) return null;
   return who === "mio" && end && bg === "roof" ? "mio2" : who;
 }
-export function Story({ step, name, named = true, hero, song, clues, rain, onName, onClue, onDone, onExit }) {
+export function Story({ step, name, named = true, hero, song, clues, rain, tune, onName, onClue, onDone, onExit }) {
   const [i, setI] = useState(0), [calling, setCalling] = useState(named ? name : ""), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
   const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
   // 選択肢の返事は、次の行の話し手が答える
@@ -42,7 +43,8 @@ export function Story({ step, name, named = true, hero, song, clues, rain, onNam
     onClue(act.clue);
     act.se && amb.se(act.se);
   }, [i]);
-  useEffect(() => { amb.scene(bg, wet); }, [bg, wet]);
+  const music = tuneAt(step, i, tune);
+  useEffect(() => { amb.scene(bg, wet, music); }, [bg, wet, music]);
   // 次に出てくる絵を、先に読んでおく
   useEffect(() => { if (QUIET[hero]) new Image().src = art(QUIET[hero]); ahead(step, hero); return () => amb.leave(); }, []);
   const done = () => { if (gone.current) return; gone.current = true; onDone(); };
@@ -82,7 +84,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, onNam
       {speaker === "me" && <img className={"actor me a-" + hero} src={art((!act.joy && QUIET[hero]) || hero)} alt="" />}
       {act.mem && <div className="film" aria-hidden="true"><i /><i /></div>}
       <div className="top">
-        <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
+        <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet, music); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
         <button aria-label="読んだ文を見る" onClick={() => setLog(!log)}><ScrollText size={19} /></button>
         <button aria-label="場面を飛ばす" onClick={skip}><FastForward size={18} /><span>場面を飛ばす</span></button>
         <button aria-label="表紙へもどる" onClick={onExit}><X size={20} /></button>

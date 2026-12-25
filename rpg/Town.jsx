@@ -25,7 +25,7 @@ const THING = ["tape", "bell", "box", "foe"], INK = "#11162c", GOLD = "#f3cf86",
 const VERB = { goal: "進む", man: "話す", tape: "拾う", exit: "行く", door: "入る", spot: "調べる", bell: "たどる", box: "開ける", foe: "歌う" }, ICON = { goal: DoorOpen, man: MessageCircle, tape: Search, exit: Footprints, door: DoorOpen, spot: Search, bell: Bell, box: Gift, foe: MicVocal };
 const RANK = { goal: 0, foe: 1, man: 1, tape: 2, bell: 2, box: 2, door: 3, spot: 3, exit: 4 };
 // n = 町の進みの数（save.js の progress）、away = 物語の都合で、いま町にいない人、chapter = 次に進むものが町の中にないときの案内、news = もどってきたとき、はじめに出すせりふ
-export function Town({ save, n, rain, goal, hint, chapter, away = [], news = null, onTold, onBox, onFoe, onReach, onEnter, onMeet, onTape, onMove, onErrand, onExit }) {
+export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news = null, onTold, onBox, onFoe, onReach, onEnter, onMeet, onTape, onMove, onErrand, onExit }) {
   const dawn = n === 4, quiet = still(), start = FIELDS[save.where[0]] && save.where.slice(1).every(Number.isFinite) ? save.where : ["karaoke", 800, 790];
   const [fid, setFid] = useState(start[0]), [near, setNear] = useState(null), [talk, setTalk] = useState(news && { i: 0, lines: news }), [menu, setMenu] = useState(false), [fading, setFading] = useState(false), [moved, setMoved] = useState(!!save.where[0]), [won, setWon] = useState(null);
   const c = useRef(), tags = useRef(), box = useRef(), live = useRef({}), said = useRef({});
@@ -62,7 +62,7 @@ export function Town({ save, n, rain, goal, hint, chapter, away = [], news = nul
   live.current = { items, talk, menu, save, near, fading: fading || !here, on: live.current.on };
   useEffect(() => { live.current.on = true; return () => { live.current.on = false; }; }, []);
   useEffect(() => { townAsk(save.last); }, []);
-  useEffect(() => { st.current.field = field; amb.scene(field.air, rain && !field.room); for (const id of links(field.id)) later(() => bring(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room), "low")); }, [field, rain]); // となりの場面の絵は、先に読んでおく
+  useEffect(() => { st.current.field = field; amb.scene(field.air, rain && !field.room, field.id === "beach" ? null : tune); /* 音のない浜では、曲も鳴らない */ for (const id of links(field.id)) later(() => bring(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room), "low")); }, [field, rain]); // となりの場面の絵は、先に読んでおく
 
   const save1 = () => { const s = st.current; onMove([s.field.id, Math.round(s.pos[0]), Math.round(s.pos[1])]); };
   // 場面を移る。来た道の側から入る

@@ -137,7 +137,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     Object.assign(r, { scores: [], phrases: [], techs: {}, beaten: 0, foes: [], ph, match });
     if (r.alone && window.MediaRecorder) try { r.chunks = []; r.rec = new MediaRecorder(r.stream); r.rec.ondataavailable = (e) => e.data.size && r.chunks.push(e.data); r.rec.start(); r.recAt = r.ctx.currentTime; } catch { r.rec = null; }
     setPhase("sing");
-    const later = (f, ms) => setTimeout(() => run.current === r && !r.done && f(), ms), flash = (x, ms) => { setCut(x); cutEnd = performance.now() + ms; clearTimeout(r.cutTimer); r.cutTimer = setTimeout(() => setCut(null), ms); }, telling = () => truth && (!seenAt || performance.now() - seenAt < 3000); // 本音が出ているあいだは、ほかの演出を重ねない
+    const later = (f, ms) => setTimeout(() => run.current === r && !r.done && f(), ms), flash = (x, ms) => { if (truth && seenAt && !x.tech && performance.now() - seenAt < 2000) seenAt = 0; /* 読んでいる途中の気持ちの文は、演出のあとで、もう一度見せる */ setCut(x); cutEnd = performance.now() + ms; clearTimeout(r.cutTimer); r.cutTimer = setTimeout(() => setCut(null), ms); }, telling = () => truth && (!seenAt || performance.now() - seenAt < 3000); // 本音が出ているあいだは、ほかの演出を重ねない
     const take = (r.take = (p) => { r.scores.push(p.score); r.phrases.push({ ...p, end: r.ctx.currentTime - r.recAt }); });
     r.sum = () => ({ hp, kept, hushes, clear, lost: !!fell });
     // サビに入った。町に色が戻り、歌の力が満ちる。started = サビから歌いはじめたとき（力は、これからためる）、pressed = 必殺技で入ったとき（題の一枚を先に見せる）
@@ -327,7 +327,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
             <Danger v={ui.clash} />
             <Band v={ui.clash} hide={!down && (ui.soon || ui.hush != null || !!ui.truth || !!cut)} />
             {!down && (ui.soon || ui.hush != null) && <div className="keepon" role="status"><b>{ui.hush == null ? (yt && MUTE ? "伴奏が、消える" : "声を、のみこみに来る") : "歌いつづけて"}</b>{ui.hush != null && <i><u style={{ width: ui.hush * 100 + "%" }} /></i>}</div>}
-            {ui.truth && !down && !ui.soon && ui.hush == null && <Truth feel={ui.truth} />}
+            {ui.truth && !down && !cut?.finish && !cut?.sabi && !ui.soon && ui.hush == null && <Truth feel={ui.truth} />}
             {!ui.near && <Say x={ui.said} foe={foe.name} />}
             {ui.near && !banded && !cut && !ui.truth && !ui.soon && ui.hush == null && !ui.clear && <div className="keepon loose" role="status"><b>{ui.near === "loose" ? "ほどけはじめた" : "あと少し"}</b><small>{ui.near === "loose" ? "さいごまで、歌いきれ" : "つづきも、歌おう"}</small></div>}
             {n && !cut?.sabi && <p key={"note" + n.id} className={"strike " + n.grade + (n.keep ? " big" : "")} role="status">{n.crit ? "クリティカル" : n.text}{n.power != null && <b>{n.power}</b>}</p>}

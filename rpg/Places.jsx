@@ -1,4 +1,5 @@
 // 町の施設: カラオケ夜明け・楽器工房・記憶の図書館・自分の成長
+import { amb } from "./amb";
 import { FEELS } from "./feel";
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck } from "lucide-react";
@@ -86,8 +87,8 @@ export function Library({ save, onBack, onReplay }) {
 }
 function Take({ label, take }) {
   const url = useMemo(() => URL.createObjectURL(take.blob), [take]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
-  return <div className="take"><b>{label}</b><small>{new Date(take.at).toLocaleDateString("ja-JP")}　{titleOf(take.sid)}{take.entry && `　音程 ${Math.round(take.entry.axes.acc * 100)}`}</small><audio controls src={url} aria-label={label} /></div>;
+  useEffect(() => () => { URL.revokeObjectURL(url); amb.hold(false); }, [url]);
+  return <div className="take"><b>{label}</b><small>{new Date(take.at).toLocaleDateString("ja-JP")}　{titleOf(take.sid)}{take.entry && `　音程 ${Math.round(take.entry.axes.acc * 100)}`}</small><audio controls src={url} aria-label={label} onPlay={() => amb.hold(true)} onPause={() => amb.hold(false)} onEnded={() => amb.hold(false)} /></div>;
 }
 
 // 名前と見た目。物語の途中でも変えられる

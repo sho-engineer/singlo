@@ -171,7 +171,8 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       if (combo === 20) bout.gain(20);
       if (c[1] && hp > 0) { wound(c[1]); scene.play("attack"); scene.hit(c[1] * 2); se.play("hit1", { pan: 0.35 }); look(); }
     }
-    const cutin = (x, ms) => { cutEnd = performance.now() + ms; setCut(x); timers.push(setTimeout(() => setCut((c) => (c === x ? null : c)), ms)); };
+    const reread = () => { if (truth && seenAt && performance.now() - seenAt < 2000) seenAt = 0; }; // 気持ちの文を読んでいる途中でほかの演出が出たら、終わったあとで、もう一度見せる
+    const cutin = (x, ms) => { if (x.finish) reread(); cutEnd = performance.now() + ms; setCut(x); timers.push(setTimeout(() => setCut((c) => (c === x ? null : c)), ms)); };
     const close = () => {
       over = true;
       cancelAnimationFrame(raf);
@@ -343,8 +344,9 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       const chorus = pos >= chorusAt - 0.4, fine = chorus && mood !== "shower";
       if (note !== lastNote) { lastNote = note; noteAt = now; }
       if (note?.big && now - noteAt > 1900) note = lastNote = null; // 消えた数字を残しておくと、下の文まで引っこんだままになる
-      if (truth && !seenAt && !mute && !soon && !hush && now > cutEnd && now - noteAt > 1750) { // 数字が消えてから、気持ちの文を出す
-        seenAt = now; scene.play("guard"); }
+      if (mute || soon || hush || bout.kneel) reread();
+      if (truth && !seenAt && !mute && !soon && !hush && !bout.kneel && now > cutEnd && now - noteAt > 1750) { // 数字が消えてから、気持ちの文を出す
+        seenAt = now; hold = Math.max(hold, now + 2400); scene.play("guard"); }
       scene.draw(now, { hp: hp / full, boss: step.boss, foe, dead: free ? hp <= 0 : false, calm: hush, still: quiet, rain: !fine, hero: save.hero, down: bout.kneel ? 2 : bout.peril, menace: clash.menace, rage: bout.rage && hp > 0, voice: now - voiced < 160 ? 0.35 + meter * 5 : 0, stage: step.boss && chorus ? lit(stage) : fine ? dry(stage) : stage, eat: mute ? 1 : soon ? 0.4 : 0, chorus: chorus ? 1 : 0, pale: chorus ? 0 : 1, mood });
       fx.frame(now);
       setUi({ pos, hp, held: pool ? pool.held : 0, charge, note, meter, hush, clash: cv, burst: burst && now - burst.at < 1100 ? burst : null, chorus, soon, loose: loose && now - loose < 3200 && pos < pages.at(-1).a, mute: mute ? (mute.b - pos) / (mute.b - mute.a) : null, telop: telop && !said, said, count: first - pos > 0 && first - pos <= 4 * tick ? Math.ceil((first - pos) / tick) : 0, k: page.k, heart, truth: truth && seenAt && now - seenAt < 2800 ? truth : null });
@@ -369,7 +371,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
         {phase === "sing" && <Danger v={ui.clash} />}
         <Vital hero={save.hero} name={you} lv={level} st={st} v={ui.clash} hue={song.hue} onFire={() => live.current.fire?.()} />
         {phase === "sing" && <Band v={ui.clash} hide={!down && (ui.soon || ui.mute != null || !!ui.truth || !!cut)} />}
-        {phase === "sing" && ui.truth && !down && !ui.soon && ui.mute == null && <Truth feel={ui.truth} />}
+        {phase === "sing" && ui.truth && !down && !cut?.finish && !ui.soon && ui.mute == null && <Truth feel={ui.truth} />}
         {phase === "sing" && !ui.loose && <Say x={ui.said} foe={step.enemy} />}
         {phase === "sing" && ui.loose && !banded && !cut && !ui.truth && !ui.soon && ui.mute == null && <div className="keepon loose" role="status"><b>ほどけはじめた</b><small>さいごまで、歌いきれ</small></div>}
         {phase === "sing" && !down && (ui.soon || ui.mute != null) && <div className="keepon" role="status"><b>{ui.mute == null ? "伴奏が、消える" : "歌いつづけて"}</b>{ui.mute != null && <i><u style={{ width: ui.mute * 100 + "%" }} /></i>}</div>}
