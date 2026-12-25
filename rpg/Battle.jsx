@@ -5,6 +5,7 @@ import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Headphones, Volume2, Mic, Minus, Plus, Pause, AudioLines, RotateCcw } from "lucide-react";
 import { Ear } from "./ear";
+import { Lag } from "./lag";
 import { pageBoard, pageLayout, rectsOf } from "../pitch";
 import { pagesOf, phraseAccuracy, gradeOf, TechCounter } from "../phrase";
 import { Fx, TECH_COLOR } from "../fx";
@@ -261,33 +262,41 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       const a = board.current.getBoundingClientRect(), b = fxc.current.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
       return { ...geo, x: (t) => geo.x(t) + dx, y: (p) => geo.y(p) + dy, w: geo.w + dx };
     };
+    // 声の遅れ（ワイヤレスのイヤホンなど）は、歌とメロディを重ねて見つけ、時刻だけを直す
+    const lag = new Lag(song, bps, key), raws = []; let lagAt = 0;
+    const take = ({ at, pitch, rms }) => {
+      const heardAt = at - lag.slip * bps, n = song.notes.find((x) => heardAt >= x.t && heardAt < x.t + x.len);
+      if (n) {
+        let e = (pitch - n.p - key) * 100, oct = 0;
+        if (Math.abs(e) > 650) { oct = Math.round(e / 1200); e -= 1200 * oct; }
+        const ok = Number.isFinite(e);
+        frames.push({ t: heardAt, n, e: ok ? e : NaN, rms, oct });
+        samples.push({ t: heardAt / bps, p: ok ? e / 100 : NaN, q: n.p /* 目標からのずれで渡す: メロディの動きを技と数えないため */ });
+        if (ok) {
+          if (heardAt - n.t > 0.15) errors.push(e);
+          if (!hits.has(n)) hits.set(n, []);
+          hits.get(n).push({ t: heardAt, error: e, hit: Math.abs(e) <= 60, duration: bps * 0.075 });
+        }
+      } else if (samples.length && Number.isFinite(samples.at(-1).p)) samples.push({ t: heardAt / bps, p: NaN });
+      return !!n && Number.isFinite(pitch) && hits.get(n)?.at(-1)?.hit;
+    };
     function frame(now) {
       if (over) return;
       raf = requestAnimationFrame(frame);
       if (held) return;
       if (fell) { if (now - lastDraw < 30) return; lastDraw = now; clash.react(now); scene.draw(now, { hp: hp / full, boss: step.boss, foe, hero: save.hero, still: quiet, down: 2, stage, pale: 1, eat: 0.75, rage: true }); return setUi((u) => ({ ...u, fell: true, clash: null, note: null, burst: null, soon: false, mute: null, truth: null, loose: false, telop: false })); }
-      const pos = eng.beat(), delay = (ctx.outputLatency || ctx.baseLatency || 0) + 0.03, heardAt = pos - delay * bps; // 出力の遅れと、解析の窓の半分
+      const pos = eng.beat(), delay = (ctx.outputLatency || ctx.baseLatency || 0) + 0.03; // 出力の遅れと、解析の窓の半分
+      let heardAt = pos - (delay + lag.slip) * bps;
       if (now - lastMic > 40) {
         const dt = Math.min(0.2, (now - lastMic) / 1000), beat = Math.floor(heardAt * 4);
         lastMic = now;
         for (const { back, pitch, rms } of ear.read()) {
-        const heardAt = pos - (delay + back) * bps, n = song.notes.find((x) => heardAt >= x.t && heardAt < x.t + x.len);
-        meter = rms;
-        if (Number.isFinite(pitch) && meter > 0.008) voiced = now;
-        if (n) {
-          let e = (pitch - n.p - key) * 100, oct = 0;
-          if (Math.abs(e) > 650) { oct = Math.round(e / 1200); e -= 1200 * oct; }
-          const ok = Number.isFinite(e);
-          frames.push({ t: heardAt, n, e: ok ? e : NaN, rms, oct });
-          samples.push({ t: heardAt / bps, p: ok ? e / 100 : NaN, q: n.p /* 目標からのずれで渡す: メロディの動きを技と数えないため */ });
-          if (ok) {
-            if (heardAt - n.t > 0.15) errors.push(e);
-            if (!hits.has(n)) hits.set(n, []);
-            hits.get(n).push({ t: heardAt, error: e, hit: Math.abs(e) <= 60, duration: bps * 0.075 });
-          }
-        } else if (samples.length && Number.isFinite(samples.at(-1).p)) samples.push({ t: heardAt / bps, p: NaN });
-        onNote = !!n && Number.isFinite(pitch) && hits.get(n)?.at(-1)?.hit;
+          const x = { at: pos - (delay + back) * bps, pitch, rms };
+          meter = rms; if (Number.isFinite(pitch) && meter > 0.008) voiced = now;
+          raws.push(x); lag.add(x.at, pitch); onNote = take(x);
         }
+        // 遅れが見つかったら、ここまでの声も、正しい時刻で並べ直す（技の数は、そのまま残す）
+        if (now - lagAt > 900) { lagAt = now; if (lag.update()) { heardAt = pos - (delay + lag.slip) * bps; frames.length = errors.length = 0; hits.clear(); samples = []; raws.forEach(take); samples = []; counter.restart(); } }
         // 敵の番。間奏・伴奏の消える間・場面の演出の間は、動かない
         if (!begun && pos > first - 2.5 * tick) { begun = true; bout.begin(); }
         if (hp <= 0) bout.endless = true; // ほどけはじめたあとは、もう負けない

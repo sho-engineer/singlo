@@ -26,3 +26,25 @@ export const lapWatch = () => {
   }, 100);
 };
 export const laps = (page) => page.evaluate(() => Object.entries(JSON.parse(sessionStorage.laps || "{}")).filter(([, x]) => x.n > 1).map(([k, x]) => `${k} ${x.n}回 ${x.eg}`).join("、"));
+// にせのマイク。声は、アプリの音と同じ時計で鳴らす（別の時計で鳴らすと、端末が重いときに声だけが1秒近く遅れ、点が下がって見える）
+// window.sing = [[開始秒, 長さ, 音の高さ, 大きさ], ...]（マイクがつながった時刻から）、withBand = 伴奏の鳴りだしから、room = 部屋の音の大きさ、lateBy = わざと遅らせる秒
+export const fakeMic = () => {
+  const CS = AudioContext.prototype.createMediaStreamSource, CA = AudioContext.prototype.createAnalyser, born = new WeakMap();
+  const tone = (ctx, from) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), room = window.room || 0, t0 = from + (window.lateBy || 0), at = (t) => Math.max(ctx.currentTime, t);
+    o.type = "triangle"; g.gain.value = room; o.connect(g); o.start();
+    for (const [a, len, p, v = 0.4] of window.sing || []) { if (t0 + a + len <= ctx.currentTime) continue; o.frequency.setValueAtTime(440 * 2 ** ((p - 69) / 12), at(t0 + a)); g.gain.setValueAtTime(v, at(t0 + a)); g.gain.setValueAtTime(room, at(t0 + a + len)); }
+    return g;
+  };
+  navigator.mediaDevices.getUserMedia = async () => {
+    const c = new AudioContext(), dest = c.createMediaStreamDestination(); await c.resume();
+    const v = tone(c, c.currentTime); v.connect(dest); (window.voices ||= []).push([c, dest, v]); // 録音のほうは、こちらの声を使う
+    born.set(dest.stream, window.withBand ? 0 : performance.now()); return dest.stream;
+  };
+  AudioContext.prototype.createAnalyser = function () { window.bandAt = [this, this.currentTime]; return CA.call(this); }; // 耳は、伴奏の鳴りだしの直前に作られる
+  AudioContext.prototype.createMediaStreamSource = function (stream) {
+    const b = born.get(stream); if (b == null) return CS.call(this, stream);
+    const band = window.bandAt?.[0] === this ? window.bandAt[1] : this.currentTime; window.bandAt = null; if (b === 0) window.withBand = false;
+    return tone(this, b === 0 ? band : this.currentTime - (performance.now() - b) / 1000);
+  };
+};

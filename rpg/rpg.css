@@ -6,7 +6,7 @@
 .rpg-door b { font: 400 clamp(25px, 5vw, 40px)/1.25 "Dela Gothic One", sans-serif; }
 .rpg-door small { color: #a93414; font-weight: 800; }
 
-.rpg { --serif: "Shippori First", "Shippori Mincho B1", "Yu Mincho", serif; --paper: #ffedc6; --ink: #0c1530; --panel: linear-gradient(#16223c, #0a1228); --well: #ffffff0f; --field: #060d1f; --line: #ecc784; --thin: #ecc78455; --red: #c23c17; --coral: #ff9e78; --mint: #8ef6d6; --gold: #f3cf86; position: fixed; inset: 0; z-index: 50; overflow: hidden; color: var(--paper); background: #101a35; font-weight: 600; line-height: 1.7; }
+.rpg { --serif: "Shippori First", "Shippori Mincho B1", "Yu Mincho", serif; --paper: #ffedc6; --ink: #0c1530; --panel: linear-gradient(#16223c, #0a1228); --well: #ffffff0f; --field: #060d1f; --line: #ecc784; --thin: #ecc78455; --red: #c23c17; --coral: #ff9e78; --mint: #8ef6d6; --gold: #f3cf86; position: fixed; inset: 0; z-index: 50; overflow: hidden; overflow: clip; color: var(--paper); background: #101a35; font-weight: 600; line-height: 1.7; }
 .rpg h1, .rpg h2, .rpg .nm { font-family: var(--serif); font-weight: 800; margin: 0; line-height: 1.3; }
 .rpg p { margin: 0; }
 .rpg button { border-radius: 6px; min-height: 44px; }

@@ -2,7 +2,7 @@
 // EP=1 / 2 / 3 で1話だけ、EP=4 で町の中だけ（何も付けなければ全部を続けて）。FROM=場面の番号 で途中から。W H SHOT BASE CHROME も使える
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, laps, lapWatch, plain } from "./check.js";
+import { clear, fakeMic, laps, lapWatch, plain } from "./check.js";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story.js";
 import { SONGS } from "./songs.js";
 import { CLASSICS } from "./songbook.js";
@@ -17,23 +17,7 @@ try {
   page.on("pageerror", (e) => errors.push(String(e)));
   // 音源・歌詞・声を外へ送らないこと: この画面が開く先を全部みる
   page.on("request", (r) => { if (!r.url().startsWith(process.env.BASE || "http://localhost:3000") && !/^(data|blob):/.test(r.url())) out.push(r.url()); });
-  // window.sing = [[開始秒, 長さ, 音の高さ, 大きさ], ...]: マイクがつながった時刻からの歌
-  await page.addInitScript(lapWatch);
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      const c = new AudioContext(), dest = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain();
-      await c.resume();
-      o.type = "triangle"; g.gain.value = 0; o.connect(g).connect(dest); o.start();
-      const go = () => { const t0 = c.currentTime; for (const [a, len, p, v = 0.4] of window.sing || []) {
-        o.frequency.setValueAtTime(440 * 2 ** ((p - 69) / 12), t0 + a);
-        g.gain.setValueAtTime(v, t0 + a);
-        g.gain.setValueAtTime(0, t0 + a + len);
-      } };
-      if (window.withBand) { window.withBand = false; const make = AudioContext.prototype.createAnalyser; AudioContext.prototype.createAnalyser = function () { AudioContext.prototype.createAnalyser = make; go(); return make.call(this); }; } // 伴奏の鳴りだしに合わせて歌う（人が伴奏を聴いて歌うのと同じ。端末の遅さで、歌い出しがずれない）
-      else go();
-      return dest.stream;
-    };
-  });
+  await page.addInitScript(lapWatch); await page.addInitScript(fakeMic);
   // 途中の話から始めるとき: 前の話までを終えた保存
   if (EP > 1 || FROM > 0) {
     const at = FROM > 0 ? FROM : EP > MADE ? STEPS.length : firstOf(EP), past = STEPS.slice(0, at);
@@ -42,7 +26,7 @@ try {
   }
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k), sing = (l) => page.evaluate((l) => (window.sing = l), l);
-  const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg, .slip, .sheet, .leaf")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "hidden")), "横にはみ出さない: " + n) || assert.equal(await clear(page), "", n);
+  const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg, .slip, .sheet, .leaf")].every((e) => e.scrollWidth <= e.clientWidth + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX))), "横にはみ出さない: " + n) || assert.equal(await clear(page), "", n);
   const button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name, o) => button(name).click(o);
   const ready = (ms) => page.waitForTimeout(ms);
 
@@ -160,13 +144,13 @@ try {
     const { voice } = await read(), key = keyFor(song.notes, voice), sign = (k) => "キー " + (k > 0 ? "+" + k : k), keys = page.getByRole("group", { name: "キー" });
     assert((await keys.innerText()).includes(sign(key)), sign(key));
     if (voice) { const up = key < 6 ? 1 : -1; await button(up > 0 ? "キーを上げる" : "キーを下げる").click(); await keys.getByText("声に合わせる").waitFor(); assert((await keys.innerText()).includes(sign(key + up))); await keys.getByText("声に合わせる").click(); await keys.getByText("声に合わせた").waitFor(); assert((await keys.innerText()).includes(sign(key))); }
-    await sing(song.notes.map((n) => [0.12 + n.t * sec, n.len * sec * 0.96, n.p - 12 + key])); await page.evaluate(() => { window.withBand = true; });
+    await sing(song.notes.map((n) => [0.12 + n.t * sec, n.len * sec * 0.96, n.p - 12 + key])); await page.evaluate((late) => { window.withBand = true; window.lateBy = late; }, step.id === "e2b2" ? 0.2 : 0); // 第2話は、声が0.2秒遅れて届くワイヤレスのイヤホンで歌う
     await press("歌う"); await page.locator(".versus").waitFor(); await ready(250); await shot(step.id + "-versus");
     await page.locator(".board").waitFor(); await ready(2500);
     const board = await page.locator(".board").boundingBox();
     assert(board.y + board.height <= H + 1 && board.height >= 120, "音程バーが画面に収まる");
     await page.getByText("歌いつづけて").waitFor({ timeout: 90000 }); await shot(step.id + "-hush"); assert.equal(await clear(page), "", step.id);
-    await page.waitForFunction(() => !document.querySelector(".in-sing"), null, { timeout: 120000 });
+    await page.waitForFunction(() => !document.querySelector(".in-sing"), null, { timeout: 120000 }); await page.evaluate(() => { window.lateBy = 0; });
   }
   const tab = (name) => page.getByRole("tab", { name }).click(), row = (title) => page.locator(".songs .song").filter({ has: page.locator("b", { hasText: new RegExp("^" + title) }) }).first();
   async function battle(step) {

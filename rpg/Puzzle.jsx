@@ -5,7 +5,7 @@ import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { voiceLock, sameWord } from "./core";
 import { beat } from "./Echo";
-import { Backdrop, art, told } from "./ui";
+import { Backdrop, art, tallScreen, told } from "./ui";
 
 const DONE = { word: "読めた", program: "わかった", lips: "読めた", crowd: "見つけた" };
 export function Puzzle({ step, onSolve, onExit }) {
@@ -219,11 +219,12 @@ function Lips({ step, onRight, onWrong }) {
   );
 }
 // 満員の客席。笑っている口は光り、ひとりだけ、光っていない
-const ROWS = 6, COLS = 9, QUIET = [1, 3]; // うしろから2列目、左から4番目
+const ROWS = 6, QUIET = [1, 3]; // うしろから2列目、左から4番目
 function Crowd({ onRight, onWrong }) {
+  const [cols] = useState(() => (tallScreen() ? 7 : 9)); // 縦の画面では、指で押せる大きさにする
   return (
-    <div className="crowd" role="group" aria-label="客席">
-      {Array.from({ length: ROWS }, (_, r) => <div key={r} style={{ "--r": r }}>{Array.from({ length: COLS }, (_, c) => { const odd = r === QUIET[0] && c === QUIET[1], v = (r * 7 + c * 5) % 4; return (
+    <div className="crowd" style={{ "--n": cols }} role="group" aria-label="客席">
+      {Array.from({ length: ROWS }, (_, r) => <div key={r} style={{ "--r": r }}>{Array.from({ length: cols }, (_, c) => { const odd = r === QUIET[0] && c === QUIET[1], v = (r * 7 + c * 5) % 4; return (
         <button key={c} className={"seat h" + v + (odd ? " odd" : "")} style={{ "--d": ((r * 13 + c * 29) % 17) * 0.05 + "s" }} aria-label={`うしろから${r + 1}列目、左から${c + 1}番目${odd ? "　口が光っていない" : ""}`} onClick={() => (odd ? onRight() : onWrong("この人は、笑っている。"))}>
           <svg viewBox="0 0 60 60" aria-hidden="true"><path className="body" d="M4 60Q6 43 22 40V34H38V40Q54 43 56 60Z" /><ellipse className="head" cx="30" cy="21" rx="14.5" ry="17" /><path className="hair" d={["M14 22Q12 3 30 3Q48 3 46 22Q43 11 30 11Q17 11 14 22Z", "M13 34Q9 3 30 3Q51 3 47 34L43 20Q38 11 30 11Q21 11 17 20Z", "M15 18Q16 4 30 4Q45 4 45 18Q38 9 30 12Q22 9 15 18Z", "M14 21Q13 3 31 3Q47 4 46 19Q54 20 53 37Q46 31 46 21Q40 10 30 11Q18 11 14 21Z"][v]} />
             {odd ? <path className="shut" d="M24.5 29H35.5" /> : <path className="laugh" d="M21 25H39Q38 36 30 36Q22 36 21 25Z" />}</svg>

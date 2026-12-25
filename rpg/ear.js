@@ -7,7 +7,7 @@ export class Ear {
   constructor(ctx, stream, { gate, hop = 0.04 } = {}) {
     this.ctx = ctx; this.gate = gate; this.hop = hop; this.next = null; this.buf = new Float32Array(KEEP);
     this.an = ctx.createAnalyser(); this.an.fftSize = KEEP;
-    ctx.createMediaStreamSource(stream).connect(this.an);
+    this.src = ctx.createMediaStreamSource(stream); this.src.connect(this.an); // つかんでおく（離すと、ブラウザに片づけられることがある）
   }
   // たまっている分は読まずに、いまから測りはじめる
   skip() { this.next = null; }
