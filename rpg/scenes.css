@@ -554,3 +554,10 @@
   .battle.in-sing .foe > small, .openb.in-sing .foe > small { display: none; } .battle .enemy > .strike { animation-name: strike-low; } .battle:not(.with-yt).in-sing .enemy > .strike.big, .openb.in-sing:not(.with-yt) .battle .enemy > .strike.big { top: 74px; }
   .battle .enemy:has(> .truth) > .strike, .battle .enemy:has(> .cutin) > .telop { visibility: hidden; }
 }
+/* キーの値の欄は、いつも同じ幅。押すたびに ＋ − が動かないように */
+.rpg .keys > span, .rpg .keys .fit { box-sizing: border-box; width: 88px; min-width: 88px; height: 48px; min-height: 0; padding: 0; font-weight: 600; border: 0; margin: 0; font-size: 14px; line-height: 1.45; text-align: center; display: grid; align-content: center; justify-items: center; } .rpg .keys small { margin: 0; line-height: 1.45; }
+/* さがした動画の題名も、言葉の途中で折らない */
+.finder li button > span { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 技のカットインが出ている間は、「サビまで」の数字を引っこめる */
+.enemy:has(.cutin) .until, .arena:has(.cutin) .until { visibility: hidden; }

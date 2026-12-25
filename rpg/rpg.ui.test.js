@@ -143,7 +143,7 @@ try {
     // キーは、覚えた声の高さに合わせてある。手で変えると曲ごとに覚え、押せば声に合わせた値へ戻る
     const { voice } = await read(), key = keyFor(song.notes, voice), sign = (k) => "キー " + (k > 0 ? "+" + k : k), keys = page.getByRole("group", { name: "キー" });
     assert((await keys.innerText()).includes(sign(key)), sign(key));
-    if (voice) { const up = key < 6 ? 1 : -1; await button(up > 0 ? "キーを上げる" : "キーを下げる").click(); await keys.getByText("声に合わせる").waitFor(); assert((await keys.innerText()).includes(sign(key + up))); await keys.getByText("声に合わせる").click(); await keys.getByText("声に合わせた").waitFor(); assert((await keys.innerText()).includes(sign(key))); }
+    if (voice) { const up = key < 6 ? 1 : -1, plus = button("キーを上げる"); await plus.scrollIntoViewIfNeeded(); await page.waitForTimeout(250); const was = await plus.boundingBox(); await button(up > 0 ? "キーを上げる" : "キーを下げる").click(); const is = await plus.boundingBox(); assert(Math.abs(was.x - is.x) < 1 && Math.abs(was.y - is.y) < 1, "キーのボタンは、押しても動かない " + JSON.stringify([was, is])); await keys.getByText("声に合わせる").waitFor(); assert((await keys.innerText()).includes(sign(key + up))); await keys.getByText("声に合わせる").click(); await keys.getByText("声に合わせた").waitFor(); assert((await keys.innerText()).includes(sign(key))); }
     await sing(song.notes.map((n) => [0.12 + n.t * sec, n.len * sec * 0.96, n.p - 12 + key])); await page.evaluate((late) => { window.withBand = true; window.lateBy = late; }, step.id === "e2b2" ? 0.2 : 0); // 第2話は、声が0.2秒遅れて届くワイヤレスのイヤホンで歌う
     await press("歌う"); await page.locator(".versus").waitFor(); await ready(250); await shot(step.id + "-versus");
     await page.locator(".board").waitFor(); await ready(2500);

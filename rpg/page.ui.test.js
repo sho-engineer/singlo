@@ -45,7 +45,7 @@ try {
     await p2.reload(); await p2.getByText("どこまで進んだか").waitFor(); // 入ったまま
     await p2.getByRole("button", { name: "入口" }).click(); await p2.getByText("この端末", { exact: true }).waitFor(); await p2.getByRole("button", { name: "端末を追加できるようにする" }).click(); await p2.getByText("受付中").waitFor(); assert(await p2.evaluate(() => document.querySelector(".office").scrollWidth <= innerWidth));
     await p2.getByRole("button", { name: "出る" }).click(); await p2.getByRole("button", { name: "Face ID・指紋で入る" }).click(); await p2.getByText("どこまで進んだか").waitFor(); assert.equal(await p2.evaluate(async (k) => (await fetch("/api/stats", { credentials: "omit", headers: { "x-office": "1", Authorization: "Bearer " + k } })).status, process.env.FEEDBACK_KEY), 401, "鍵だけでは読めない"); await p2.getByRole("button", { name: /届いた声/ }).click();
-    await p2.getByText("第2話が待ち遠しい").first().waitFor();
+    await p2.getByText("第2話が待ち遠しい").first().waitFor(); assert.match((await p2.locator(".mails small").first().innerText()).replace(/\u200b/g, ""), /第1話　.+　日本語/, "どの場面で書いたかが、名前で分かる");
     await p2.getByRole("button", { name: "集計", exact: true }).click(); await p2.getByText("どこまで進んだか").waitFor();
     for (const n of ["今日", "90日", "7日"]) await p2.getByRole("button", { name: n, exact: true }).click();
     assert(await p2.evaluate(() => { const o = document.querySelector(".office"); return o.scrollWidth <= o.clientWidth; }), "横にはみ出さない");
