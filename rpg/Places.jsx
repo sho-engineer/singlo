@@ -61,7 +61,7 @@ export function Library({ save, onBack, onReplay }) {
         {takes.first ? <>
           <Take label="はじめての歌声" take={takes.first} />{takes.last && <Take label="いちばん新しい歌声" take={takes.last} />}
           <button className="quietbtn" onClick={async () => { await dropTakes(); setTakes({}); }}><Trash2 size={16} />この端末から歌声を消す</button>
-        </> : <p>まだありません。「夜明けのうた」を歌うときに、残すかどうかを選べます。</p>}
+        </> : <p>まだありません。話のさいごの戦いで、残すかどうかを選べます。</p>}
       </section>
       <section className="notebook"><h2>手帳（{save.clues.length} / {Object.keys(CLUES).length}）</h2>
         <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", name)}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul></section>

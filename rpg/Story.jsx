@@ -4,6 +4,7 @@ import { X, FastForward, ChevronDown, NotebookPen, Volume2, VolumeX, ScrollText 
 import { WHO, CLUES } from "./story";
 import { amb } from "./amb";
 import { conf, still } from "./config";
+import { HERO_NAME } from "./hero";
 import { Backdrop, art } from "./ui";
 import { NOBODY, ahead } from "./later";
 
@@ -24,12 +25,12 @@ export function actorAt(lines, i, end) {
   if (INSIDE[bg]?.includes(who)) return null;
   return who === "mio" && end && bg === "roof" ? "mio2" : who;
 }
-export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onExit }) {
-  const [i, setI] = useState(0), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
+export function Story({ step, name, named = true, hero, song, clues, rain, onName, onClue, onDone, onExit }) {
+  const [i, setI] = useState(0), [calling, setCalling] = useState(named ? name : ""), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
   const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
   // 選択肢の返事は、次の行の話し手が答える
   const speaker = reply ? lines[i + 1]?.[0] ?? who : who, bg = lines.slice(0, i + 1).findLast((l) => l[2]?.bg)?.[2].bg || "street";
-  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = still() || !conf().text, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, actor = actorAt(lines, i, step.id === "end");
+  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = still() || !conf().text, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, naming = full && act.name && onName, actor = actorAt(lines, i, step.id === "end");
   useEffect(() => {
     setTyped({ text, n: 0 });
     if (quiet) return;
@@ -54,15 +55,23 @@ export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onE
   function tap() {
     if (log) return setLog(false);
     if (!full) return setTyped({ text, n: text.length });
-    if (ask) return;
+    if (ask || naming) return;
     setReply(null);
     i + 1 < lines.length ? setI(i + 1) : done();
   }
   useEffect(() => {
-    const k = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) { e.preventDefault(); tap(); } };
+    const k = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button, input")) { e.preventDefault(); tap(); } };
     addEventListener("keydown", k);
     return () => removeEventListener("keydown", k);
   });
+  // 名前を聞かれる行（name）。まだ名乗っていない人が場面を飛ばしたら、そこまで進んで止まる。もう一度飛ばせば、はじめの名前のまま進む
+  const answer = (e) => { e.preventDefault(); onName(calling.trim() || HERO_NAME[hero]); setI(i + 1); };
+  function skip() {
+    const k = named || !onName ? -1 : lines.findIndex((l, j) => j > i && l[2]?.name);
+    lines.slice(0, k < 0 ? undefined : k).forEach((l) => onClue(l[2]?.clue));
+    if (k < 0) return done();
+    setReply(null); setI(k);
+  }
   const label = speaker === "me" ? name : WHO[speaker], pan = INSIDE[bg]?.includes(speaker) ? 74 : act.pan ?? (INSIDE[bg] && actor ? 20 : undefined);
   if (act.cg) return <div className="rpg story cg" onClick={tap}><Backdrop name={act.cg + (hero === "hero_m" ? "_m" : "_f")} /></div>;
   return (
@@ -75,15 +84,19 @@ export function Story({ step, name, hero, song, clues, rain, onClue, onDone, onE
       <div className="top">
         <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
         <button aria-label="読んだ文を見る" onClick={() => setLog(!log)}><ScrollText size={19} /></button>
-        <button aria-label="場面を飛ばす" onClick={() => { lines.forEach((l) => onClue(l[2]?.clue)); done(); }}><FastForward size={18} /><span>場面を飛ばす</span></button>
+        <button aria-label="場面を飛ばす" onClick={skip}><FastForward size={18} /><span>場面を飛ばす</span></button>
         <button aria-label="表紙へもどる" onClick={onExit}><X size={20} /></button>
       </div>
       {fresh && <p className="found" role="status"><NotebookPen size={17} />手帳に書きとめた「{CLUES[fresh][0]}」</p>}
       {ask && <div className="asks">{act.ask.map(([a, b, m]) => <button key={a} onClick={() => setReply(b)}>{(hero === "hero_m" && m) || a}</button>)}</div>}
+      {naming && <form className="asks naming" onSubmit={answer}>
+        <label><span>名前</span><input value={calling} maxLength={8} placeholder={HERO_NAME[hero]} autoComplete="off" enterKeyHint="done" onChange={(e) => setCalling(e.target.value)} /></label>
+        <button>「{calling.trim() || HERO_NAME[hero]}です」</button>
+      </form>}
       <div className={"talkbox" + (speaker ? " by-" + speaker : " narr")} onClick={tap}>
         {label && <b className={"nm " + speaker}>{label}</b>}
         <p aria-live="polite" aria-label={text}>{quiet ? text : <><span>{text.slice(0, shown)}</span><span className="rest" aria-hidden="true">{text.slice(shown)}</span></>}</p>
-        {full && !ask && !act.cut && <ChevronDown className="more" size={22} />}
+        {full && !ask && !naming && !act.cut && <ChevronDown className="more" size={22} />}
       </div>
       {log && <div className="veil" onClick={tap}><section className="slip backlog" role="dialog" aria-label="読んだ文">{lines.slice(0, i + 1).filter((l) => l[1]).map((l, k) => <p key={k}><b>{l[0] === "me" ? name : WHO[l[0]] || ""}</b><span>{textOf(l, info)}</span></p>)}</section></div>}
     </div>

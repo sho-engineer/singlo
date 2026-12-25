@@ -31,7 +31,7 @@ export function Game({ g }) {
     <div className="two">
       <section><h2>戦いの勝ち負け</h2><p className="sub">回数です。同じ人が何度も挑めば、その数だけ増えます。</p><div className="scroll"><table><thead><tr><th scope="col"></th><th scope="col">勝ち</th><th scope="col">負け</th><th scope="col">とばした</th><th scope="col">勝率</th></tr></thead><tbody>{fights.map((s) => { const w = v("win:" + s.id), l = v("lose:" + s.id); return <tr key={s.id}><th scope="row">{s.ep}話　{s.name}</th><td>{num(w)}</td><td>{num(l)}</td><td>{num(v("pass:" + s.id))}</td><td>{pct(w, w + l)}</td></tr>; })}</tbody></table></div></section>
       <Bars title="どの歌で戦ったか" note="回数です。曲名は集めていません。" rows={[["YouTube・自分の曲", "own"], ["みんなの歌", "minna"], ["ゲームの歌", "game"], ["声が入らなかった", "quiet"]].map(([t, k]) => [t, v("song:" + k), pct(v("song:" + k), ["own", "minna", "game", "quiet"].reduce((a, x) => a + v("song:" + x), 0))])} />
-      <Bars title="つまずいた所" note="台数です。1台につき1回だけ数えます。" of={Math.max(1, start)} rows={[["マイクを使えなかった", "mic:no"], ["YouTubeの動画を開けなかった", "yt:no"]].map(([t, k]) => [t, v(k), pct(v(k), start)])} />
+      <Bars title="つまずいた所" note="台数です。1台につき1回だけ数えます。" of={Math.max(1, start)} rows={[["マイクを使えなかった", "mic:no"], ["YouTubeの動画を開けなかった", "yt:no"], ["15秒の動画をつくれなかった", "clip:no"]].map(([t, k]) => [t, v(k), pct(v(k), start)])} />
       <Table title="だれが、どこから来たか" dim="src" names={SRC} g={g} note="ゲームのURLの最後に ?from=t01 のように付けて配ると、その名前ごとに、どこで止まったかが分かれます（半角英数字）。" />
       <Table title="端末" dim="dev" names={DEV} g={g} />
     </div></section>;

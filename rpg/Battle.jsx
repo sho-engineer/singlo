@@ -245,10 +245,10 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       if (entry) entry.best = best;
       // 録音は、メモリーの中だけ。端末に残すのは、本人が選んだときだけ
       const tape = rec ? new Promise((ok) => rec.addEventListener("stop", () => ok(new Blob(chunks, { type: rec.mimeType })), { once: true })) : null, top = done.filter((d) => d.acc != null && !d.verse).sort((a, b) => b.acc - a.acc)[0];
-      if (tape && consent && heard) tape.then((b) => b.size && keepTake(song.id, key, b, entry));
+      const stored = tape && consent && heard ? tape.then((b) => b.size > 0 && keepTake(song.id, key, b, entry)) : null;
       setCut(null);
       setUi((u) => ({ ...u, hp }));
-      const count = save.log.filter((r) => r.sid === song.id).length + 1, say = heard && !fell ? afterword({ id: step.id, count, acc: entry?.axes.acc, wasAcc: was?.axes.acc, kept: [kept, quiets.length] }) : null, out = { voice: won && tape ? { blob: tape, end: top?.end, title: song.title } : null, word: say && { ...say, ask: song.rpg ? null : askTalk("after", { title: song.title, by: song.artist }, { id: free ? "free" : step.id, fact: say.fact }) }, kind: "bar", title: song.title, by: song.rpg ? null : song.artist, free: !!free, won, heard, phrases: done, left: hp, full, best, gain, after, from: level, acc: entry?.axes.acc, was: was?.axes.acc, wasBest: was?.best, advice: battleAdvice(done, errors), kept: [kept, quiets.length], first: count === 1, count, hue: song.hue, lost: !!fell };
+      const count = save.log.filter((r) => r.sid === song.id).length + 1, say = heard && !fell ? afterword({ id: step.id, count, acc: entry?.axes.acc, wasAcc: was?.axes.acc, kept: [kept, quiets.length] }) : null, out = { stored, voice: won && tape ? { blob: tape, end: top?.end, title: song.title } : null, word: say && { ...say, ask: song.rpg ? null : askTalk("after", { title: song.title, by: song.artist }, { id: free ? "free" : step.id, fact: say.fact }) }, kind: "bar", title: song.title, by: song.rpg ? null : song.artist, free: !!free, won, heard, phrases: done, left: hp, full, best, gain, after, from: level, acc: entry?.axes.acc, was: was?.axes.acc, wasBest: was?.best, advice: battleAdvice(done, errors), kept: [kept, quiets.length], first: count === 1, count, hue: song.hue, lost: !!fell };
       if (won) amb.se(onWon ? "stand" : "win");
       onEnd({ won, lost: !!fell, left: won ? 1 : hp / full, stay: true, entry, gain, last: heard ? { title: song.title, kind: song.rpg ? "learned" : "bar" } : null, kept });
       if (won && onWon) return onWon(out);

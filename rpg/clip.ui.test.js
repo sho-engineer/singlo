@@ -39,5 +39,9 @@ const got = await p.evaluate(async () => {
 });
 console.log(JSON.stringify(got)); assert(got.w === 720 && got.h === 1280, "縦の動画"); assert(Math.abs(got.sec - 15) < 0.8, "15秒 " + got.sec); assert(got.voice > 0.03 && got.voice > got.before * 1.5, "歌声が入っている"); assert(got.peak < 1, "音が割れない"); assert(got.sat[2] > got.sat[0] * 1.8 && got.sat[1] > got.sat[0], "町に色がもどる " + got.sat);
 const [file] = await Promise.all([p.waitForEvent("download"), box.getByRole("link", { name: "この端末に保存" }).click()]); assert.match(file.suggestedFilename(), /^sabidorobou-15s\.(mp4|webm)$/); if (dir) await file.saveAs(`${dir}/${file.suggestedFilename()}`);
+// 録れない・絵が入っていない機種では、「できました」と言わない
+await p.evaluate(() => { const R = window.MediaRecorder; let n = 0; window.MediaRecorder = class extends R { constructor(...a) { if (!n++) throw Error("録れない"); super(...a); } set ondataavailable(f) { super.ondataavailable = () => f({ data: new Blob([new Uint8Array(9000)]) }); } }; window.MediaRecorder.isTypeSupported = (t) => R.isTypeSupported(t); });
+await box.getByRole("button", { name: "撮りなおす" }).click(); await box.getByText("もう一度ためしてください").waitFor({ timeout: 5000 });
+await make.click(); await box.getByText("画面録画なら、残せます").waitFor({ timeout: 25000 }); await shot("6-none"); assert.equal(await p.locator(".clipbox.done").count(), 0); f = await fits(); assert(f.wide <= 0 && !f.small.length, JSON.stringify(f));
 await box.getByRole("button", { name: "閉じる" }).click(); await p.waitForFunction(() => !document.querySelector(".clipbox"));
 assert(sent.every(([u, n]) => /\/api\/(stats|visit)/.test(u) && n < 2000), "動画も声も送らない " + JSON.stringify(sent)); assert.deepEqual(errors, []); console.log("clip ui ok"); await b.close();

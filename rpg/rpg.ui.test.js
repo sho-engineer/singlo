@@ -61,6 +61,7 @@ try {
       if (a.cut) break; // 話の終わりは、自分で切れる
       await fill();
       if (a.ask) { await button((HERO === "hero_m" && a.ask[0][2]) || a.ask[0][0]).click(); await page.locator(".talkbox p").and(page.getByLabel(a.ask[0][1].replaceAll("{name}", NAME), { exact: true })).waitFor(); await fill(); }
+      if (a.name) { const box = page.getByRole("textbox", { name: "名前" }); assert.equal(await box.getAttribute("placeholder"), NAME); await fits("名前"); await shot(`${k}-name`); await page.keyboard.press("Enter"); await box.waitFor(); await button(`「${NAME}です」`).click(); continue; }
       await page.locator(".talkbox .more").waitFor(); // 全文が出てから次へ
       await ready(50);
       await page.keyboard.press("Enter");
@@ -237,7 +238,7 @@ try {
   await ready(700); await shot("title"); await fits("表紙");
   if (FROM > 0) await button(/つづきから/).click();
   else if (EP <= 1) {
-    await press(HERO === "hero_f" ? "ポニーテールの主人公" : "黒髪の主人公"); assert.equal(await page.getByLabel("名前").getAttribute("placeholder"), NAME);
+    await press(HERO === "hero_f" ? "ポニーテールの主人公" : "黒髪の主人公");
     await press("第1話をはじめる");
     await page.getByRole("dialog", { name: "はじめる前に" }).waitFor(); await fits("agree"); await shot("agree"); await press("もどる"); assert.equal(await page.evaluate(() => localStorage.rpgAgreed), undefined); await press("第1話をはじめる"); await press("同意して、はじめる");
   } else await button(EP > MADE ? "町を歩く" : new RegExp(`第${EP}話をはじめる`)).click();

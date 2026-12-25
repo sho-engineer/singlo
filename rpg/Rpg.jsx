@@ -1,19 +1,20 @@
 // サビどろぼう: 表紙、物語、道場、戦い、町をつなぐ
 import React, { useEffect, useRef, useState } from "react";
-import { X, ChevronDown, Check, Swords, MicVocal, BookOpen, NotebookPen, UserRound, MessageSquare, Lock, Footprints, SlidersHorizontal, CloudDownload } from "lucide-react";
+import { X, ChevronDown, Check, Swords, MicVocal, BookOpen, NotebookPen, UserRound, MessageSquare, Lock, Footprints, SlidersHorizontal, Cloud, CloudDownload } from "lucide-react";
 import { STEPS, EPISODES, MADE, TITLE, CLUES, firstOf, lastOf } from "./story";
 import { load, store, progress } from "./save";
 import { SONGS } from "./songs";
 import { amb } from "./amb";
 import { BELTS, beltOf } from "./core";
 import { TAPES } from "./townmap";
-import { ITEMS, nameOf, HERO_NAME } from "./hero";
+import { ITEMS, nameOf } from "./hero";
 import { KEEP } from "./voice";
 import { useCloud } from "./useCloud";
 import { loaded, pages, fonts, calm, ahead } from "./later";
 import { dress } from "./config";
 import * as tally from "./tally";
 import { here } from "./watch";
+import { forgets } from "./mic";
 import { Before } from "./Before";
 import { agreed, agree, PAGE } from "./agree";
 import { Backdrop, art } from "./ui";
@@ -26,10 +27,10 @@ const AWAY = { e2store: ["riku"], e2hole: ["riku"], e3ai: ["ai"], e3deep: ["ai"]
 const thumb = (n) => art("t/" + n); // 話の一覧は、小さな絵で足りる
 const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
 export function Rpg({ exit }) {
-  const [save, setSave] = useState(load), [view, setView] = useState("title"), [name, setName] = useState(save.name), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false), [ended, setEnded] = useState(1), [open, setOpen] = useState(null), [gate, setGate] = useState(null); // gate = 同意のあとにすること
-  const latest = useRef(save), sky = useCloud(), via = useRef("title"), [P, setP] = useState(loaded), [lost, setLost] = useState(null); // via = 引き継ぎの画面から、もどる先。P = 表紙のほかの画面
+  const [save, setSave] = useState(load), [view, setView] = useState("title"), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(false), [ended, setEnded] = useState(1), [open, setOpen] = useState(null), [gate, setGate] = useState(null); // gate = 同意のあとにすること
+  const latest = useRef(save), sky = useCloud(), via = useRef("title"), signup = useRef(false), [P, setP] = useState(loaded), [lost, setLost] = useState(null); // via = 引き継ぎの画面から、もどる先。P = 表紙のほかの画面
   // ログインしている人だけ: アカウントの続きと合わせる。置きかわったら、新しい続きで表紙から
-  useEffect(() => { sky.start(() => { const s = load(); latest.current = s; setSave(s); setName(s.name); setView((v) => (v === "account" ? v : "title")); }); return () => sky.rest(); }, []);
+  useEffect(() => { sky.start(() => { const s = load(); latest.current = s; setSave(s); setView((v) => (v === "account" ? v : "title")); }); return () => sky.rest(); }, []);
   // 条件を満たした装備は、その場で手に入る
   const put = (patch) => {
     const s = { ...latest.current, ...patch }, gift = [["mic2", s.tapes.length >= TAPES.length], ["wear2", Object.values(s.stars).reduce((a, b) => a + b, 0) >= 3], ["charm3", s.best >= firstOf(2)]].filter(([id, ok]) => ok && !s.items.includes(id)).map(([id]) => id);
@@ -81,16 +82,17 @@ export function Rpg({ exit }) {
   };
   const resume = () => setView(fresh ? "card" : over || step.place ? "town" : "play");
   const equip = (slot, id) => put({ equip: { ...latest.current.equip, [slot]: id } });
+  const account = (from, first = false) => { via.current = from; signup.current = first; setView("account"); }; // first = はじめて預ける人
   const back = () => { setHome(false); setView("title"); }, town = () => { setLesson(null); setView("town"); }, walked = flags.includes("down");
 
   const mark = (kind) => save.at === save.best && tally.mark(kind, step.id); // 場面のどこまで来たか。はじめて通るときだけ
   let page = null;
   if (view !== "title" && !P) return <div className="rpg waiting"><p role="status">読みこんでいます</p></div>;
   if (view === "card") page = <P.Card key={step.ep} ep={step.ep} onDone={() => setView(step.place ? "town" : "play")} />;
-  else if (view === "closing") page = <P.Closing ep={ended} save={save} onNext={() => setView("card")} onTown={town} />;
+  else if (view === "closing") page = <P.Closing ep={ended} save={save} onNext={() => setView("card")} onTown={town} onKeep={sky.state === "out" && forgets() ? () => account("town", true) : null} />;
   else if (view === "play" && step.type === "puzzle") page = <P.Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "dojo") page = <P.Dojo key={save.at} save={save} onPass={pass} only={step.lesson} onBack={back} onNext={next} />;
-  else if (view === "play" && step.type === "story") page = <P.Story key={save.at} step={step} name={nameOf(save)} hero={save.hero} song={save.last?.title} clues={save.clues} rain={rain} onClue={note} onDone={next} onExit={back} />;
+  else if (view === "play" && step.type === "story") page = <P.Story key={save.at} step={step} name={nameOf(save)} named={!!save.name} onName={(n) => put({ name: n })} hero={save.hero} song={save.last?.title} clues={save.clues} rain={rain} onClue={note} onDone={next} onExit={back} />;
   else if (view === "play" && step.type === "hum") page = <P.Hum key={save.at} step={step} onDone={(voice) => { if (voice) put({ voice: { ...voice, at: Date.now() } }); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "count") page = <P.Count key={save.at} step={step} onDone={next} onExit={back} />;
   else if (view === "play" && step.type === "book") page = <P.Book key={save.at} step={step} save={save} onDone={(id) => { if (id) put({ fav: id }); next(); }} onExit={back} />;
@@ -112,8 +114,8 @@ export function Rpg({ exit }) {
   else if (view === "craft") page = <P.Craft save={save} onBack={town} onEquip={equip} onBuy={(id) => { const s = latest.current; if (s.coin >= ITEMS[id].cost && !s.items.includes(id)) put({ coin: s.coin - ITEMS[id].cost, items: [...s.items, id] }); }} />;
   else if (view === "library") page = <P.Library save={save} onBack={town} onReplay={goTo} />;
   else if (view === "status") page = <P.Status save={full} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} onProfile={put} onFeedback={() => setView("feedback")} onEquip={equip} onDojo={(id) => { setLesson(id); setView("dojo"); }} />;
-  else if (view === "account") page = <P.Handover rain={rain} backLabel="もどる" onBack={() => setView(via.current)} />;
-  else if (view === "settings") page = <P.Settings rain={rain} onAccount={() => { via.current = "settings"; setView("account"); }} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} />;
+  else if (view === "account") page = <P.Handover rain={rain} first={signup.current} backLabel="もどる" onBack={() => setView(via.current)} />;
+  else if (view === "settings") page = <P.Settings rain={rain} onAccount={() => account("settings")} onBack={home ? back : town} backLabel={home ? "もどる" : undefined} />;
   else if (view === "feedback") page = <P.Feedback step={step.id} onBack={back} />;
   if (page) return <>{page}{got && <p className="gift" role="status">「{got}」を手に入れた</p>}</>;
 
@@ -144,19 +146,19 @@ export function Rpg({ exit }) {
                 <button key={h} aria-pressed={save.hero === h} aria-label={label} className={h} onClick={() => put({ hero: h })}><img src={`/rpg/t/${h}.webp`} alt="" /></button>
               ))}
             </fieldset>
-            <label>名前<input value={name} maxLength={8} placeholder={HERO_NAME[save.hero]} onChange={(e) => setName(e.target.value)} /></label>
           </div>
         )}
         <div className="acts">
-          <button className="go" onClick={() => enter(() => { if (!started) { tally.once("start"); put({ name: name.trim() || HERO_NAME[save.hero] }); goTo(0); } else resume(); })}>
+          <button className="go" onClick={() => enter(() => { if (!started) { tally.once("start"); goTo(0); } else resume(); })}>
             {over ? <Footprints size={21} /> : <BookOpen size={21} />}<span>{!started ? "第1話をはじめる" : over ? "町を歩く" : fresh ? `第${step.ep}話をはじめる` : "つづきから"}{started && !over && <small>{fresh ? EPISODES[step.ep - 1][0] : `第${step.ep}話　${step.name}`}</small>}</span>
           </button>
           <button onClick={() => enter(() => { setHome(true); setView("karaoke"); })}><MicVocal size={19} /><span>好きな曲で<wbr />戦う</span>{!started && <small>すぐ歌える</small>}</button>
           <button onClick={() => enter(() => { setHome(true); setView("dojo"); })}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
           <button onClick={() => { setHome(true); setView("status"); }}><UserRound size={19} />マイページ</button>
         </div>
-        {!started && sky.state === "out" && <button className="quietbtn fromelse" onClick={() => { via.current = "title"; setView("account"); }}><CloudDownload size={17} />ほかの端末の続きから</button>}
-        {sky.state === "clash" && <button className="elsewhere" onClick={() => { via.current = "title"; setView("account"); }}><CloudDownload size={20} /><span>ほかの端末で進めた続きがあります<small>どちらで遊ぶか、えらぶ</small></span></button>}
+        {!started && sky.state === "out" && <button className="quietbtn fromelse" onClick={() => account("title")}><CloudDownload size={17} />ほかの端末の続きから</button>}
+        {started && sky.state === "out" && forgets() && <button className="quietbtn fromelse" onClick={() => account("title", true)}><Cloud size={17} />つづきを残す</button>}
+        {sky.state === "clash" && <button className="elsewhere" onClick={() => account("title")}><CloudDownload size={20} /><span>ほかの端末で進めた続きがあります<small>どちらで遊ぶか、えらぶ</small></span></button>}
         {riddle && <blockquote className="riddle"><small>いまの謎</small>{riddle}</blockquote>}
         </section>
         <h2 className="chapter">第一章</h2>

@@ -3,6 +3,8 @@ const ua = () => globalThis.navigator?.userAgent || "";
 const APPS = [["LINE", /\bLine\//i], ["Instagram", /Instagram/], ["X", /Twitter/], ["TikTok", /BytedanceWebview|musical_ly|TikTok/i], ["Facebook", /FBAN|FBAV/], ["アプリ", /; wv\)/]];
 export const inApp = (u = ua()) => APPS.find(([, r]) => r.test(u))?.[0] || (/iPhone|iPad/.test(u) && /AppleWebKit/.test(u) && !/Safari\//.test(u) ? "アプリ" : null);
 const ios = (u) => /iPhone|iPad/.test(u), droid = (u) => /Android/.test(u);
+// iPhone・iPad と Mac の Safari は、しばらく開かないページの記録を消すことがある（ホーム画面に置いた場合をのぞく）
+export const forgets = (u = ua(), home = !!globalThis.navigator?.standalone) => !home && /AppleWebKit/.test(u) && !/Chrome|Chromium|Android/.test(u);
 // 押すだけで外へ出られるリンク。出せない端末では null（手順を文で出す）
 export function outside(href, u = ua()) {
   const app = inApp(u); if (!app) return null; const url = new URL(href);

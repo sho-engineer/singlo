@@ -1,6 +1,6 @@
 // 話の頭の題字と、話の結び。結びは、黒い画面 →（自分の歌声）→ 曲と題字 → 次回の予告、の順
 import React, { useEffect, useState } from "react";
-import { ChevronRight, Footprints } from "lucide-react";
+import { ChevronRight, Cloud, Footprints } from "lucide-react";
 import { EPISODES, MADE, TITLE } from "./story";
 import { amb } from "./amb";
 import { still } from "./Stage";
@@ -21,7 +21,7 @@ export function Card({ ep, onDone }) {
     </button>
   );
 }
-export function Closing({ ep, save, onNext, onTown }) {
+export function Closing({ ep, save, onNext, onTown, onKeep }) {
   // mine = この話で歌った自分の声 → black = 黒い画面 → title = 曲と題字 → next = 次回
   const [step, setStep] = useState(() => (hasVoice(ep) && amb.on ? "mine" : "black")), [mine, setMine] = useState(null), [title, , , , left] = EPISODES[ep - 1], coming = EPISODES[ep], ready = ep < MADE, place = ep === 1 ? "dawn" : ep === 2 ? "under" : "deep";
   useEffect(() => { amb.leave(); return () => { stopMine(); amb.stopTheme(); }; }, []);
@@ -57,7 +57,10 @@ export function Closing({ ep, save, onNext, onTown }) {
             {ready && <button className="go" onClick={onNext}>次の話へ<ChevronRight size={22} /></button>}
             <button className={ready ? "" : "go"} onClick={onTown}><Footprints size={20} />町を歩く</button>
           </div>
-          <ClipButton take={takeOf(ep)} save={save} ep={ep}>15秒の予告編をつくる</ClipButton>
+          <div className="keeps">
+            <ClipButton take={takeOf(ep)} save={save} ep={ep}>15秒の予告編をつくる</ClipButton>
+            {onKeep && <button className="clipgo keepgo" onClick={onKeep}><Cloud size={21} aria-hidden="true" /><span>つづきを残す<small>しばらく開かないと、<wbr />記録が消えることがあります</small></span></button>}
+          </div>
         </div>
       </div>
       <p className="lastword">{left}</p>

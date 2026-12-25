@@ -26,6 +26,7 @@ export function Result({ r, save, children }) {
       {r.heard && <>
         <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         {r.word && <Word w={r.word} />}
+        {r.stored && <Stored p={r.stored} />}
         {r.ep && r.voice && <ToEnd ep={r.ep} take={r.voice} />}
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
@@ -65,6 +66,11 @@ function Word({ w }) {
   const [t, setT] = useState(w.ask ? null : w.text);
   useEffect(() => { if (!w.ask) return; let on = true; Promise.race([w.ask, new Promise((ok) => setTimeout(ok, 2000, null))]).then((x) => on && setT(x?.say ? { ai: x.say } : w.text)); return () => { on = false; }; }, []);
   return <p className="afterword"><span className={"round " + w.face}><img src={art(w.face)} alt="" /></span><span><small>{w.who}{t?.ai && <i className="byai">AI</i>}</small>{t?.ai || t || "……"}</span></p>;
+}
+// 「この端末に残す」をえらんだ歌声が、ほんとうに残ったか
+function Stored({ p }) {
+  const [ok, setOk] = useState(null); useEffect(() => { let on = true; p.then((x) => on && setOk(x), () => on && setOk(false)); return () => { on = false; }; }, [p]);
+  return ok == null ? null : <p className="note" role="status">{ok ? "歌声を、記憶の図書館に残しました。" : "歌声を、この端末に残せませんでした。"}</p>;
 }
 // 話のおわりに、いまの歌声を流すか
 function ToEnd({ ep, take }) {

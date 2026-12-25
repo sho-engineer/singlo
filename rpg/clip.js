@@ -96,6 +96,15 @@ export function shoot({ canvas, ac, speaker, fx, look, onTick }) {
   loop();
   return { done, stop: () => rec.state !== "inactive" && rec.stop() };
 }
+// 録れた動画に、ほんとうに絵が入っているか。機種によっては、音だけ・空のまま「録れた」ことになる。はっきり分かったときだけ false（読みこみが遅いだけの端末は、通す）
+export async function filmed(blob, doc = document) {
+  if (blob.size < (160_000 / 8) * SEC * 1.5) return false; // 音だけの大きさ
+  const v = doc.createElement("video"), url = URL.createObjectURL(blob); v.muted = v.playsInline = true; v.preload = "auto";
+  try {
+    const got = await new Promise((ok) => { v.onloadeddata = () => ok("ok"); v.onerror = () => ok("ng"); setTimeout(ok, 4000, "slow"); v.src = url; v.load(); });
+    return got === "slow" ? !v.error && (v.readyState < 1 || v.videoWidth > 0) : got === "ok" && v.videoWidth > 0;
+  } finally { v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
+}
 // 雨の音。色がもどるにつれて、やんでいく
 function rain(ac, bus, from) {
   const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < d.length; i++) d[i] = p = p * 0.6 + (Math.random() * 2 - 1) * 0.4;

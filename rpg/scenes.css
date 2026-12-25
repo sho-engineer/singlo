@@ -42,6 +42,9 @@
 .talkbox.narr p { font-size: clamp(18px, 2.6vw, 23px); line-height: 2.05; letter-spacing: 0.05em; text-shadow: 0 1px 6px #000; }
 .asks { position: absolute; z-index: 4; left: 50%; bottom: 196px; translate: -50%; display: grid; gap: 12px; width: min(520px, calc(100% - 36px)); }
 .asks button, .picks button { justify-content: flex-start; text-align: left; gap: 14px; padding: 15px 20px 15px 18px; min-height: 58px; font-size: 18px; line-height: 1.45; color: var(--paper); background: linear-gradient(95deg, #1b2d5cf2, #0c1530f2); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #0007; animation: step-in 0.35s both; }
+.asks.naming { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; transition: bottom 0.25s; } .naming label { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 16px; border: 1px solid var(--gold); border-radius: 10px; background: #0c1530f2; box-shadow: 0 8px 24px #0007; } .naming label span { flex: none; font: 800 14px var(--serif); color: var(--gold); } .rpg .naming input { flex: 1; min-width: 0; min-height: 56px; padding: 0; border: 0; background: none; color: var(--paper); font: 700 22px var(--serif); } .naming input::placeholder { color: #aeb6d2; } .naming button { white-space: nowrap; }
+@media (max-width: 480px) { .asks.naming { grid-template-columns: minmax(0, 1fr); } .naming button { justify-content: center; } }
+@media (hover: none) { .asks.naming:focus-within { bottom: 48svh; } } .rpg .naming input:focus-visible { outline: 0; } .naming label:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; } /* 画面のキーボードに、かくれない高さへ */
 .asks button:nth-child(2) { animation-delay: 0.08s; } .asks button:nth-child(3) { animation-delay: 0.16s; }
 .asks button::before, .picks button::before { content: ""; flex: none; width: 9px; height: 9px; rotate: 45deg; background: var(--gold); }
 .asks button:hover, .picks button:hover, .picks [aria-pressed="true"] { background: linear-gradient(95deg, #324a8c, #16244c); border-color: #ffe9b8; }
@@ -94,7 +97,7 @@
 }
 
 /* 日本語の文は、ことばの切れ目で折り返す */
-.rpg p, .rpg small, .rpg dd, .rpg blockquote, .slip label, .lolosay span, .rules span { word-break: auto-phrase; }
+.rpg p, .rpg small, .rpg dd, .rpg blockquote, .slip label, .lolosay span, .rules span, .notebook li { word-break: auto-phrase; }
 /* 歌う: 曲名、伴奏の合図、サビの合図 */
 .songname { font: 400 clamp(25px, min(8vw, 74vw / clamp(8.5, var(--n, 8), 11.5)), 44px)/1.3 var(--song) !important; color: #fff3cc; text-wrap: balance; overflow-wrap: anywhere; word-break: auto-phrase; }
 .telop { position: absolute; z-index: 5; right: 14px; bottom: 84px; max-width: 46%; padding: 4px 14px 4px 0; text-align: right; border-right: 2px solid var(--gold); text-shadow: 0 1px 6px #000, 0 0 16px #000; animation: telop 5.2s both; pointer-events: none; } .telop b { display: block; font: 400 clamp(20px, 5.4vw, 32px)/1.3 var(--song); overflow-wrap: anywhere; } .telop small { font: 600 14px var(--serif) !important; }
@@ -160,7 +163,7 @@
 /* 町の案内（紙の地図） */
 .townmap { position: relative; width: min(94vw, 640px, calc(90svh / 1.16)); aspect-ratio: 1 / 1.16; max-height: 90svh; border-radius: 6px; background: linear-gradient(90deg, #0000 49.7%, #7a5a3638 50%, #0000 50.3%), linear-gradient(#0000 49.7%, #7a5a3630 50%, #0000 50.3%), radial-gradient(circle at 30% 20%, #f6e8c6, #dfc590); box-shadow: 0 24px 70px #000c, inset 0 0 60px #7a5a3666; color: var(--sumi); animation: step-in 0.35s; }
 .townmap h2 { position: absolute; left: 24px; top: 14px; font: 400 clamp(28px, 7vw, 40px) var(--brush); z-index: 2; } .townmap .x { position: absolute; z-index: 5; right: 8px; top: 8px; width: 48px; padding: 0; justify-content: center; color: var(--sumi); } .townmap svg:not(.lucide) { position: absolute; inset: 0; width: 100%; height: 100%; } .townmap path { fill: none; stroke: #7d6247; stroke-width: 1.6; vector-effect: non-scaling-stroke; } .townmap .sea { fill: #8fb0b880; stroke: #4f7480; } .townmap .wave { stroke: #4f7480; } .townmap .hill { stroke: #a08558; } .townmap .road { stroke: #b0472a; stroke-width: 3; stroke-dasharray: 7 7; stroke-linecap: round; }
-.rpg .townmap .spot { position: absolute; z-index: 2; width: 44px; height: 44px; min-height: 0; margin: -22px 0 0 -22px; padding: 0; display: grid; place-items: center; color: var(--sumi); opacity: 1; } .spot i { width: 17px; height: 17px; border-radius: 50%; background: #a5311a; border: 3px solid #fbefd2; box-shadow: 0 0 0 2px #7a2412; } .spot:disabled i { background: #b9a273; box-shadow: 0 0 0 2px #8b7355; } .spot span { position: absolute; white-space: nowrap; font: 800 clamp(13px, 3.5vw, 16px)/1.2 var(--serif); text-shadow: 0 0 5px #f6e8c6, 0 0 5px #f6e8c6, 0 0 5px #f6e8c6; } .spot:disabled span { color: #8b7355; } .rpg .spot span small { display: block; color: #a5311a; font: 800 13px/1.2 var(--serif) !important; } .to-t span { bottom: 36px; } .to-b span { top: 36px; } .to-l span { right: 38px; text-align: right; } .to-r span { left: 38px; text-align: left; }
+.rpg .townmap .spot { position: absolute; z-index: 2; width: 44px; height: 44px; min-height: 0; margin: -22px 0 0 -22px; padding: 0; display: grid; place-items: center; color: var(--sumi); opacity: 1; } .spot i { width: 17px; height: 17px; border-radius: 50%; background: #a5311a; border: 3px solid #fbefd2; box-shadow: 0 0 0 2px #7a2412; } .spot:disabled i { background: #b9a273; box-shadow: 0 0 0 2px #8b7355; } .spot span { position: absolute; white-space: nowrap; font: 800 clamp(13px, 3.5vw, 16px)/1.2 var(--serif); text-shadow: 0 0 5px #f6e8c6, 0 0 5px #f6e8c6, 0 0 5px #f6e8c6; } .spot:disabled span { color: #8b7355; } .rpg .spot span small { display: block; color: #a5311a; font: 800 13px/1.2 var(--serif) !important; } .to-t span { bottom: 36px; } .to-t.is-here span { bottom: 52px; } .to-b span { top: 36px; } .to-l span { right: 38px; text-align: right; } .to-r span { left: 38px; text-align: left; }
 .rpg .townmap .goal { background: none; clip-path: none; border: 0; box-shadow: none; max-width: none; } .spot.goal i { background: #f3b52f; width: 22px; height: 22px; animation: beckon 1.6s infinite; } .townmap .here { position: absolute; z-index: 3; translate: -50% -96%; color: #1c5a56; pointer-events: none; animation: bob 1.6s infinite; } .townmap .here svg { fill: #7fd8c6; } .townmap > p { position: absolute; left: 24px; right: 24px; bottom: 9px; z-index: 2; font: 600 13px/1.5 var(--serif) !important; color: #2b3c43; text-align: center; }
 
 /* 町 */
@@ -209,7 +212,7 @@
 /* 横向きの電話 */
 @media (orientation: landscape) and (max-height: 520px) {
   .talkbox { min-height: 100px; padding: 22px 22px 12px; } .talkbox.narr { min-height: 130px; padding-top: 44px; padding-bottom: 18px; } .talkbox p, .talkbox.narr p { font-size: 17px; line-height: 1.7; } .actor { height: 190%; top: 4%; } .actor.a-foe { width: 78svh; top: 4%; } .actor.a-lolo { height: 58%; top: 8%; }
-  .asks { bottom: 122px; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(740px, 92%); } .asks button { padding: 10px 14px; font-size: 16px; }
+  .asks { bottom: 146px; grid-auto-flow: column; grid-auto-columns: 1fr; width: min(740px, 92%); } .asks button { padding: 10px 14px; font-size: 16px; }
   .keepon { bottom: 50px; padding: 6px 0 8px; } .telop { bottom: 58px; } .until { bottom: 56px; } .whose, .lolosay { min-height: 58px; } .echoing .board { height: 38svh; } .beatno { font-size: 44px; } .echoing .singing { padding: 8px 18px !important; } .echoing .lolosay { padding-right: 52px; }
   .counting .slip { left: auto; right: 10px; translate: none; width: 60%; max-height: calc(100svh - 16px); } .counting .actor { left: 20%; } .bignum { min-height: 84px; } .bignum b { font-size: 70px; }
   .town .goal { top: 74px; font-size: 15px; } .town .pad { bottom: 12px; } .town .pad .go { min-width: 200px; } .walk { top: 46%; } .walk button { width: 50px; height: 50px; }
@@ -485,7 +488,7 @@
 .rpg .fine.ytrules{display:flex;flex-wrap:wrap;gap:0 16px}.rpg .fine.ytrules a{white-space:nowrap}
 /* 言葉の切れ目で折る機能（auto-phrase）がないブラウザー: rpg/breaks.js が置く印の所でだけ折る。上で auto-phrase を付けたものと、同じ並び */
 @supports not (word-break: auto-phrase) {
-  .odai h1, .rpg p, .rpg small, .rpg dd, .rpg blockquote, .slip label, .lolosay span, .rules span, .songname, .letterbox h2, .epcard h1, .epcard .before, .trailer blockquote, .riddle, .telop b, .rpg.broken h1, .rpg .clipbox p, .rpg .oops p, .rpg .rulebox .outfirst p { word-break: keep-all; overflow-wrap: break-word; }
+  .notebook li, .odai h1, .rpg p, .rpg small, .rpg dd, .rpg blockquote, .slip label, .lolosay span, .rules span, .songname, .letterbox h2, .epcard h1, .epcard .before, .trailer blockquote, .riddle, .telop b, .rpg.broken h1, .rpg .clipbox p, .rpg .oops p, .rpg .rulebox .outfirst p { word-break: keep-all; overflow-wrap: break-word; }
 }
 /* 技名は、顔の下の帯に置く。人物には、かぶせない */
 .rpg .battle .enemy > .cutin img, .rpg.battle .enemy > .cutin img { left: 50%; right: auto; translate: -50% 0; top: -5%; height: 400%; } .rpg .battle .enemy > .cutin img.hero_f, .rpg.battle .enemy > .cutin img.hero_f { top: -16%; }
@@ -494,3 +497,7 @@
 .rpg .battle .enemy > .cutin img:not(.hero_f), .rpg.battle .enemy > .cutin img:not(.hero_f) { translate: -70% 0; } @media (max-aspect-ratio: 9/10) { .battle .enemy > .cutin div { font-size: clamp(36px, 10vw, 84px); } }
 .battle .enemy:has(> .keepon:not(.talk)) > .cutin:not(.finishcut) { display: none; }
 .rpg.title label { text-shadow: 0 0 5px #0a1228, 0 0 10px #0a1228, 0 1px 3px #0a1228; } @media (orientation: landscape) and (max-height: 520px) { .rpg .vital .fin { height: 44px; } }
+.keeps { display: grid; justify-self: stretch; } .rpg .keepgo { background: none; border-color: #e8c98a66; justify-content: start; } .keepgo span { text-align: left; } .rpg .keepgo small { display: block; color: #d5daec; font: 500 14px/1.5 var(--serif); word-break: keep-all; }
+@media (max-height: 500px) and (min-aspect-ratio: 9/10) { .keeps:has(.keepgo) { grid-template-columns: auto auto; justify-content: start; gap: 10px; } .keeps:has(.keepgo) .clipgo { width: auto; padding-inline: 14px; font-size: 16px; white-space: nowrap; } .rpg .keepgo small { display: none; } }
+/* 主人公えらびだけの表紙（名前は、第1話のなかで聞かれる） */
+@media (max-aspect-ratio: 9/10) { .rpg .maker { grid-template-columns: 1fr; justify-items: center; } .maker fieldset { justify-self: center; } }

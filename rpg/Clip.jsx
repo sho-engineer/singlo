@@ -1,14 +1,14 @@
 // 15秒の予告編をつくる画面。歌声と町の絵から、この端末の中で動画を組み立てる。保存するかどうかは、本人が決める
 import React, { useEffect, useRef, useState } from "react";
 import { Clapperboard, Download, RotateCcw, Share2, X } from "lucide-react";
-import { SEC, W, H, canShoot, chime, draw, shoot, stock } from "./clip";
+import { SEC, W, H, canShoot, chime, draw, filmed, shoot, stock } from "./clip";
 import { openTake } from "./myvoice";
 import { nameOf } from "./hero";
 import { amb } from "./amb";
-import { hit } from "./tally";
+import { hit, once } from "./tally";
 import { STEPS } from "./story";
 
-const WHY = { hidden: "画面が隠れたので、止めました。15秒のあいだ、このまま開いておいてください。", fail: "動画を、つくれませんでした。もう一度ためしてください。" };
+const WHY = { hidden: "画面が隠れたので、止めました。15秒のあいだ、このまま開いておいてください。", fail: "動画を、つくれませんでした。もう一度ためしてください。", never: "この端末では、うまくつくれないようです。スマホの画面録画なら、残せます。" };
 // take = 歌声（ないときは、ゲームの曲でつくる）
 export function ClipButton({ take, save, ep, children }) {
   const [on, setOn] = useState(false);
@@ -32,10 +32,10 @@ export function ClipBox({ take, save, ep = 1, onClose }) {
       j.a ??= await stock({ ep, hero: save.hero, foe, words: name + title });
       const m = await openTake(take, ac); if (!j.on) return; setMine(!!m);
       j.take = shoot({ canvas: pic.current, ac, speaker: amb.on ? ac.destination : null, fx: chime, look: { a: j.a, m, name, title }, onTick: (k) => bar.current && (bar.current.style.scale = k + " 1") });
-      const blob = await j.take.done; j.take = null; if (!j.on) return;
+      const blob = await j.take.done; j.take = null; if (!j.on) return; if (!(await filmed(blob))) throw Error("絵が入っていない"); if (!j.on) return;
       const type = blob.type || "video/mp4", file = new File([blob], "sabidorobou-15s." + (type.includes("webm") ? "webm" : "mp4"), { type });
       j.url && URL.revokeObjectURL(j.url); j.url = URL.createObjectURL(blob); draw(pic.current.getContext("2d"), 11.9, { a: j.a, m, name, title }); setFilm({ url: j.url, face: pic.current.toDataURL("image/jpeg", 0.85), file, share: !!navigator.canShare?.({ files: [file] }) }); setStep("done"); hit("clip");
-    } catch { j.take = null; if (!j.on) return; setWhy(j.why || WHY.fail); setStep("ready"); }
+    } catch { j.take = null; if (!j.on) return; if (!j.why) { j.bad = (j.bad || 0) + 1; once("clip:no"); } setWhy(j.why || (j.bad > 1 ? WHY.never : WHY.fail)); setStep("ready"); }
   }
   async function send() { try { await navigator.share({ files: [film.file], text: "サビどろぼう　声で戦う、カラオケRPG\nhttps://sabidorobou.vercel.app/" }); hit("clip:out"); } catch { /* やめたとき */ } }
   return (

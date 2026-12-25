@@ -15,8 +15,8 @@ function Pick({ title, icon, d, at, onPick }) {
   const a = about(d); if (!a) return null;
   return <button className="contin" onClick={onPick}><img src={art(a.hero)} alt="" /><span><small>{icon}{title}</small><b>{a.where}</b><em>{a.name && a.name + "　"}Lv.{a.lv}　歌本 {a.songs}曲</em>{at && <em>{when(at)} に保存</em>}</span></button>;
 }
-function Enter() {
-  const [mode, setMode] = useState("login"), [name, setName] = useState(""), [pass, setPass] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [gid, setGid] = useState(null), box = useRef(), alive = useRef(true);
+function Enter({ first }) {
+  const [mode, setMode] = useState(first ? "signup" : "login"), [name, setName] = useState(""), [pass, setPass] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [gid, setGid] = useState(null), box = useRef(), alive = useRef(true);
   const go = async (path, body) => { setBusy(true); setErr(""); const e = await cloud.enter(path, body); if (alive.current) { setBusy(false); if (e) setErr(e); } };
   useEffect(() => { alive.current = true; fetch("/api/auth/config").then((r) => r.json()).then((c) => alive.current && setGid(c.google || null)).catch(() => {}); return () => { alive.current = false; }; }, []);
   useEffect(() => {
@@ -42,7 +42,8 @@ function Enter() {
     {gid && <div className="gsi"><small>または</small><div ref={box} /><p className="fine">Googleからは、本人かどうかだけを受けとります。名前・メールアドレス・顔写真は、保存しません。</p></div>}
   </>;
 }
-export function Handover({ onBack, backLabel, rain }) {
+// first = 「つづきを残す」から来た（はじめて使う人のほうを、先に開く）
+export function Handover({ onBack, backLabel, rain, first }) {
   const c = useCloud(), [out, setOut] = useState(null), [err, setErr] = useState("");
   useEffect(() => { amb.scene("room", rain); return () => amb.leave(); }, []);
   return (
@@ -59,8 +60,8 @@ export function Handover({ onBack, backLabel, rain }) {
           : <section className="sure"><h2>アカウントを、消しますか</h2><p>預けた続きも、すべて消えます。<span className="nb">元には、もどせません。</span><span className="nb">この端末の続きは残ります。</span></p><div className="acts"><button onClick={async () => { setErr(""); if (await c.erase()) setOut(null); else setErr("消せませんでした。通信を確かめてください。"); }}>消す</button><button className="quietbtn" onClick={() => setOut(null)}>やめる</button></div></section>}
         {err && <p className="error" role="alert">{err}</p>}
       </> : c.state === "out" ? <>
-        <p>ログインすると、ほかの端末でも、続きから遊べます。<span className="nb">しなくても、全部遊べます。</span></p>
-        <Enter />
+        <p>{first ? <>ユーザー名を決めると、<span className="nb">続きを預けておけます。</span><span className="nb">ほかの端末でも遊べます。</span></> : "ログインすると、ほかの端末でも、続きから遊べます。"}<span className="nb">しなくても、全部遊べます。</span></p>
+        <Enter first={first} />
         <p className="fine">預けるのは、物語の進み・歌本・マイクで測った数字です。<span className="nb">歌声の録音は、</span><span className="nb">この端末から出ません。</span></p>
       </> : <p>いまは、引き継ぎを使えません。続きは、この端末に残っています。</p>}
     </Room>
