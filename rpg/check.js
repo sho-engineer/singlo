@@ -7,3 +7,20 @@ export const clear = (page) => page.evaluate(() => {
   if (band && hit && hit.offsetWidth) { const r = document.createRange(); r.selectNodeContents(band); const b = r.getBoundingClientRect(), h = at(hit); if (h.left < b.right && h.right > b.left && h.top < b.bottom && h.bottom > b.top) bad.push("数字が文に重なる"); }
   return bad.join("、");
 });
+// 歌っている間ずっと、舞台の上の文字どうしが重なっていないかを見張る。page.addInitScript(lapWatch) → 終わりに await laps(page)
+export const lapWatch = () => {
+  const NAMES = [".strike", ".chain", ".telop", ".keepon", ".cutin", ".sabicut b", ".until", ".foe", ".truth", ".pause", ".finish", ".vital"];
+  const box = (e) => { let r = null; const w = document.createTreeWalker(e, 4); while (w.nextNode()) { if (!w.currentNode.data.trim()) continue; const g = document.createRange(); g.selectNodeContents(w.currentNode); for (const q of g.getClientRects()) if (q.width > 2) r = r ? { l: Math.min(r.l, q.left), t: Math.min(r.t, q.top), r: Math.max(r.r, q.right), b: Math.max(r.b, q.bottom) } : { l: q.left, t: q.top, r: q.right, b: q.bottom }; } return r; };
+  const seen = (e) => { let o = 1; for (let p = e; p; p = p.parentElement) o *= +getComputedStyle(p).opacity; return o > 0.35 && e.checkVisibility({ visibilityProperty: true }); };
+  setInterval(() => {
+    if (!document.querySelector(".battle .enemy, .echoing")) return;
+    const l = NAMES.flatMap((k) => [...document.querySelectorAll(k)].filter(seen).map((e) => ({ k, e, b: box(e), s: e.textContent.slice(0, 16) }))).filter((x) => x.b), all = JSON.parse(sessionStorage.laps || "{}"); let any = false;
+    for (const [i, p] of l.entries()) for (const q of l.slice(i + 1)) {
+      if (p.k === q.k || p.e.contains(q.e) || q.e.contains(p.e)) continue;
+      const w = Math.min(p.b.r, q.b.r) - Math.max(p.b.l, q.b.l), h = Math.min(p.b.b, q.b.b) - Math.max(p.b.t, q.b.t); if (w < 4 || h < 4) continue;
+      const x = (all[p.k + "×" + q.k] ||= { n: 0 }); x.n++; x.eg = p.s + " / " + q.s + " " + Math.round(w) + "x" + Math.round(h); any = true;
+    }
+    if (any) sessionStorage.laps = JSON.stringify(all);
+  }, 100);
+};
+export const laps = (page) => page.evaluate(() => Object.entries(JSON.parse(sessionStorage.laps || "{}")).filter(([, x]) => x.n > 1).map(([k, x]) => `${k} ${x.n}回 ${x.eg}`).join("、"));

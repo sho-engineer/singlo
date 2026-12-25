@@ -1,7 +1,7 @@
 // node rpg/open.ui.test.js（サーバー起動後）: J-POPなど、自分の歌で戦う画面。歌声は合成、YouTubeのプレーヤーと検索は代役
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear } from "./check.js";
+import { clear, laps, lapWatch } from "./check.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, ID = "M7lc1UVf-VE";
 const API = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = 0; this.log = []; const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + o.videoId; el.replaceWith(f); this.f = f; window.yt = this; setTimeout(() => { o.events.onReady({}); if (o.videoId === "blockedXXXX") o.events.onError({ data: 150 }); }, 50); }
   getDuration() { return 240; } getCurrentTime() { return this.on ? this.t + (performance.now() - this.at) / 1000 : this.t; } seekTo(t) { this.t = t; this.at = performance.now(); } mute() { this.m = 1; this.log.push("mute"); } unMute() { this.m = 0; this.log.push("unmute"); } isMuted() { return !!this.m; }
@@ -19,6 +19,7 @@ try {
     sent.push(r.request().postDataBuffer());
     return r.fulfill({ json: { heard: true, verdict: "again", title: "夜明け前の声", loved: "のばした音の終わりが、そっと消えるところ。", wish: "もう少しゆっくりした歌も。" } });
   });
+  await page.addInitScript(lapWatch);
   await page.addInitScript(() => {
     localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5 });
     navigator.mediaDevices.getUserMedia = async () => {
@@ -107,6 +108,7 @@ try {
   await page.waitForTimeout(1500); await press("戦いをやめる"); await button(/好きな曲で/).click();
   await page.locator(".song", { hasText: "試験の曲" }).waitFor(); assert.match(await page.locator(".song", { hasText: "試験の曲" }).innerText(), /(燃える|はずむ|泣ける)歌[\s\S]*YouTube[\s\S]*サビ 0:[34]/); await shot("book");
   await press("やめる"); await page.locator(".rpg.title, .town").first().waitFor();
+  assert.equal(await laps(page), "", "歌っている間、文字が重ならない");
   assert.deepEqual(errors, []);
   console.log("open ui: ok", W + "x" + H);
 } catch (e) { if (SHOT) await browser.contexts()[0]?.pages()[0]?.screenshot({ path: SHOT + "-fail.png" }).catch(() => {}); throw e; } finally { await browser.close(); }

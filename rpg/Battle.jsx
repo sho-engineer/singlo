@@ -149,7 +149,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
     // 音符がつまっている所（拍の4分の1ごと）。敵が攻めてよいのは、これから3拍のほとんどで声を出せて、伴奏の消える所にかからないところだけ
     const busy = Array.from({ length: Math.ceil(song.end * 4) + 1 }, (_, i) => { const a = i / 4, b = a + 2.4 * bps; return !pages.some((p) => quiets.includes(p.k) && b + 0.8 * bps > p.a - 2 && a < p.b) && song.notes.reduce((t, x) => t + Math.max(0, Math.min(b, x.t + x.len) - Math.max(a, x.t)), 0) >= (b - a) * 0.62; }), shown = {};
     let onNote = false, near = false, samples = [], techs = [], marks = [], next = 0, voiced = -999, hp = startHp, charge = 0, raf, over = false, lastMic = -1, lastDraw = 0, lastTech = 0, dropped = false, note = null, meter = 0,
-      combo = 0, best = 0, burst = null, crit = false, nextNote = 0, loose = 0, begun = false, fell = 0, hold = 0, heart = feelOf(mind, startHp / full), truth = null, seenAt = 0, cutEnd = 0;
+      combo = 0, best = 0, burst = null, crit = false, nextNote = 0, loose = 0, begun = false, fell = 0, hold = 0, heart = feelOf(mind, startHp / full), truth = null, seenAt = 0, cutEnd = 0, lastNote = null, noteAt = 0;
     // 見せかけの気持ちがはがれて、本音が見える
     const look = () => { if (hp > 0 && hp / full < 0.55) talk.hear("half", performance.now()); const now = feelOf(mind, hp / full); if (now.hue === heart.hue) return; heart = now; if (now.say) { truth = now; seenAt = 0; } }, telling = () => truth && (!seenAt || performance.now() - seenAt < 3000);
     // 音符が1つ終わるごとに、続けて合っているかを数える。効果も表示も節目だけ
@@ -322,7 +322,9 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       if (plan?.hide) { const g = board.current.getContext("2d"), w = board.current.clientWidth, h = board.current.clientHeight; g.clearRect(0, 0, w, h); g.fillStyle = "#d6d9ea"; g.textAlign = "center"; g.font = '400 24px "Dela Gothic One", sans-serif'; g.fillText("さっきと同じ形を、耳で", w / 2, h / 2); }
       while (next < pages.length && heardAt > pages[next].b + 0.12) phraseEnd(pages[next], shift(layoutFor(board.current, pages[next]))), next++;
       const chorus = pos >= chorusAt - 0.4, fine = chorus && mood !== "shower";
-      if (truth && !seenAt && !mute && !soon && !hush && now > cutEnd) { seenAt = now; scene.play("guard"); }
+      if (note !== lastNote) { lastNote = note; noteAt = now; }
+      if (truth && !seenAt && !mute && !soon && !hush && now > cutEnd && now - noteAt > 1750) { // 数字が消えてから、気持ちの文を出す
+        seenAt = now; scene.play("guard"); }
       scene.draw(now, { hp: hp / full, boss: step.boss, foe, dead: free ? hp <= 0 : false, calm: hush, still: quiet, rain: !fine, hero: save.hero, down: bout.kneel ? 2 : bout.peril, menace: clash.menace, rage: bout.rage && hp > 0, voice: now - voiced < 160 ? 0.35 + meter * 5 : 0, stage: step.boss && chorus ? lit(stage) : fine ? dry(stage) : stage, eat: mute ? 1 : soon ? 0.4 : 0, chorus: chorus ? 1 : 0, pale: chorus ? 0 : 1, mood });
       fx.frame(now);
       setUi({ pos, hp, charge, note, meter, hush, clash: cv, burst: burst && now - burst.at < 1100 ? burst : null, chorus, soon, loose: loose && now - loose < 3200 && pos < pages.at(-1).a, mute: mute ? (mute.b - pos) / (mute.b - mute.a) : null, telop: telop && !said, said, count: first - pos > 0 && first - pos <= 4 * tick ? Math.ceil((first - pos) / tick) : 0, k: page.k, heart, truth: truth && seenAt && now - seenAt < 2800 ? truth : null });

@@ -28,3 +28,4 @@ for (const id of ["wipe", "wipe-en"]) { const box = $("#" + id), first = box.fir
   y.onclick = async () => { try { localStorage.clear(); sessionStorage.clear(); for (const d of (await indexedDB.databases?.()) || [{ name: "singlo-rpg" }, { name: "keyval-store" }]) indexedDB.deleteDatabase(d.name); } catch { /* 残せない端末には、もともと何もない */ } const m = document.createElement("p"); m.textContent = w.done; m.setAttribute("role", "status"); box.replaceChildren(m); mine(); };
 }; }
 show(); answers();
+if (!CSS.supports("word-break", "auto-phrase")) import("../rpg/breaks").then((m) => m.start()).catch(() => {});

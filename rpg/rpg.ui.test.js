@@ -2,7 +2,7 @@
 // EP=1 / 2 / 3 で1話だけ、EP=4 で町の中だけ（何も付けなければ全部を続けて）。FROM=場面の番号 で途中から。W H SHOT BASE CHROME も使える
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear } from "./check.js";
+import { clear, laps, lapWatch } from "./check.js";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story.js";
 import { SONGS } from "./songs.js";
 import { CLASSICS } from "./songbook.js";
@@ -18,6 +18,7 @@ try {
   // 音源・歌詞・声を外へ送らないこと: この画面が開く先を全部みる
   page.on("request", (r) => { if (!r.url().startsWith(process.env.BASE || "http://localhost:3000") && !/^(data|blob):/.test(r.url())) out.push(r.url()); });
   // window.sing = [[開始秒, 長さ, 音の高さ, 大きさ], ...]: マイクがつながった時刻からの歌
+  await page.addInitScript(lapWatch);
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       const c = new AudioContext(), dest = c.createMediaStreamDestination(), o = c.createOscillator(), g = c.createGain();
@@ -298,6 +299,7 @@ try {
     await press("もどる"); await press("もどる"); await press("メニュー"); await press("表紙へもどる"); await page.locator(".rpg.title").waitFor(); await ready(500); await shot("home");
     assert.equal(await page.getByText("SINGLO").count(), 0);
   }
+  assert.equal(await laps(page), "", "歌っている間、文字が重ならない");
   assert.deepEqual(errors, []); assert.deepEqual(out, [], "外へ何も送らない");
   console.log("rpg ui: ok", W + "x" + H, EP ? "EP " + EP : "全部");
 } catch (e) { if (SHOT) await browser.contexts()[0]?.pages()[0]?.screenshot({ path: SHOT + "-fail.png" }).catch(() => {}); throw e; } finally { await browser.close(); }

@@ -4,8 +4,8 @@ import { band } from "./band";
 import { Se, AT } from "./se";
 import { conf } from "./config";
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-// 場所ごとの、[雨や波の大きさ, こもり具合（Hz）, 低いうなり]
-const AIR = { street: [0.12, 4600, 0], shop: [0.12, 4600, 0], roof: [0.13, 4200, 0], counter: [0.06, 900, 0], room: [0.055, 800, 0], dojo: [0.025, 400, 0], under: [0.085, 1500, 0.035], home: [0.045, 700, 0.02], store: [0.035, 2600, 0.015], class: [0.025, 600, 0], music: [0.025, 600, 0], hall: [0.018, 500, 0.015], bath: [0.03, 700, 0], deep: [0.07, 260, 0.1], dawn: [0.09, 1600, 0] };
+// 場所ごとの、[雨や波の大きさ, こもり具合（Hz）, 低いうなり]。どこでも、歌（約-24 LUFS）より8ほど小さく聞こえる大きさにそろえる
+const AIR = { street: [0.042, 4600, 0], shop: [0.042, 4600, 0], roof: [0.045, 4200, 0], counter: [0.06, 900, 0], room: [0.055, 800, 0], dojo: [0.025, 400, 0], under: [0.036, 1500, 0.015], home: [0.045, 700, 0.02], store: [0.035, 2600, 0.015], class: [0.025, 600, 0], music: [0.025, 600, 0], hall: [0.018, 500, 0.015], bath: [0.03, 700, 0], deep: [0.05, 260, 0.024], dawn: [0.07, 1600, 0] };
 class Amb {
   constructor() { this.on = globalThis.localStorage?.rpgSound !== "0"; this.now = null; }
   toggle() { this.on = !this.on; localStorage.rpgSound = this.on ? "1" : "0"; if (this.on) this.wake(); else this.hush(); return this.on; }

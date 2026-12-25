@@ -192,6 +192,8 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 - 映像は `sabi/film/film.js`、音は `sabi/film/sound.js`（どちらも素材を買わず自作）。書き出しは `npx vite --config sabi/film/vite.config.js .` を起動して `node sabi/film/make.mjs` と `node sabi/film/stills.mjs`（ffmpeg が必要）→ `public/sabi/`
 - 字幕と文言は `sabi/text.js`。映像には焼きこんでいません
 - 確認は `node sabi/site.ui.test.js`、紹介サイトは `node zero/zero.ui.test.js` と `node zero/resize.ui.test.js`（読みこみ中に画面の大きさが変わっても絵が出るか）
+- 改行は言葉の切れ目で起きる。Chrome は `word-break: auto-phrase`、ない所（iPhone の Safari など）は `rpg/breaks.js` が受け持つ（`node rpg/breaks.test.js`）
+- `rpg/check.js` の `lapWatch` は、歌っている間ずっと、舞台の文字どうしが重ならないかを見張る（画面の試験で使う）
 
 ### Android版（android/）
 Webのゲームをそのまま開くアプリです（Trusted Web Activity）。ストア公開はまだです。

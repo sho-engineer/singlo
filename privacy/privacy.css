@@ -35,3 +35,4 @@ button:hover { background: #ffffff22; } button:disabled { opacity: .5; }
 label { display: block; } textarea { display: block; width: 100%; margin: 8px 0 14px; padding: 14px; font: inherit; line-height: 1.7; color: #fff; background: #060d1f; border: 1px solid #ffffff38; border-radius: 10px; }
 .state { min-height: 1.95em; } .mine > div { background: #ffffff0d; border-radius: 10px; padding: 12px 18px; margin: 10px 0; } .mine p { margin: 4px 0; white-space: pre-wrap; } .re { color: #ffd98a; }
 main { padding-bottom: 96px; }
+@supports not (word-break: auto-phrase) { h1, h2, h3, p { word-break: keep-all; overflow-wrap: break-word; } }

@@ -127,7 +127,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       go = new Span({ long: whole, hook: mark?.sure ? mark.at : null, end: book.current.end ?? null, video: yt }), hue = () => book.current.hue; // asks = サビの場所がはっきりしないので、サビで押してもらう
     if (!whole) go.before = true;
     let wave = 0, foe = foeOf(0), hp = story ? startHp : foe.hp, note = null, next = 0, id = 0, last = 0, begun = false, fell = 0,
-      chorus = false, rose = -1e5, charge = 0, hush = null, soon = 0, sung = 0, rest = 0, hushes = 0, kept = 0, held = false, clear = false, near = null, nearAt = 0, telop = performance.now(), heart = feelOf(foe, hp / foe.hp), truth = null, seenAt = 0, cutEnd = 0;
+      chorus = false, rose = -1e5, charge = 0, hush = null, soon = 0, sung = 0, rest = 0, hushes = 0, kept = 0, held = false, clear = false, near = null, nearAt = 0, count = null, telop = performance.now(), heart = feelOf(foe, hp / foe.hp), truth = null, seenAt = 0, cutEnd = 0;
     const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pace: paceOf({ long: whole, free: !story }) }),
       clash = new Clash({ bout, se, scene: () => scene.current, foe: foe.name }), shown = {};
     clash.hint = () => !(asks && !chorus);
@@ -158,7 +158,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     }
     // 結果の数字。大きな数字は、しばらく残してから次に替える
     let big = 0;
-    function show(n) { const now = performance.now(); if (n.keep) { big = now; note = n; } else if (now - big > 950) note = n; else later(() => { if (performance.now() - big > 900) note = n; }, big + 1000 - now); }
+    function show(n) { const now = performance.now(); if (n.keep) { big = Math.max(now, cutEnd); note = n; } else if (now - big > 950) note = n; else later(() => { if (performance.now() - big > 900) note = n; }, big + 1000 - now); }
     const color = () => (FINISH[hue()] || FINISH.none)[1];
     function attack(p) {
       take(p);
@@ -197,8 +197,8 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
     function blow() {
       const last = bout.ready ? bout.finish(avg(r.scores), full, reach(hue(), heart.hue).power) : 0, power = go.blow(r.scores, full) + last;
       if (!power || !hp) return;
-      show({ id: ++id, grade: "rainbow", power, text: "歌いきった！", keep: true });
       if (last) { flash({ finish: true }, 1250); scene.current?.finish(color()); se.play("finish"); } else { scene.current?.play("magic"); se.play("hit3", { pan: 0.35 }); }
+      show({ id: ++id, grade: "rainbow", power, text: "歌いきった！", keep: true });
       hit(power);
       if (hp) { near = performance.now(); nearAt = 0; }
     }
@@ -245,7 +245,7 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       if (story && hp && go.tick(STEP, { on, at, run: !yt || playing.current, wait: !!hush || soon > 0, ended: r.ended })) blow();
       // 敵の番。伴奏の消える間・場面の演出の間・長くだまっている間は、動かない
       if (!begun && sung > 0.3) { begun = true; bout.begin(); }
-      if (hp && !next && !go.over) bout.tick(STEP, { on, can: !hush && !(soon > 0) && bout.quiet < 3.5 && !telling() && performance.now() - nearAt > 2600 && performance.now() > cutEnd });
+      if (hp && !next && !go.over) bout.tick(STEP, { on, can: !hush && !(soon > 0) && count == null && bout.quiet < 3.5 && !telling() && performance.now() - nearAt > 2600 && performance.now() > cutEnd });
       if (bout.lost && !fell) return fall();
       if (hush) { hush.frames.push(on); if ((hush.left -= STEP) <= 0) endHush(); }
       else if (soon > 0) { if ((soon -= STEP) <= 0) { const sec = queue.length > 1 || story ? queue.shift() : queue[0]; hush = { sec, left: sec, frames: [] }; se.mute = true; if (yt && MUTE && playing.current && !player.current?.isMuted?.()) { r.muted = true; sound(false); } } }
@@ -264,13 +264,14 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       const pale = clear || chorus ? 0 : story && whole ? 0.35 + 0.6 * (hp / foe.hp) : 1, fine = !pale && mood && mood !== "shower";
       view.current = { hp: hp / foe.hp, dead: !hp && !story, boss: step?.boss, foe: foe.art, hero: save.hero, down: bout.kneel ? 2 : bout.peril, menace: hp ? clash.menace : 0, rage: bout.rage && hp > 0, voice: on ? 0.35 + r.meter * 0.6 : 0, stage: clear ? lit(bg) : fine ? dry(bg) : bg, rain: !fine, eat: hush ? 1 : soon > 0 ? 0.45 : 0, chorus: 1 - pale, pale, mood };
       if (match && at != null && lane.current) pitchBoard(lane.current, match.song, (at - LAG) / UNIT, match.hits, quiet); else paint(lane.current, trace, { off: ph.off, hush: !!hush });
-      if (truth && !seenAt && !hush && !(soon > 0) && now > cutEnd) { seenAt = now; scene.current?.play("guard"); }
+      if (truth && !seenAt && !hush && !(soon > 0) && now > cutEnd && now - big > 1750) { seenAt = now; scene.current?.play("guard"); }
       const cv = hp ? clash.view(now) : null;
       if (near && !nearAt && !hush && !(soon > 0) && now > cutEnd && !telling() && !(cv?.kneel || cv?.warn || cv?.say)) nearAt = now; // ほかの文が空いてから見せる
       if (bout.peril && !bout.kneel) talk.hear("peril", now);
-      const titled = now >= telop && now - telop < 5200, said = talk.view(now, hp > 0 && !hush && !(soon > 0) && now > cutEnd && !telling() && !(nearAt && now - nearAt < 3000) && !(cv?.kneel || cv?.warn || cv?.say) && !(titled && !talk.now));
+      const titled = now >= telop && now - telop < 5200, said = talk.view(now, hp > 0 && !hush && !(soon > 0) && count == null && now > cutEnd && !telling() && !(nearAt && now - nearAt < 3000) && !(cv?.kneel || cv?.warn || cv?.say) && !(titled && !talk.now));
       const until = !chorus && mark?.sure && at != null ? mark.at - at : null;
-      setUi({ hp, foe, note, meter: r.meter, on, chorus, clear, charge, clash: cv, mark: asks && !chorus, soon: soon > 0, hush: hush ? hush.left / hush.sec : null, until: until > 0 && until < 9 ? Math.ceil(until) : null, telop: titled && !said, said, heart, truth: truth && seenAt && now - seenAt < 2800 ? truth : null, near: nearAt && now - nearAt < 3200 ? (go.over ? "more" : "loose") : null, whole: story && !go.over && go.enough });
+      count = until > 0 && until < 9 ? Math.ceil(until) : null; // 数えている間は、新しい攻撃もひとことも始めない
+      setUi({ hp, foe, note, meter: r.meter, on, chorus, clear, charge, clash: cv, mark: asks && !chorus, soon: soon > 0, hush: hush ? hush.left / hush.sec : null, until: said || cv?.kneel || cv?.warn || cv?.say ? null : count, telop: titled && !said, said, heart, truth: truth && seenAt && now - seenAt < 2800 ? truth : null, near: nearAt && now - nearAt < 3200 ? (go.over ? "more" : "loose") : null, whole: story && !go.over && go.enough });
     };
     r.raf = requestAnimationFrame(draw);
   }
