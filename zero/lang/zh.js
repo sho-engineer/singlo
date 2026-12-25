@@ -30,7 +30,7 @@ export default {
   lolo: ["插头？早就拔掉啦。你看。", "那个钟，三天前就一直这样了。", "卡带听了吗？只有白色那盘怪怪的。", "右边有楼梯，你知道吗？"], loloAgain: "……咦，你以前来过吧？", loloLit: "还亮着呢，你用声音点亮的灯。",
   call: { clock: "钟的指针，刚才抖了一下。", deck: "卡带标签上，有手写的字。", tv: "熄灭的屏幕上，好像映着什么。", photo: "照片反了一下光。", window: "窗外，灯塔还在转动。", remote: "不知是谁留下的遥控器。", dojo: "楼梯下面，透出灯光。", note: "翻开着的本子，和一支笔。" },
   cue: { start: "请向下滑动", walk: "↓ 向下滑动：前进\n↑ 向上滑动：返回", next: "向下滑动，去下一处", tap: "点发光的名牌，就能查看", past: "向下滑动，回到更早以前", home: "向下滑动，回到店里" },
-  ui: { back: "返回", eject: "退带", close: "关闭", skip: "跳过", skipAria: "跳到标题", soundOn: "打开声音", soundOff: "关闭声音", index: "目录", left: "看左边", right: "看右边", look: "查看{x}（{y}）", heard: "听过了", open: "营业中", shut: "准备开店" },
+  ui: { back: "返回", eject: "退带", close: "关闭", skip: "跳过", skipAria: "跳过，直达标题", soundOn: "打开声音", soundOff: "关闭声音", index: "目录", left: "看左边", right: "看右边", look: "{y}。查看{x}", heard: "听过了", open: "营业中", shut: "准备开店" },
   deck: { head: "登场人物", help: "点一盘卡带，看看他们的声音和故事。", stop: "停止并取出", hero: "主角" },
   tv: { kick: "显示器 ・ 玩法介绍", note: "※开发中的游戏示意图。玩法今后还会继续增加。", hit: "传到了 96", free: "♪ 用喜欢的歌", stats: ["音量", "音准", "表现", "羁绊"], compare: "以前的自己，现在的自己", then: "― 上次", now: "― 这次", image: "游戏示意图" },
   hero: { pick: "主角", m: "男孩", f: "女孩", nameM: "索拉", nameF: "哈露" },

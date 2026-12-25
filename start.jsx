@@ -10,7 +10,7 @@ import "./style.css";
 const Singlo = lazy(() => import("./main"));
 watch();
 if (!CSS.supports("word-break", "auto-phrase")) import("./rpg/breaks").then((m) => m.start()).catch(() => {}); // iPhone などで、言葉の途中で折れないように
-createRoot(document.getElementById("root")).render(<Safe>{/^#(singlo|remote=)/.test(location.hash) ? <Suspense fallback={null}><Singlo /></Suspense> : <Rpg />}</Safe>);
+createRoot(document.getElementById("root")).render(<Safe>{/^#(singlo|remote=)/.test(location.hash) ? <Suspense fallback={null}><Singlo /></Suspense> : <main style={{ display: "contents" }}><Rpg /></main>}</Safe>);
 if ("serviceWorker" in navigator) calm(() => {
   const sw = navigator.serviceWorker;
   // はじめて開いたとき: 控えの係が動きだす前に読んだものも、もう一度通して控えに入れる

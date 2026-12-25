@@ -71,9 +71,9 @@ export function Office({ start }) {
   } catch (e) { setMsg(e?.name === "NotAllowedError" ? "取り消されたか、時間切れです。もう一度試してください。" : "このブラウザでは使えません。Safari か Chrome の新しい版で開いてください。"); } finally { setBusy(false); } };
   const TABS = [["stats", "集計"], ["feedback", `届いた声 ${box.items.length + box.words.length}`], ["doors", "入口"]];
   return <div className="office"><header><h1>運営の部屋</h1>{open && <button onClick={load}>更新</button>}</header>
-    {!open ? <form onSubmit={(e) => { e.preventDefault(); pass(true); }}>{msg && <p className="error" role="alert">{msg}</p>}
+    {!open ? <main className="gate"><form onSubmit={(e) => { e.preventDefault(); pass(true); }}>{msg && <p className="error" role="alert">{msg}</p>}
       {ready === "off" ? <p>まだ使えません。Vercel に FEEDBACK_KEY（16文字以上）と、保存先の Redis を設定してください。</p> : ready && <>{!first && <button type="button" className="go" disabled={busy} onClick={() => pass(false)}>Face ID・指紋で入る</button>}
-        <details open={first}><summary>{first ? "最初の端末を登録する" : "この端末をはじめて使う"}</summary><p className="sub">鍵を入れると、この端末の Face ID・指紋・暗証番号で入れるようになります。{first && "最初に登録した端末が、この部屋の持ち主になります。"}</p><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label><button className={first ? "go" : ""} disabled={!key || busy}>この端末を登録する</button></details></>}</form> :
+        <details open={first}><summary>{first ? "最初の端末を登録する" : "この端末をはじめて使う"}</summary><p className="sub">鍵を入れると、この端末の Face ID・指紋・暗証番号で入れるようになります。{first && "最初に登録した端末が、この部屋の持ち主になります。"}</p><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label><button className={first ? "go" : ""} disabled={!key || busy}>この端末を登録する</button></details></>}</form></main> :
       <main><nav aria-label="表示">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} game={game} errs={errs} span={span} setSpan={setSpan} /> : tab === "doors" ? <Doors onOut={() => { setOpen(false); go("stats"); }} /> : <Inbox box={box} />}</main>}
   </div>;
 }
