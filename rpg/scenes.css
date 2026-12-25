@@ -559,5 +559,5 @@
 /* さがした動画の題名も、言葉の途中で折らない */
 .finder li button > span { word-break: keep-all; overflow-wrap: anywhere; }
 
-/* 技のカットインが出ている間は、「サビまで」の数字を引っこめる */
-.enemy:has(.cutin) .until, .arena:has(.cutin) .until { visibility: hidden; }
+/* 技のカットインが出ている間は、「サビまで」の数字と、連続の数字を引っこめる */
+.enemy:has(.cutin) :is(.until, .chain), .arena:has(.cutin) :is(.until, .chain) { visibility: hidden; }

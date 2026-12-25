@@ -150,6 +150,8 @@ try {
     const board = await page.locator(".board").boundingBox();
     assert(board.y + board.height <= H + 1 && board.height >= 120, "音程バーが画面に収まる");
     await page.getByText("歌いつづけて").waitFor({ timeout: 90000 }); await shot(step.id + "-hush"); assert.equal(await clear(page), "", step.id);
+    // 伴奏の消えている間に必殺技を押しても、歌は止まらない。つないだあとで出る
+    const fin = page.locator(".vital .fin"), lit = await fin.isEnabled(); if (lit) { await fin.click({ force: true }); await page.locator(".finishcut").waitFor({ timeout: 15000 }); } console.log(step.id, lit ? "伴奏の消えている間に、必殺技を押した" : "必殺技は、まだたまっていない");
     await page.waitForFunction(() => !document.querySelector(".in-sing"), null, { timeout: 120000 }); await page.evaluate(() => { window.lateBy = 0; });
   }
   const tab = (name) => page.getByRole("tab", { name }).click(), row = (title) => page.locator(".songs .song").filter({ has: page.locator("b", { hasText: new RegExp("^" + title) }) }).first();

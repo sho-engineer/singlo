@@ -179,7 +179,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       live.current.busy = false;
       quit.current = () => {};
     };
-    let held = false;
+    let held = false, wish = false; // held = 一時停止、wish = 伴奏の消えている間に押された必殺技
     const hide = () => (document.hidden || held ? ctx.suspend() : ctx.resume()); // 画面を離れたら止め、戻ったら続ける
     document.addEventListener("visibilitychange", hide);
     quit.current = close;
@@ -224,7 +224,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
     // 必殺技: 歌の力が満ちたら、いつでも。曲の題が、画面いっぱいに出る
     function fire() {
       if (over || fell || !bout.ready || bout.kneel) return;
-      if (eaten != null || near) return void (held = true); // 伴奏の消えている間に押したら、つないだあとで出す
+      if (eaten != null || near) return void (wish = true); // 伴奏の消えている間に押したら、つないだあとで出す
       used();
       const sung = done.filter((d) => d.acc != null), avg = sung.length ? sung.reduce((a, d) => a + d.acc, 0) / sung.length : 0.5, power = bout.finish(avg, full, reach(song.hue, heart.hue).power), color = (FINISH[song.hue] || FINISH.none)[1];
       cutin({ finish: true }, 1250); scene.finish(color); se.play("finish");
@@ -317,7 +317,7 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       if (song.drop != null && !dropped && pos >= song.drop) { dropped = true; cutin({ hush: true }, (3.4 / bps) * 1000); }
       // 伴奏を消す・戻す。1拍半前に知らせる
       const mute = pages.find((p) => quiets.includes(p.k) && pos >= p.a - 0.12 && pos < p.b), soon = !mute && pages.some((p) => quiets.includes(p.k) && pos >= p.a - 2 && pos < p.a);
-      if ((mute?.k ?? null) !== eaten) { eaten = mute?.k ?? null; hear(!mute); if (!mute && held) { held = false; timers.push(setTimeout(fire, 900)); } }
+      if ((mute?.k ?? null) !== eaten) { eaten = mute?.k ?? null; hear(!mute); if (!mute && wish) { wish = false; timers.push(setTimeout(fire, 900)); } }
       near = soon; se.mute = !!mute; clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
       const hush = song.drop != null && pos >= song.drop && pos < chorusAt - 0.4;
       const cv = clash.view(now);
