@@ -42,12 +42,12 @@ function Enter({ first }) {
     {gid && <div className="gsi"><small>または</small><div ref={box} /><p className="fine">Googleからは、本人かどうかだけを受けとります。名前・メールアドレス・顔写真は、保存しません。</p></div>}
   </>;
 }
-// first = 「つづきを残す」から来た（はじめて使う人のほうを、先に開く）
+// first = 続きを預けるために来た（はじめて使う人のほうを、先に開く）
 export function Handover({ onBack, backLabel, rain, first }) {
   const c = useCloud(), [out, setOut] = useState(null), [err, setErr] = useState("");
   useEffect(() => { amb.scene("room", rain); return () => amb.leave(); }, []);
   return (
-    <Room bg="room" title="引き継ぎ" onBack={onBack} backLabel={backLabel}>
+    <Room bg="room" title="ログイン" onBack={onBack} backLabel={backLabel}>
       {c.state === "clash" ? <section className="clashpick"><h2>どちらの続きで、遊びますか</h2><p>えらばなかったほうは、消えます。</p>
         <Pick title="アカウントの続き" icon={<Cloud size={16} />} d={c.theirs.d} at={c.theirs.at} onPick={() => c.choose(false)} />
         <Pick title="この端末の続き" icon={<Smartphone size={16} />} d={snapshot()} onPick={() => c.choose(true)} />
@@ -63,7 +63,7 @@ export function Handover({ onBack, backLabel, rain, first }) {
         <p>{first ? <>ユーザー名を決めると、<span className="nb">続きを預けておけます。</span><span className="nb">ほかの端末でも遊べます。</span></> : "ログインすると、ほかの端末でも、続きから遊べます。"}<span className="nb">しなくても、全部遊べます。</span></p>
         <Enter first={first} />
         <p className="fine">預けるのは、物語の進み・歌本・マイクで測った数字です。<span className="nb">歌声の録音は、</span><span className="nb">この端末から出ません。</span></p>
-      </> : <p>いまは、引き継ぎを使えません。続きは、この端末に残っています。</p>}
+      </> : <p>いまは、ログインを使えません。続きは、この端末に残っています。</p>}
     </Room>
   );
 }

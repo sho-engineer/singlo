@@ -20,7 +20,7 @@ export function Book({ step, save, onDone, onExit }) {
   return (
     <div className="rpg paperwork">
       <Backdrop name="dojo" />
-      <button className="close" aria-label="表紙へもどる" onClick={onExit}><X /></button>
+      <button className="close" aria-label="えらぶ画面へもどる" onClick={onExit}><X /></button>
       <form className={"booklet" + (done ? " done" : "")} onSubmit={write}>
         <small>わたしの歌本</small>
         <label htmlFor="juhachi"><Star size={20} aria-hidden="true" />一曲目　十八番</label>
@@ -44,7 +44,7 @@ export function Guess({ step, save, onDone, onExit }) {
   return (
     <div className="rpg paperwork">
       <Backdrop name={step.bg} />
-      <button className="close" aria-label="表紙へもどる" onClick={onExit}><X /></button>
+      <button className="close" aria-label="えらぶ画面へもどる" onClick={onExit}><X /></button>
       <section className={"booklet letterbox" + (shut ? " done" : "")}>
         <small>{step.name}</small>
         <h2>{step.ask}</h2>

@@ -16,3 +16,4 @@ export { Craft, Library, Status } from "./Places";
 export { Settings } from "./Settings";
 export { Handover } from "./Handover";
 export { Letter } from "./Letter";
+export { Menu, Episodes } from "./Menu";

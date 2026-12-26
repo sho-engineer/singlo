@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { EPISODES, MADE, firstOf } from "./story.js";
 import { CAST } from "./people.js";
+import { menu } from "./check.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, BASE = process.env.BASE || "http://localhost:3000";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
 try {
@@ -13,25 +14,30 @@ try {
   const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".sheet, .desk")].every((e) => e.scrollWidth <= e.clientWidth + 1)), "横にはみ出さない: " + n);
   const save = () => page.evaluate(() => JSON.parse(localStorage.rpg));
   await page.goto(BASE + "/app/#rpg");
+  await menu(page); await page.getByRole("button", { name: "話をえらぶ" }).click(); await page.locator(".episodes").waitFor();
   assert.equal(await page.locator(".soon").count(), EPISODES.length - MADE, "まだない話は Coming soon");
   assert.equal(await page.locator(".episodes button.ep").count(), 1, "進んだ話だけ、場面をえらべる"); assert.equal(await page.getByText("話のあとに").count(), MADE - 1);
   await page.locator(".episodes").scrollIntoViewIfNeeded();
   await page.evaluate(() => document.querySelector(".episodes").scrollIntoView());
-  await shot("eps"); await fits("title");
+  await shot("eps"); await fits("episodes"); await page.getByRole("button", { name: "もどる" }).click();
   await page.getByRole("button", { name: "マイページ" }).click();
   await shot("me"); await fits("me");
   await page.getByRole("button", { name: "黒髪の主人公" }).click();
   await page.getByLabel("名前").fill("  ミナト ");
-  await page.getByRole("button", { name: "この名前にする" }).click(); assert.notEqual((await save()).name, "ミナト"); assert(await page.locator(".rename b", { hasText: "ミナト" }).isVisible(), "たしかめる名前が見える"); await shot("rename"); await fits("rename"); await page.getByRole("button", { name: "もとのまま" }).click(); assert.equal(await page.getByLabel("名前").inputValue(), (await save()).name);
-  await page.getByLabel("名前").fill("  ミナト "); await page.getByLabel("名前").press("Enter"); await page.getByRole("button", { name: "はい", exact: true }).click();
-  assert.deepEqual([(await save()).name, (await save()).hero], ["ミナト", "hero_m"]);
+  // 変えただけでは、まだ保存されない。もとにもどせる
+  const bar = page.locator(".savebar"), tap = (name) => page.getByRole("button", { name, exact: true }).click(), was = await save(); assert.match((await bar.innerText()).replaceAll("\u200b", ""), /見た目・名前[\s\S]*を変えました[\s\S]*まだ保存していません/); await shot("change"); await fits("change"); await tap("もとにもどす"); assert(await bar.getByRole("button", { name: "保存する" }).isDisabled()); assert.equal(await page.getByLabel("名前").inputValue(), was.name); assert.deepEqual(await save(), was);
+  // 名前を消したままでは、保存できない（もとの名前のまま）。保存せずに出ようとしたら、聞く
+  await page.getByLabel("名前").fill("  ミナト "); await tap("もどる"); const ask = page.locator("dialog.surebox"); await ask.getByText("保存していません").waitFor(); await shot("leave"); await tap("もう少し、えらぶ"); await tap("もどる"); await tap("保存しないで、もどる"); await page.locator(".rpg.menu").waitFor(); assert.deepEqual(await save(), was); await tap("マイページ");
+  // 名前は、もう一度たしかめてから
+  await tap("黒髪の主人公"); await page.getByLabel("名前").fill("  ミナト "); await page.getByLabel("名前").press("Enter"); await ask.getByText("「ミナト」で").waitFor(); await shot("rename"); await tap("書きなおす"); assert.deepEqual(await save(), was); await tap("保存する"); await tap("はい、保存する"); await bar.getByText("保存しました").waitFor(); await shot("saved");
+  assert.deepEqual([(await save()).name, (await save()).hero], ["ミナト", "hero_m"]); await tap("もどる"); await tap("マイページ"); await page.reload(); await menu(page); await tap("マイページ"); assert.equal(await page.getByLabel("名前").inputValue(), "ミナト");
   await page.getByRole("heading", { name: "ミナト" }).waitFor();
   await page.getByRole("button", { name: "出会った人" }).click();
   await page.getByText("コブシ師範").waitFor();
   assert.equal(await page.getByText("まだ会っていない").count(), CAST.length + 1 - 3, "会ったのは三人。枠は、いつもひとつ多い");
   await shot("cast"); await fits("cast");
   await page.getByRole("button", { name: "もどる" }).click();
-  await page.getByRole("button", { name: "ご意見・ご感想を送る" }).click();
+  await page.getByRole("button", { name: "ご意見", exact: true }).click();
   await page.getByRole("button", { name: "ほしい" }).click();
   await page.getByLabel("内容").fill("第2話が待ち遠しい");
   await shot("fb"); await fits("feedback");
@@ -39,7 +45,7 @@ try {
   await page.getByText("届きました").waitFor();
   // 第1話まで終えた人: 表紙の一覧で第2話を押すと、アンケートになる。送れなくても開き、次に開いたときに送る
   await page.evaluate((at) => { localStorage.rpg = JSON.stringify({ ...JSON.parse(localStorage.rpg), at: 2, best: at }); }, firstOf(2)); // 第1話を遊び直している途中でも、第2話が開く
-  await page.reload();
+  await page.reload(); await menu(page); await page.getByRole("button", { name: "話をえらぶ" }).click();
   await page.route("**/api/feedback", (r) => r.abort()); await page.getByRole("button", { name: /アンケートで開く/ }).click(); await page.locator(".poll").waitFor(); await shot("poll"); await fits("poll");
   for (const n of ["楽しかった", "気持ちよかった", "町を歩く"]) await page.getByRole("button", { name: n, exact: true }).click(); await page.getByLabel(/ひとこと/).fill("港の灯りが好き"); await page.getByRole("button", { name: "第2話をひらく" }).click(); await page.locator(".epcard").waitFor(); assert((await save()).asked > 0 && (await save()).at === firstOf(2));
   assert(await page.evaluate(() => localStorage.rpgPoll), "送れなかった答えは、残しておく"); await page.unroute("**/api/feedback"); await page.reload(); await page.waitForFunction(() => !localStorage.rpgPoll); assert.equal(await page.getByText("アンケート").count(), 0);

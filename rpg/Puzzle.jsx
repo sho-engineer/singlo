@@ -15,7 +15,7 @@ export function Puzzle({ step, onSolve, onExit }) {
   return (
     <div className={"rpg puzzle k-" + step.kind}>
       <Backdrop name={step.bg} />
-      <button className="close" aria-label="表紙へもどる" onClick={onExit}><X /></button>
+      <button className="close" aria-label="えらぶ画面へもどる" onClick={onExit}><X /></button>
       <div className={"sheet" + (open ? " solved" : "")}>
         <div className="pz-main">
           <h1>{step.name}</h1>

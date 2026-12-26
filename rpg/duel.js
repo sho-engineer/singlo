@@ -30,10 +30,11 @@ const RULE = { // [ここまで歌えば、声が止まったところで歌い�
   sabi: [18, 4.5, 80], // サビの始まりに印をつけた歌
   free: [20, 4, 50], // 印のない歌: サビだけ
   long: [45, 4, 100], // 印のない歌: 1番まるごと
+  all: [200, 14, 420], // 1曲まるごと。間奏の長い静けさでは、終わりにしない
 };
 export class Span {
-  // hook / end = 動画の中の、サビの始まりと終わり（秒）。わからなければ null。video = 伴奏が動画か
-  constructor({ long = false, hook = null, end = null, video = false }) { Object.assign(this, { long, hook, end, video, since: 0, silent: 0, held: 0, begun: false, marked: false, over: false, before: hook != null }); }
+  // all = 1曲まるごと、total = 曲の長さ（秒。わからなければ 0）。hook / end = 動画の中の、サビの始まりと終わり（秒）。わからなければ null。video = 伴奏が動画か
+  constructor({ long = false, all = false, total = 0, hook = null, end = null, video = false }) { Object.assign(this, { long, all, total, hook, end, video, since: 0, silent: 0, held: 0, begun: false, marked: false, over: false, before: hook != null }); }
   sabi() { this.before = false; this.marked = this.begun = true; this.since = this.silent = 0; }
   // on = いま声があるか、at = 動画の秒、run = 伴奏が進んでいるか、wait = 伴奏が消えている間は、終わりにしない。ちょうど歌いきった瞬間だけ true
   tick(dt, { on, at = null, run = true, wait = false, ended = false }) {
@@ -42,14 +43,14 @@ export class Span {
     this.silent = on || wait ? 0 : this.silent + dt;
     if (this.begun && run) this.since += dt;
     if (!this.begun || wait) return false;
-    const [need, rest, most] = RULE[this.marked ? "sabi" : this.long ? "long" : "free"], known = this.marked && this.end != null && at != null;
+    const [need, rest, most] = RULE[this.marked ? "sabi" : this.all ? "all" : this.long ? "long" : "free"], known = this.marked && this.end != null && at != null;
     // 動画の歌で印がないうちは、間奏と終わりの区別がつかないので、声が止まっても続ける
     return (this.over = ended || (known ? at >= this.end : this.since >= most || (this.since >= need && this.silent >= rest && (this.marked || !this.video))));
   }
   done() { return this.over ? false : (this.over = true); }
   get enough() { return this.begun && this.since >= (this.marked || !this.long ? 14 : 40); } // 自分で「歌いきった」と決めてよい長さか
   // 歌いきりまでの長さ（秒）。終わりがわからない歌は、見当をつける
-  get goal() { return this.marked ? (this.end != null ? Math.max(12, this.end - this.hook) : 32) : this.long ? 60 : 32; }
+  get goal() { return this.marked ? (this.end != null ? Math.max(12, this.end - this.hook) : 32) : this.all ? (this.total ? Math.min(330, Math.max(90, this.total * 0.88)) : 210) : this.long ? 60 : 32; }
   // 敵の残りは、歌の進みより先には減らない（0〜1）。先に届いた分はためておき、歌いきったときに、まとめて届く
   least(full) { return Math.ceil(full * 0.05); } // 歌いきるまでは、必ずこれだけ残る。ここまで減ったら「ほどけはじめた」
   floor(hushed) { return this.over ? 0 : this.before ? 0.62 : Math.max(0.05, hushed ? 0 : 0.35, 0.6 * (1 - this.since / this.goal)); }

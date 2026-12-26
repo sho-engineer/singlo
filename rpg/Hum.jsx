@@ -40,7 +40,7 @@ export function Hum({ step, onDone, onExit }) {
     <div className={"rpg humming is-" + state}>
       <Backdrop name={step.bg} />
       <div className="eyes" aria-hidden="true"><i /><i /></div>
-      <button className="close" aria-label="表紙へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
+      <button className="close" aria-label="えらぶ画面へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
       <section>
         {state === "ready" && <><h2>{told("だれも、聴いていない。")}</h2><p>{told("好きな歌を、鼻歌で。歌詞は、いらない。")}</p></>}
         {state === "run" && <><canvas ref={lane} className="lane" role="img" aria-label="自分の声の高さ" /><p className="near" aria-live="polite">{ui.on ? "……そのまま。" : "……"}</p><i className="fill" style={{ "--w": Math.min(1, ui.sec / NEED) }} /></>}

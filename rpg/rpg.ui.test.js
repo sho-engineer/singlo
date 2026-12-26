@@ -2,7 +2,7 @@
 // EP=1 / 2 / 3 で1話だけ、EP=4 で町の中だけ（何も付けなければ全部を続けて）。FROM=場面の番号 で途中から。W H SHOT BASE CHROME も使える
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, fakeMic, laps, lapWatch, plain } from "./check.js";
+import { clear, enter, fakeMic, laps, lapWatch, menu, plain } from "./check.js";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story.js";
 import { SONGS } from "./songs.js";
 import { CLASSICS } from "./songbook.js";
@@ -179,9 +179,13 @@ try {
       await page.getByRole("heading", { name: "声を測れませんでした" }).waitFor();
       const now = await read();
       assert(now.xp === was.xp && now.coin === was.coin && !now.open.length && !now.log.length && !now.won.b1, "無音では報酬も記録もない");
+      // 遊び方は、説明の画面ではなく、歌っている間にロロが一言で教える
+      await page.evaluate(() => { window.taught = []; new MutationObserver(() => { const t = document.querySelector(".keepon.clash")?.textContent.replaceAll("\u200b", ""); if (t && !window.taught.includes(t)) window.taught.push(t); }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
       await sing(wail(7)); await press("もう一度歌う"); await press("歌う"); await own(step); await echo(step); await finale(step);
       const s = await read(), book = (await read("rpgSongs")).find((x) => x.title === "小さな恋のうた");
       assert(s.open.length === 1 && s.open[0].name === book.title && !("total" in s.open[0]) && !s.log.length, "自分の歌は、音程の記録と混ぜない");
+      const taught = await page.evaluate(() => window.taught), knows = await read("rpgTaught"); console.log("ロロが教えたこと", JSON.stringify(taught), JSON.stringify(knows));
+      assert(knows.includes("hit") && taught.some((t) => t.includes("声が、攻撃になるよ")), "はじめて届いたときに、教える"); if (taught.some((t) => t.includes("歌いつづけて"))) assert(taught.some((t) => /盾になった|とぎれた|かわした|ひるんだ/.test(t)), "防げたか、防げなかったかを、伝える");
       assert(book.hue === "wind" && book.n >= 1 && book.keep >= 1 && book.to.includes(step.enemy), JSON.stringify(book));
     } else if (step.id === "b2" || step.id === "e2b2") {
       const title = step.id === "b2" ? "桃太郎" : "あめふり", song = CLASSICS.find((s) => s.title === title);
@@ -232,15 +236,15 @@ try {
 
   // ── 通しで遊ぶ ──
   await ready(700); await shot("title"); await fits("表紙");
-  if (FROM > 0) await button(/つづきから/).click();
+  if (FROM > 0) await enter(page);
   else if (EP <= 1) {
     await press(HERO === "hero_f" ? "ポニーテールの主人公" : "黒髪の主人公");
-    await press("第1話をはじめる");
+    await menu(page); await ready(600); await shot("menu"); await fits("えらぶ画面"); await press("第1話をはじめる");
     await page.getByRole("dialog", { name: "はじめる前に" }).waitFor(); await fits("agree"); await shot("agree"); await press("もどる"); assert.equal(await page.evaluate(() => localStorage.rpgAgreed), undefined); await press("第1話をはじめる"); await press("同意して、はじめる");
     // はじまりの映像: ひとつずつ見て、最後は待つだけで題字へ
     for (const [k, cls] of ["shop", "last", "tape", "dawn"].entries()) { await page.locator(cls === "last" ? ".op-shop.dim" : `.op-${cls}.on`).waitFor({ timeout: 9000 }); await page.waitForTimeout(1100); await shot("opening-" + k); await fits("はじまり"); }
     await page.locator(".epcard").waitFor({ timeout: 6000 });
-  } else await button(EP > MADE ? "町を歩く" : new RegExp(`第${EP}話をはじめる`)).click();
+  } else if (EP > MADE) await enter(page, "町を歩く"); else { await menu(page); await button(`第${EP}話をはじめる`).click(); }
   for (let ep = EP || 1; ep <= Math.min(EP || MADE, MADE); ep++) {
     if (!(FROM > firstOf(ep))) {
       if (await page.locator(".epcard .before").count()) { await shot(`card-${ep}`); await page.locator(".epcard").click(); }
@@ -277,9 +281,9 @@ try {
     await button(/次の話へ/).click();
     // 第1話のあとだけ、三つのアンケート。答えると第2話が開き、もう聞かれない
     if (ep === 1) {
-      await page.locator(".poll").waitFor(); await ready(400); await shot("poll"); await fits("アンケート"); assert.equal((await read()).asked, 0); await press("もどる"); await press("町を歩く"); await page.locator(".town .goal.next").waitFor(); assert.equal(await page.locator(".town .pad .go", { hasText: "進む" }).count(), 0); await ready(500); await shot("poll-town"); await fits("答える前の町"); await page.locator(".town .goal.next").click();
+      await page.locator(".poll").waitFor(); await ready(400); await shot("poll"); await fits("アンケート"); assert.equal((await read()).asked, 0); await press("もどる"); await enter(page, "町を歩く"); await page.locator(".town .goal.next").waitFor(); assert.equal(await page.locator(".town .pad .go", { hasText: "進む" }).count(), 0); await ready(500); await shot("poll-town"); await fits("答える前の町"); await page.locator(".town .goal.next").click();
       const go = page.locator(".poll .go"); for (const n of ["とても楽しかった", "はずかしかった", "歌の戦い"]) { assert(await go.isDisabled(), "三つえらぶまで、開かない"); await press(n); } await page.getByLabel(/ひとこと/).fill("ドキドキした"); await press("第2話をひらく"); await page.locator(".epcard").waitFor(); assert((await read()).asked > 1e12); assert.deepEqual(poll, [{ kind: "poll", pick: [0, 1, 1], text: "ドキドキした" }]);
-      if (EP) { await page.waitForFunction(() => !localStorage.rpgPoll); await page.reload(); await page.locator(".rpg.title").waitFor(); assert.equal(await page.getByText("アンケート").count(), 0, "もう聞かない"); await button(/第2話をはじめる/).click(); await page.locator(".epcard").waitFor(); assert.equal(poll.length, 1); }
+      if (EP) { await page.waitForFunction(() => !localStorage.rpgPoll); await page.reload(); await page.locator(".rpg.title").waitFor(); assert.equal(await page.getByText("アンケート").count(), 0, "もう聞かない"); await menu(page); await button("第2話をはじめる").click(); await page.locator(".epcard").waitFor(); assert.equal(poll.length, 1); }
     }
     if (EP) break;
   }
@@ -305,7 +309,7 @@ try {
     await press("持ち物"); await ready(500); await shot("status"); await fits("持ち物");
     const radar = async () => { await press("ほんとうの歌声"); return page.locator(".radar5").textContent(); }, voice = await radar();
     await page.evaluate(() => { const s = JSON.parse(localStorage.rpg); s.xp = 9999; localStorage.rpg = JSON.stringify(s); });
-    await page.reload(); await press("町を歩く"); await press("持ち物"); await ready(500);
+    await page.reload(); await enter(page, "町を歩く"); await press("持ち物"); await ready(500);
     assert.equal(await radar(), voice, "レベルを上げても、ほんとうの歌声は変わらない"); await leave();
     // 技の稽古: しゃくり
     await into("コブシ道場"); await button(/しゃくり/).click();

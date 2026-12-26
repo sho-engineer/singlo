@@ -1,7 +1,7 @@
 // node rpg/duo.ui.test.js（サーバー起動後）: ふたりで歌う。バーのある歌と、自分の歌。歌声は合成（1オクターブちがう、ふたりの声）
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, fakeMic, laps, lapWatch, plain } from "./check.js";
+import { clear, enter, fakeMic, laps, lapWatch, plain } from "./check.js";
 import { CLASSICS } from "./songbook.js";
 import { keyFor } from "./range.js";
 import { partsOf } from "./duo.js";
@@ -15,7 +15,7 @@ const run = async (name, f) => {
   const x = { page, button: (n, exact = true) => page.getByRole("button", { name: n, exact }), shot: (n) => SHOT && page.screenshot({ path: `${SHOT}-${name}-${n}.png` }), read: (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k) };
   x.fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg, .slip, .singing, .leaf, .turn")].every((e) => e.scrollWidth <= e.clientWidth + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX))), name + " 横にはみ出さない: " + n) || assert.equal(await clear(page), "", name + n);
   x.turns = () => page.evaluate(() => { window.turns = []; setInterval(() => { const t = document.querySelector(".turn b")?.textContent.replace(/\u200b/g, ""), z = window.turns; if (t && z.at(-1) !== t) z.push(t); }, 60); });
-  await x.button(/好きな曲で/).click(); await page.getByRole("button", { name: /^ふたりで/ }).click(); assert.equal(await page.locator(".pals").count(), 0, "仲間のかわりに、ともだち"); await page.waitForTimeout(500); await x.shot("choose"); await x.fits("曲えらび");
+  await enter(page, "好きな曲で戦う"); await page.getByRole("button", { name: /^ふたりで/ }).click(); assert.equal(await page.locator(".pals").count(), 0, "仲間のかわりに、ともだち"); await page.waitForTimeout(500); await x.shot("choose"); await x.fits("曲えらび");
   await f(x); assert.equal(await laps(page), "", name + ": 歌っている間、文字が重ならない"); await page.context().close();
 };
 try {

@@ -10,8 +10,9 @@ export const TUNE = { hit: 3.7, guard: 0.5, jab: 0.55, stray: 0.14, big: 1.4, fi
 // 攻撃の間のあけかた: 短い歌では、ひっきりなしに。長い歌では、ゆっくりに
 // sung = バーのある歌で、声を出す秒の合計。長い歌ほど間をあけて、攻撃の数が増えすぎないようにする
 const USUAL = { boss: [0.5, 25], plain: [0.3, 14] };
-export const paceOf = ({ bar, boss, long, free, sung = 0 }) => {
+export const paceOf = ({ bar, boss, long, all, free, sung = 0 }) => {
   if (free) return 1.5;
+  if (all) return 5; // 1曲まるごとは、間をあける。その分、forceOf でひとつひとつを軽くする
   if (!bar) return long ? 3.3 : 1.6;
   const [pace, sec] = USUAL[boss ? "boss" : "plain"];
   return Math.max(pace, ((3.8 * pace + 2.2) * (sung / sec) - 2.2) / 3.8);
@@ -19,7 +20,7 @@ export const paceOf = ({ bar, boss, long, free, sung = 0 }) => {
 // 切り返しの多さ: フレーズの多い歌では、1フレーズごとの割合を下げる
 export const easeOf = (pages) => Math.min(1, 4 / Math.max(1, pages));
 // 攻撃の重さ: 短い歌では、攻撃の数が少ない分、ひとつひとつが重い
-export const forceOf = ({ bar, boss, gentle, sung = 0 }) => (bar && !boss ? Math.max(1, (gentle ? 1.25 : 1.6) * Math.min(1, USUAL.plain[1] / (sung || 1)) ** 0.35) : 1);
+export const forceOf = ({ bar, boss, gentle, all, sung = 0 }) => (all ? Math.min(0.6, Math.max(0.16, 50 / (sung || 235))) : bar && !boss ? Math.max(1, (gentle ? 1.25 : 1.6) * Math.min(1, USUAL.plain[1] / (sung || 1)) ** 0.35) : 1);
 export const KNEEL = 6, STAND = 2.2; // ひざをついてから立ち上がるまでに待つ秒と、そのあいだに要る声の秒
 export const AIDS = 3; // 仲間がかけつけるまでに要る、よく歌えたフレーズの数
 export const DANGER = 0.3; // 残りがここを切ったら、あぶない
@@ -34,6 +35,7 @@ export class Bout {
   // st = 主人公の能力値、attack = 敵の攻撃力、moves = 技の名前、big = 大技の名前、help = 前に負けた回数（少し打たれ強くなる）
   // endless = 負けて止まることのない戦い、gentle = はじめての戦い、pace / force = 歌の長さに合わせた、攻撃の間のあけかたと重さ
   // pal = となりの仲間（pals.js）。
+  // slow = はじめて防ぐまでの間、予告を長くして、間に合いやすくする
   // loose = 音符のわからない歌。声が止まっても、間奏なのか歌えないのか区別できないので、だまっている間は攻めてこない
   constructor({ st, attack = 14, moves = ["ざわめき"], big = "静寂", rank = 1, boss = false, help = 0, endless = false, gentle = false, loose = false, pal = null, pace = 1, force = 1, ease = 1, rnd = Math.random }) {
     Object.assign(this, { st, attack, moves, big, boss, endless, gentle, loose, pal, along: 0, pace, force, ease, rnd, rule: RANK[rank] || RANK[1], rank, quiet: 0 });
@@ -105,8 +107,8 @@ export class Bout {
     }
     if (!can || !on) return;
     if ((this.wait -= dt) > 0) return;
-    const heavy = !this.gentle && this.rnd() < this.rule.heavy, sec = this.rule.warn * (heavy ? 1.25 : 1); // 重い技は、ためが長い
-    this.warn = { move: this.move(), heavy, sec, left: sec, rest: 0, voice: 0, good: 0, need: sec * TUNE.need };
+    const heavy = !this.gentle && this.rnd() < this.rule.heavy, sec = this.rule.warn * (heavy ? 1.25 : 1), span = sec * (this.slow ? 1.4 : 1); // 重い技は、ためが長い
+    this.warn = { move: this.move(), heavy, sec: span, left: span, rest: 0, voice: 0, good: 0, need: sec * TUNE.need };
     this.tell("warn", { move: this.warn.move, heavy });
   }
   strike(w) {

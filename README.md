@@ -143,6 +143,9 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 
 ### 画面の読みこみ
 - 入口は `start.jsx`。まず表紙だけを読み、ほかの画面（`rpg/pages.js`）・残りの書体（`rpg/fonts.js`）・次の場面の絵は、表紙が出たあとに読みます（`rpg/later.js`）。前からある歌唱アプリ（`main.jsx`）は `#singlo` と `#remote=` のときだけ読みます。
+- 表紙は1画面で止まり、「はじめる」でえらぶ画面（`rpg/Menu.jsx`）へ進みます。えらぶと、ロロが声で名前を言います（`rpg/call.js`、`/rpg/call.mp3`）。マイページで変えた所は、「保存する」を押すまで下書きのままです（`rpg/draft.js`）。
+- 物語の戦いの長さは「サビだけ／1番だけ／1曲ぜんぶ」（`rpg/size.js`）。長く歌っても、経験値や勝ちやすさは変わらないようにしてあります。
+- 遊び方は、説明の画面を作らず、戦いの中でロロが一言ずつ教えます（`rpg/coach.js`）。
 - 表紙で使う字だけの小さな書体は `rpg/font/`。表紙の言葉を変えたら `tool/firstfont.py` で作りなおします。
 - 電波が切れたときの控え（`/sw.js`）は、組み立てのたびに `tool/sw.js` から作ります（`tool/sw.mjs`）。版が変わると、古い控えは消えます。
 - 使っている部品の著作権表示は、組み立てのときに `/licenses.txt` へまとめます（`tool/licenses.mjs`）。
@@ -205,7 +208,7 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 - 公開前に必要: 本番サイトへの反映、`/.well-known/assetlinks.json`（鍵の指紋。これがないとURL欄が出る）
 
 ### ご意見箱
-- 表紙とマイページから匿名で送れます（`feedback.js`、`/api/feedback`）。保存先はランキングと同じ Upstash Redis で、つながっていない環境では受け付けません。最新1000件だけを残し、名前・メール・IPアドレスは保存しません。同じ接続元からは1時間5通までです。第1話のあとのアンケートの答えも、ここに匿名で届きます（1000件まで。1時間60件まで。送れなかったときは端末に置いて、次に開いたときに送ります）。
+- えらぶ画面とマイページから匿名で送れます（`feedback.js`、`/api/feedback`）。保存先はランキングと同じ Upstash Redis で、つながっていない環境では受け付けません。最新1000件だけを残し、名前・メール・IPアドレスは保存しません。同じ接続元からは1時間5通までです。第1話のあとのアンケートの答えも、ここに匿名で届きます（1000件まで。1時間60件まで。送れなかったときは端末に置いて、次に開いたときに送ります）。
 - 運営は `/office/` で読めます。環境変数 `FEEDBACK_KEY`（16文字以上）を設定し、画面でその鍵を入れて端末を登録してください。設定するまではだれも読めません。
 
 ### 集計（`/office/`）
@@ -221,4 +224,4 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 
 ### テスト
 - 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node listen.test.js`、`node feedback.test.js`
-- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。
+- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/menu.ui.test.js`（表紙とえらぶ画面、ロロの声、マイページの保存）、`node rpg/whole.ui.test.js`（1曲ぜんぶ）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。

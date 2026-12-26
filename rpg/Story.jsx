@@ -90,7 +90,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
         <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet, music); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
         <button aria-label="読んだ文を見る" onClick={() => setLog(!log)}><ScrollText size={19} /></button>
         <button aria-label="場面を飛ばす" onClick={skip}><FastForward size={18} /><span>場面を飛ばす</span></button>
-        <button aria-label="表紙へもどる" onClick={onExit}><X size={20} /></button>
+        <button aria-label="えらぶ画面へもどる" onClick={onExit}><X size={20} /></button>
       </div>
       {fresh && <p className="found" role="status"><NotebookPen size={17} />手帳に書きとめた「{CLUES[fresh][0]}」</p>}
       {ask && <div className="asks">{act.ask.map(([a, b, m]) => <button key={a} onClick={() => setReply(b)}>{(hero === "hero_m" && m) || a}</button>)}</div>}

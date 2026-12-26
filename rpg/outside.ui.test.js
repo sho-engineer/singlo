@@ -1,7 +1,7 @@
 // node rpg/outside.ui.test.js（サーバー起動後）: 夜祭りの宝箱と、町の外のノイズ。歌声は合成
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, fakeMic, laps, lapWatch, plain } from "./check.js";
+import { clear, enter, fakeMic, laps, lapWatch, plain } from "./check.js";
 import { STEPS } from "./story.js";
 import { CLASSICS } from "./songbook.js";
 import { keyFor } from "./range.js";
@@ -20,7 +20,7 @@ try {
   const go = async (to, name) => { await tag("exit:" + to).dispatchEvent("click"); await page.waitForFunction((n) => document.querySelector(".placard")?.textContent.replace(/\u200b/g, "") === n && !document.querySelector(".is-fading"), name, { timeout: 25000 }); await page.waitForTimeout(500); };
   const hear = async () => { const l = []; while (await box.count()) { l.push(await box.innerText()); if (await page.locator(".town .asks").count()) break; await box.click(); await page.waitForTimeout(60); } return l.join("｜").replace(/\n/g, "："); };
   const open = async (id) => { const was = await read(), b = boxOf(id); for (;;) { await tag("box:" + id).dispatchEvent("click"); await box.waitFor({ timeout: 25000 }); await page.waitForTimeout(250); if (!/道をふさいだ/.test(await box.innerText())) break; await hear(); await button("はなれる").click(); await box.waitFor({ state: "detached" }); } await shot("box-" + id); const text = await hear(), s = await read(); assert(text.includes(b.note) && text.includes(b.by), text); assert.equal(s.coin, was.coin + b.coin); assert(s.boxes.includes(id) && (!b.item || s.items.includes(b.item))); assert.equal(await tag("box:" + id).count(), 0, "開けた箱は、もう開かない"); return text; };
-  if (await button(/町を歩く/).count()) await button(/町を歩く/).first().click(); else await button(/つづきから/).click();
+  await enter(page, "町を歩く");
   await page.locator(".town canvas").waitFor(); await page.waitForTimeout(900); await shot("light"); await fits("灯台");
   // 1) 宝箱: はじめの一つでは、ロロがわけを話す
   assert.match(await open("light"), /見つけっこの箱/); await shot("opened");

@@ -55,7 +55,7 @@ export function Count({ step, onDone, onExit }) {
     <div className="rpg counting" onPointerDown={() => run.current?.hit?.()}>
       <Backdrop name={step.bg} />
       <img className="actor a-riku" src={art("riku")} alt="" />
-      <button className="close" aria-label="表紙へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
+      <button className="close" aria-label="えらぶ画面へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
       <section className="slip">
         <h2>{step.name}</h2>
         {state === "ready" && <p className="aim">{told(step.lead)}</p>}

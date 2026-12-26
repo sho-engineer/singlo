@@ -38,7 +38,7 @@ try {
   assert.equal(await laps(page), "", "歌っている間、文字が重ならない"); assert.deepEqual(page.errors, []); await page.context().close();
   // 4) 遊んでいる人には、主人公えらびを出さない。戦わなければ、いつもの表紙。知らない番号なら、はじめから表紙
   const old = await open("/duel/?to=b1", { v: 4, name: "ソラ", hero: "hero_m", at: 6, best: 6, won: { b1: true }, xp: 900, coin: 10 }); await old.locator(".dared h1").waitFor(); assert.equal(await old.locator(".dared .maker").count(), 0); assert.match(await old.locator(".dared h1").innerText(), /忘れられた/); await old.waitForTimeout(500); await shot("old", old);
-  await old.getByRole("button", { name: "戦わずに、表紙へ" }).click(); await old.locator(".rpg.title").waitFor(); assert.equal(new URL(old.url()).pathname, "/app/"); await old.getByRole("button", { name: /つづきから|町を歩く/ }).first().waitFor(); assert.deepEqual(old.errors, []); await old.context().close();
+  await old.getByRole("button", { name: "戦わずに、表紙へ" }).click(); await old.locator(".rpg.title").waitFor(); assert.equal(new URL(old.url()).pathname, "/app/"); await old.getByRole("button", { name: "はじめる", exact: true }).waitFor(); assert.deepEqual(old.errors, []); await old.context().close();
   const bad = await open("/duel/?to=nobody"); await bad.locator(".rpg.title").waitFor(); assert.equal(await bad.locator(".dared").count(), 0); assert.deepEqual(bad.errors, []);
   console.log("letter ui: ok", W + "x" + H);
 } catch (e) { if (SHOT) await browser.contexts()[0]?.pages()[0]?.screenshot({ path: SHOT + "-fail.png" }).catch(() => {}); throw e; } finally { await browser.close(); }

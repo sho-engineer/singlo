@@ -22,8 +22,9 @@ import { putSong, clock } from "./songbook";
 import { askCard } from "./cards";
 import { feelOf, tintOf, HUES, WILD } from "./hue";
 import { spotOf, fair, Rise, sharedSpot, shareSpot } from "./spot";
-import { Bout, FINISH, TRICKS, paceOf } from "./foe";
-import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
+import { Bout, FINISH, TRICKS, forceOf, paceOf } from "./foe";
+import { keepSize, sizeOf } from "./size";
+import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, Say } from "./Clash";
 import { Talk, afterword } from "./words";
 import { palOf } from "./pals";
 import { BATON, JOIN, Relay, goodOf, label, pairOf } from "./duo";
@@ -47,7 +48,8 @@ const WEAK = { noise: "plain", "foe-pair": "wide", "foe-horn": "guard", "foe-rop
 const total = (notes) => notes.reduce((s, n) => s + n.len, 0), avg = (a) => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : 0.5);
 
 export function Fight({ step, duo, level = "normal", save, song: given, onEnd, onWon, onExit, onBack, onSkip }) {
-  const [song, setSong] = useState(given), [whole, setWhole] = useState(step ? !!step.boss : true), yt = song.src === "yt" && !!song.video; // whole = 1番まるごと。話のさいごの戦いと、好きな曲の戦いは、はじめからこちら
+  const [song, setSong] = useState(given), [size, setSize] = useState(() => sizeOf(step, save.won)), whole = size !== "sabi", all = size === "all" && !!step, yt = song.src === "yt" && !!song.video; // whole = サビだけではない（1番か、1曲まるごと）。all = 物語の戦いで、1曲まるごと
+  const long = (x) => { setSize(x); keepSize(step, x); };
   const story = !!step, rank = step?.rank || RANK[level], full = story ? Math.round(step.hp * HEAVY * (whole ? LONG : 1)) : 0, startHp = story ? Math.max(1, Math.round(full * (save.damage?.[step.id] ?? 1))) : 0;
   const foeOf = (i) => { if (story) return { ...WAVES.find((w) => w.id === (WEAK[step.foeArt] || "plain")), name: step.enemy, from: step.from, hp: full, attack: step.foe, art: step.foeArt, feel: step.feel }; const w = waveAt(i, level); return { ...w, art: foeLook(w.id, save), feel: WILD[w.id] }; };
   const [phase, setPhase] = useState("ready"), // ready → tune → loud? → sing → result
@@ -127,12 +129,12 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     }, STEP * 1000);
   }
   function fight() {
-    const r = run.current, se = r.se, pal = team ? "lolo" : palOf(step?.id, save), relay = team ? new Relay({ long: whole }) : null, quiet = still(), ph = new Phraser(r.gate), trace = [], mark = yt ? place() : null, asks = !!mark && !mark.sure && !whole, match = yt && guide.current ? new GuideMatch(guide.current) : null, queue = [...HUSH[rank]], rise = new Rise(STEP),
-      go = new Span({ long: whole, hook: mark?.sure ? mark.at : null, end: book.current.end ?? null, video: yt }), hue = () => book.current.hue; // asks = サビの場所がはっきりしないので、サビで押してもらう
+    const r = run.current, se = r.se, pal = team ? "lolo" : palOf(step?.id, save), relay = team ? new Relay({ long: whole }) : null, quiet = still(), ph = new Phraser(r.gate), trace = [], mark = yt ? place() : null, asks = !!mark && !mark.sure && !whole, match = yt && guide.current ? new GuideMatch(guide.current) : null, queue = all ? [...HUSH[rank], ...HUSH[rank]] : [...HUSH[rank]], total = all ? lengthOf() : 0, rise = new Rise(STEP),
+      go = new Span({ long: whole, all, total, hook: mark?.sure ? mark.at : null, end: book.current.end ?? null, video: yt }), hue = () => book.current.hue; // asks = サビの場所がはっきりしないので、サビで押してもらう
     if (!whole) go.before = true;
     let wave = 0, foe = foeOf(0), hp = story ? startHp : foe.hp, note = null, next = 0, id = 0, last = 0, begun = false, fell = 0,
       chorus = false, rose = -1e5, charge = 0, hush = null, soon = 0, sung = 0, rest = 0, hushes = 0, kept = 0, held = false, clear = false, near = null, nearAt = 0, count = null, dumb = 0, telop = performance.now(), heart = feelOf(foe, hp / foe.hp), truth = null, seenAt = 0, cutEnd = 0;
-    const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pal, pace: paceOf({ long: whole, free: !story }) }),
+    const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pal, pace: paceOf({ long: whole, all, free: !story }), force: forceOf({ all, sung: total }) }),
       clash = new Clash({ bout, se, scene: () => scene.current, foe: foe.name }), shown = {};
     clash.hint = () => !(asks && !chorus);
     const talk = new Talk({ id: step?.id, save: team ? { ...save, pal: "lolo" } : save, again: book.current.n > 0, match: !!hue() && reach(hue(), heart.hue).power > 1, boss: !!step?.boss });
@@ -144,7 +146,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     const take = (r.take = (p) => { r.scores.push(p.score); r.phrases.push({ ...p, who: relay?.who, end: r.ctx.currentTime - r.recAt }); });
     r.sum = () => ({ hp, kept, hushes, clear, lost: !!fell });
     // サビに入った。町に色が戻り、歌の力が満ちる。started = サビから歌いはじめたとき（力は、これからためる）、pressed = 必殺技で入ったとき（題の一枚を先に見せる）
-    const sabi = ({ started, pressed } = {}) => { if (chorus) return; chorus = true; if (!whole || mark?.sure) go.sabi(); if (!started) bout.chorus(sung >= 1.5); telop = performance.now() + 1500; if (relay?.join() === JOIN) { gap = 0; later(() => { if (hp && !bout.kneel) clash.tell("サビは", "ふたりで", 1500, "best"); }, pressed ? 2500 : 1400); } if (pressed) return; flash({ sabi: true }, 1300); se.play("sabi", { vol: started ? 0.7 : 1 }); }; // 曲の題字は、「サビだ」が消えてから
+    const sabi = ({ started, pressed } = {}) => { if (chorus) return; chorus = true; if (!whole || (mark?.sure && !all)) go.sabi(); if (!started) bout.chorus(sung >= 1.5); telop = performance.now() + 1500; if (relay?.join() === JOIN) { gap = 0; later(() => { if (hp && !bout.kneel) clash.tell("サビは", "ふたりで", 1500, "best"); }, pressed ? 2500 : 1400); } if (pressed) return; flash({ sabi: true }, 1300); se.play("sabi", { vol: started ? 0.7 : 1 }); }; // 曲の題字は、「サビだ」が消えてから
     // 歌いきるまで、敵は倒れない。サビの途中で終わらせない。戻り値 = 実際に減った分（減らしきれない分は、さいごの一声にたまる）
     function hit(d, deep = 0) {
       const was = hp;
@@ -167,7 +169,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     function attack(p) {
       take(p);
       p.techs.forEach((t) => (r.techs[t] = (r.techs[t] || 0) + 1));
-      if (!hue()) { const c = tintOf(r.phrases); if (c) { change({ hue: c }); clash.tell("この歌は", HUES[c].song + "だ", 2200, "best"); } } // 一覧にない歌の色は、歌っている声で決まる
+      if (!hue()) { const c = tintOf(r.phrases); if (c) { change({ hue: c }); clash.mention("この歌は", HUES[c].song + "だ", 2200, "best"); } } // 一覧にない歌の色は、歌っている声で決まる
       if (!hp) return;
       const baton = relay?.land(p.score >= 0.45), weak = foe.hit(p), before = !chorus, tie = reach(hue(), heart.hue);
       const s = strike({ acc: p.score, grade: gradeOf(p.score), techs: p.techs, stars: save.stars, charge: before ? 0 : charge, hero: { level: hero, rec: story ? step.rec : 1 + wave, equip: save.equip, friends: team || pal !== "lolo" ? 1 : 0 }, boost: (baton ? BATON : 1) * (weak ? 1.25 : 1) * (p.steady ? 1.15 : 1) * (before ? 0.5 : 1.15) * tie.power }),
@@ -180,7 +182,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       if (s.special && !telling() && performance.now() - (shown[s.special] || -1e5) > 12000) { shown[s.special] = performance.now(); flash({ tech: s.special }, 850); }
       scene.current?.play(s.special ? "magic" : "attack");
       se.play(b.crit ? "crit" : b.damage >= 95 ? "hit3" : b.damage >= 50 ? "hit2" : "hit1", { pan: 0.35 });
-      const cut = hit(b.damage), saved = hp > 0 && cut < b.damage * 0.4;
+      const cut = hit(b.damage), saved = hp > 0 && cut < b.damage * 0.4; if (hp && cut > 0 && !saved) clash.landed();
       show(saved ? { id: ++id, grade: "yellow", power: b.damage, text: "とどめに、ためた" } : { id: ++id, grade: gradeOf(p.score), power: cut, crit: b.crit, text: baton ? "バトンが、つながった" : before ? "声がたまる" : tie.power > 1 && p.score >= 0.45 ? "よく届いた" : weak ? "弱点に響いた" : p.move < 1 ? "もっとメロディを" : p.score >= 0.45 ? PRAISE[p.best] : "まだ遠い" });
     }
     // 必殺技: 歌の力が満ちたら、いつでも。サビの場所がまだはっきりしない歌では、サビに入った合図にもなる
@@ -194,7 +196,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       }
       if (!bout.ready) return;
       const power = bout.finish(avg(r.scores), foe.hp, reach(hue(), heart.hue).power);
-      used();
+      clash.fired();
       flash({ finish: true }, 950); scene.current?.finish(color(), 0.2); later(() => se.play("finish"), 200);
       later(() => { if (!hp) return; hit(power, 0.14); show({ id: ++id, grade: "rainbow", power, text: "必殺技", keep: true }); scene.current?.hit(200); }, 960);
     };
@@ -257,14 +259,14 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       if (bout.lost && !fell) return fall();
       if (hush) { hush.frames.push(on); if ((hush.left -= STEP) <= 0) endHush(); }
       else if (soon > 0) { if ((soon -= STEP) <= 0) { const sec = queue.length > 1 || story ? queue.shift() : queue[0]; hush = { sec, left: sec, frames: [] }; se.mute = true; if (yt && MUTE && playing.current && !player.current?.isMuted?.()) { r.muted = true; sound(false); } } }
-      else if (queue.length && on && hp && !next && !go.over && (chorus || (whole && sung > 16 && !(mark && at != null && mark.at - at < 9))) && !bout.warn && !bout.kneel && rest >= (hushes ? 10 : 7) && !telling() && !(relay && (relay.fresh || relay.soon))) { soon = 1.3; scene.current?.play("guard"); }
+      else if (queue.length && on && hp && !next && !go.over && (chorus || (whole && sung > 16 && !(mark && at != null && mark.at - at < 9))) && !bout.warn && !bout.kneel && rest >= (hushes ? (all ? 24 : 10) : 7) && !telling() && !(relay && (relay.fresh || relay.soon))) { soon = 1.3; scene.current?.play("guard"); }
     }
     const draw = (now) => {
       if (run.current !== r) return;
       r.raf = requestAnimationFrame(draw);
       if (now - last < 33) return;
       last = now;
-      clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
+      clash.busy = soon > 0 || !!hush || !!truth || performance.now() < cutEnd; clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
       if (fell) { view.current = { hp: hp / foe.hp, boss: step?.boss, foe: foe.art, hero: relay ? team[relay.who === JOIN ? relay.last : relay.who].hero : save.hero, down: 2, stage: bg, pale: 1, eat: 0.75, rage: true }; return setUi((u) => ({ ...u, fell: true, clash: null, note: null, soon: false, hush: null, until: null, telop: false, truth: null, near: null })); }
       if (next && now > next) { next = 0; wave++; foe = foeOf(wave); hp = foe.hp; heart = feelOf(foe); Object.assign(bout, { attack: foe.attack, moves: TRICKS[foe.id], rage: false, warn: null }); bout.heal(bout.max * 0.35); clash.foe = foe.name; if (scene.current) scene.current.gone = 0; }
       const on = Number.isFinite(trace.at(-1)), at = yt ? time() : null, mood = air.current;
@@ -310,7 +312,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     if (heard && !team) change({ axes: mood?.axes ?? was.axes, n: was.n + 1, best: mood ? Math.max(was.best ?? 0, mood.level) : was.best, keep: was.keep + s.kept, to: won && !was.to.includes(step.enemy) ? [...was.to, step.enemy] : was.to });
     const say = team ? heard && !s.lost && { who: "ロロ", face: "lolo", fact: "duo", text: r.relay.made ? "ふたりの声、つながってた。" : "となりに、だれかいるって、いいね。" } : heard && !s.lost ? afterword({ id: step?.id, save, count: book.current.n, axes: mood?.axes, was: was.axes, kept: [s.kept, s.hushes] }) : null;
     const out = { voice: won && r.alone && blob?.size ? { blob, end: mood?.best.end ?? list.at(-1)?.end, title: song.title } : null, word: say && { ...say, ask: team ? null : askTalk("after", song, { id: (!step?.wild && step?.id) || "free", fact: say.fact }) }, kind: "own", title: song.title, by: song.by, won, heard, mood, blob, alone: r.alone, techs: r.techs, gain, from: hero, after: levelOf(save.xp + gain.xp), kept: [s.kept, s.hushes], same, bars, first, count: team ? 0 : book.current.n, duo: team && { team, good: goodOf(words), made: r.relay.made, passes: r.relay.passes }, beaten: r.beaten, free: !story, left: s.hp, full, hue: book.current.hue, lost: s.lost, gate: r.gate };
-    onEnd({ stay: true, duo: !!team, won, lost: s.lost, left: story && !won ? s.hp / full : 1, gain, foes: r.foes, last: heard ? { title: song.title, kind: "own" } : null, open: heard && !team ? { at: Date.now(), name: song.title, feel: mood?.level ?? null, beaten: story ? +won : r.beaten, v: 3 } : null });
+    onEnd({ stay: true, size, duo: !!team, won, lost: s.lost, left: story && !won ? s.hp / full : 1, gain, foes: r.foes, last: heard ? { title: song.title, kind: "own" } : null, open: heard && !team ? { at: Date.now(), name: song.title, feel: mood?.level ?? null, beaten: story ? +won : r.beaten, v: 3 } : null });
     if (won) return onWon(out);
     setResult(out);
     setPhase("result");
@@ -361,15 +363,16 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
             <button aria-pressed={song.src === "out"} onClick={() => { change({ src: "out" }); setFind(false); }}><Speaker size={20} />ほかの音<small>アプリ・楽器・伴奏なし</small></button>
           </div>}
           {song.src === "yt" && !song.video && find && <Finder first={[song.title, song.by].filter(Boolean).join(" ")} onPick={(id, sec) => { setVErr(""); setFind(false); setLength(sec || 0); change({ video: id, length: sec || null, src: "yt", hook: null, end: null, near: null }); }} />}
-          {(yt || song.src === "out") && <div className="levels span" role="group" aria-label="歌う長さ">
-            <button aria-pressed={!whole} onClick={() => setWhole(false)}>サビだけ<small>{yt ? (length || spot.sure || shared || song.near ? clock(Math.max(0, spot.at - spot.lead)) + "から流れる" : "サビの少し前から") : "サビから歌う"}</small></button>
-            <button aria-pressed={whole} onClick={() => setWhole(true)}>{story ? "1番まるごと" : "はじめから"}<small>{story ? "はじめから" : "1曲まるごと"}</small></button>
+          {(yt || song.src === "out") && <div className={"levels span" + (story ? " three" : "")} role="group" aria-label="歌う長さ">
+            <button aria-pressed={!whole} onClick={() => long("sabi")}>サビだけ<small>{yt ? (length || spot.sure || shared || song.near ? clock(Math.max(0, spot.at - spot.lead)) + "から流れる" : "サビの少し前から") : "サビから歌う"}</small></button>
+            {story && <button aria-pressed={size === "one"} onClick={() => long("one")}>1番だけ<small>はじめから</small></button>}
+            <button aria-pressed={size === "all"} onClick={() => long("all")}>1曲ぜんぶ<small>{length > 60 && yt ? `約${Math.round(length / 60)}分` : "はじめから"}</small></button>
           </div>}
           {yt && !whole && <details className="sabiat"><summary><Flag size={17} aria-hidden="true" />サビは <b>{clock(drag ?? spot.at)}</b>{spot.sure ? "" : " ごろ"}<span>ちがうとき</span></summary>
             <input type="range" min="0" max={most} step="1" value={Math.min(most, Math.round(drag ?? spot.at))} aria-label="サビの始まり" aria-valuetext={clock(drag ?? spot.at)} onChange={(e) => setDrag(+e.target.value)} onPointerUp={() => drag != null && move(drag)} onKeyUp={() => drag != null && move(drag)} />
             <small>動かすと、そこから流れます。サビの場所は、歌う人みんなで覚えます。<span className="nb">送るのは、動画の番号と秒だけ。</span></small>
           </details>}
-          {story && (yt || song.src === "out") && <p className="till">{whole ? "1番を歌いきると、ほどける。" : "サビを歌いきると、ほどける。"}</p>}
+          {story && (yt || song.src === "out") && <p className="till">{all ? "1曲を歌いきると、ほどける。" : whole ? "1番を歌いきると、ほどける。" : "サビを歌いきると、ほどける。"}</p>}
           {song.src === "out" && <p>伴奏と歌詞は、カラオケアプリの画面で。<wbr />覚えている歌なら、なしでも歌えます。</p>}
           {(yt || song.src === "out") && <>
             {team && <DuoTip long={whole} />}

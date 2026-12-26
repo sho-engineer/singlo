@@ -1,7 +1,7 @@
 // 設定: 音の大きさ・文字の速さ・演出の強さ。この端末の中だけに残る
 import React, { useEffect, useState } from "react";
-import { Bot, Cloud, ChevronRight, CloudRain, Music, Swords, Type, Sparkles, Volume2, VolumeX } from "lucide-react";
-import { Room } from "./Places";
+import { Bot, CloudRain, Music, Swords, Type, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Room, LoginRow } from "./Places";
 import { amb } from "./amb";
 import { conf, setConf } from "./config";
 import { useCloud } from "./useCloud";
@@ -44,10 +44,10 @@ export function Settings({ onBack, backLabel, rain, tune, onAccount }) {
       {ai && <section className="setrow"><h2><Bot size={19} />AIのせりふ</h2>
         <div className="levels" role="group" aria-label="AIのせりふ">{[[0, "使わない"], [1, "使う"]].map(([v, t]) => <button key={t} aria-pressed={c.ai === v} onClick={() => pick("ai", v)}>{t}</button>)}</div>
         <p className="fine">歌った曲に合わせて、AIがひとことを考えます。「AI」と付いたせりふです。送るのは、曲名と歌手名、測った結果の種類だけ。物語と勝ち負けは変わりません。</p></section>}
-      {sky.state !== "off" && <button className="bigswitch" onClick={onAccount}><Cloud size={22} /><b>引き継ぎ</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "続きをえらぶ" : "未ログイン"}</span><ChevronRight size={20} /></button>}
+      <LoginRow sky={sky} onAccount={onAccount} />
       <p className="fine">歌うときは、曲が止まり、効果音も小さくなります。</p>
       <p className="fine">ゲームをよくするために、どの場面まで進んだかの「数」だけを数えています。名前、声、歌った曲は送りません。</p>
-      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーと利用のきまり</a>　ロロの歌声　VOICEVOX:満別花丸</p>
+      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーと利用のきまり</a>　ロロの声　VOICEVOX:満別花丸</p>
     </Room>
   );
 }

@@ -3,6 +3,7 @@ import React, { useEffect } from "react";
 import { Flame, ShieldCheck, Flag } from "lucide-react";
 import { KNEEL, STAND, DANGER, FINISH } from "./foe";
 import { PALS } from "./pals";
+import { Coach, LESSON, usedFin } from "./coach";
 import { Face, art, named, widthOf } from "./ui";
 
 // 出来事を見せるまでの遅れ（ミリ秒）。歌の光が敵に届いてから、敵が動く
@@ -14,14 +15,15 @@ const SAY = {
   flinch: ["{foe}が", "ひるんだ！", 1000, "best"], rage: ["{foe}が", "怒りだした", 1400, "bad"], break: ["{foe}の技を", "打ち消した！", 1000, "best"], lead: ["歌の力が、たまった", "先手を、とった", 1300, "best"],
   stand: ["もういちど", "声が、出る", 1300, "best"], big: ["{move}", "のみこまれた", 1500, "bad"], watch: ["{foe}は", "ようすを見ている", 1000, "calm"],
 };
-// 必殺技を一度でも出したことがあるか。ない人にだけ、押すところを教える
-const knows = () => { try { return !!localStorage.rpgFin; } catch { return true; } };
-export const used = () => { try { localStorage.rpgFin = "1"; } catch { /* しまえない端末では、毎回教える */ } };
 const RIGHT = 0.35, LEFT = -0.35; // 音の左右。敵は右、主人公は左
 
 export class Clash {
   // scene = () => 舞台、se = 効果音、foe = 敵の名前
-  constructor({ bout, se, scene, foe }) { Object.assign(this, { bout, se, scene, foe, me: bout.me, queue: [], say: null, id: 0, pulse: 0 }); }
+  constructor({ bout, se, scene, foe, coach = new Coach() }) { Object.assign(this, { bout, se, scene, foe, coach, me: bout.me, queue: [], say: null, id: 0, pulse: 0, called: 0 }); bout.slow = coach.needs("guard"); }
+  // 歌が、はじめて敵に届いたとき。上手かどうかは問わない。ほかの知らせが出ている間は待ち、間があいたら、次に届いたときに言う
+  landed() { if (this.coach.needs("hit")) this.hitAt = performance.now(); }
+  // 必殺技を出した
+  fired() { this.coach.done("fin"); usedFin(); }
   // 毎回呼ぶ。起きたことを順に見せて、いま見せたものを返す
   react(now = performance.now()) {
     const b = this.bout;
@@ -29,6 +31,12 @@ export class Clash {
     const due = this.queue.filter((e) => e.at <= now);
     if (due.length) { this.queue = this.queue.filter((e) => e.at > now); due.forEach((e) => this.show(e, now)); }
     if (!this.queue.length) this.me = b.me;
+    // busy = 帯がかくれている間（合図や、本音の文）。見えないうちに、教えたことにしない
+    const free = !b.kneel && !b.lost && !b.warn && !this.queue.length && now > (this.say?.till || 0) && !this.busy;
+    if (free && this.hitAt && now - this.hitAt < 3500 && this.coach.needs("hit")) { this.hitAt = 0; this.coach.done("hit"); this.tell(...LESSON.hit, 2400, "mate"); }
+    else if (free && this.wait) { const { words, at } = this.wait; this.wait = null; if (now - at < 12000) this.tell(...words); }
+    // 力が満ちたのに、まだ一度も必殺技を出していない人には、間をおいて、もう一度知らせる
+    else if (b.ready && free && this.coach.needs("fin") && (this.hint?.() ?? true) && this.called < 3 && now - (this.calledAt || -1e6) > 9000) { this.called++; this.calledAt = now; this.tell(...LESSON.fin, 2600, "best"); }
     // 倒れそうなときの、心臓の音
     if (!b.lost && (b.kneel || b.me <= b.max * DANGER) && now - this.pulse > (b.kneel ? 640 : 1050)) { this.pulse = now; this.se.play("heart", { vol: b.kneel ? 1 : 0.7 }); }
     return due;
@@ -38,7 +46,7 @@ export class Clash {
     if (e.n) this.me = Math.max(0, this.me - e.n);
     const land = () => (e.n ? setTimeout(() => this.scene?.()?.hurt(hurt), 170) : 0);
     ({
-      warn: () => se.play("warn", { ...from, rate: 1.86 / this.bout.warn?.sec || 1 }),
+      warn: () => se.play("warn", { ...from, rate: Math.max(0.78, 1.86 / this.bout.warn?.sec || 1) }),
       first: () => { s?.foe("strike"); se.play("first", to); land(); },
       hit: () => { s?.foe("strike"); se.play(hurt > 0.7 ? "heavy" : "blow", to); land(); },
       crit: () => { s?.foe("strike"); se.play("heavy", to); land(); },
@@ -58,11 +66,16 @@ export class Clash {
       lose: () => se.play("lose"),
       aid: () => { if (e.by === "riku") { s?.foe("stagger"); se.play("hit3", { rate: 0.8 }); } else { s?.play("guard"); if (e.by === "lolo") s?.lend(); se.play(e.by === "ai" ? "stand" : "good", to); } },
     })[e.kind]?.();
-    if (e.kind === "ready" && !this.taught && !knows() && (this.hint?.() ?? true)) { this.taught = true; this.tell("歌の力が、満ちた", "必殺技を、押せ", 2600, "best"); }
-    const say = SAY[e.kind];
+    let say = SAY[e.kind];
+    if (this.coach.needs("guard") && ["guard", "parry", "hit", "crit"].includes(e.kind)) { // はじめて防げるまで
+      const ok = e.kind === "guard" || e.kind === "parry";
+      say = ok ? [...LESSON.guard, 2200, "good mate"] : [LESSON.miss, say[1], 1700, "bad"]; ok ? this.coach.done("guard") : this.coach.tried("guard"); this.bout.slow = this.coach.needs("guard");
+    }
     if (e.kind === "aid") { const p = PALS[e.by]; this.say = { id: ++this.id, text: [p.name + "の", p.big], n: 0, till: now + 1700, tone: "best", by: e.by, after: { lolo: "歌の力が、たまった", riku: `${e.move || "技"}を、止めた`, ai: "声が、もどった" }[e.by] }; }
     if (say) this.say = { id: ++this.id, text: say.slice(0, 2).map((x) => x.replace("{foe}", this.foe).replace("{move}", e.move || "")), n: e.n || 0, till: now + say[2], tone: say[3] };
   }
+  // いそがない知らせ。ほかの知らせが終わって、帯があいてから出す
+  mention(...words) { this.wait = { words, at: performance.now() }; }
   // 戦いの出来事のほかに、帯で伝えること
   tell(small, big, ms = 1600, tone = "calm") { this.say = { id: ++this.id, text: [small, big], n: 0, till: performance.now() + ms, tone }; }
   get menace() { const w = this.bout.warn; return w ? 0.22 + 0.78 * Math.min(1, w.rest / w.sec) : 0; }
@@ -70,8 +83,8 @@ export class Clash {
   view(now = performance.now()) {
     const b = this.bout, w = b.warn, k = b.kneel;
     return {
-      me: this.me, max: b.max, power: b.power, ready: b.ready, peril: b.me <= b.max * DANGER, rage: b.rage, foe: this.foe,
-      warn: w && { move: w.move, heavy: w.heavy, left: Math.max(0, w.left / w.sec), voice: Math.min(1, w.voice / w.need) },
+      me: this.me, max: b.max, power: b.power, ready: b.ready, peril: b.me <= b.max * DANGER, rage: b.rage, foe: this.foe, point: b.ready && !k && this.coach.needs("fin"),
+      warn: w && { move: w.move, heavy: w.heavy, left: Math.max(0, w.left / w.sec), voice: Math.min(1, w.voice / w.need), lesson: this.coach.needs("guard") },
       kneel: k && { left: k.left / KNEEL, voice: Math.min(1, k.voice / STAND) },
       say: this.say && now < this.say.till ? this.say : null,
     };
@@ -84,7 +97,7 @@ export function Band({ v, hide }) {
   const { kneel, say, warn } = v;
   if (kneel) return <div className="keepon clash kneel" role="alert"><small>まだ、終わっていない</small><b>声を出して、立て</b><i><u style={{ width: kneel.voice * 100 + "%" }} /></i></div>;
   if (say) return <div key={say.id} className={"keepon clash said " + say.tone + (say.by ? " aid" : "")} role="status">{say.by && <img src={art(say.by)} alt="" className={say.by} />}<div className="row"><small>{say.text[0]}</small><b>{say.text[1]}{!!say.n && <em>−{say.n}</em>}</b>{say.after && <span>{say.after}</span>}</div></div>;
-  if (warn) return <div className={"keepon clash warn" + (warn.voice >= 1 ? " safe" : "")} style={{ "--left": warn.left }}><div className="row"><small>{v.foe}の</small><b>{warn.move}</b></div><i><u style={{ width: warn.voice * 100 + "%" }} /></i><p>{warn.voice >= 1 ? <><ShieldCheck size={18} aria-hidden="true" />防げる</> : "声を切らすな"}</p></div>;
+  if (warn) return <div className={"keepon clash warn" + (warn.voice >= 1 ? " safe" : "")} style={{ "--left": warn.left }}><div className="row"><small>{v.foe}の</small><b>{warn.move}</b></div><i><u style={{ width: warn.voice * 100 + "%" }} /></i><p>{warn.voice >= 1 ? <><ShieldCheck size={18} aria-hidden="true" />防げる</> : warn.lesson ? <><em className="coach">ロロ</em>{LESSON.warn}</> : "声を切らすな"}</p></div>;
   return null;
 }
 // 歌に答える、敵やとなりの人のひとこと。x = words.js の Talk.view()、foe = 敵の名前
@@ -96,7 +109,7 @@ export function Vital({ hero, name, lv, st, v, hue, mark, onFire }) {
     <div className={"vital" + (v?.peril ? " down" : "")}>
       <Face hero={hero} />
       <div className="who"><b>{name}<small>Lv.{lv}</small></b><em>HP {me}<small>/{max}</small></em><i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={max} aria-valuenow={me}><s style={{ width: w }} /><u style={{ width: w }} /></i></div>
-      <button type="button" className={"fin" + (ready ? " ready" : "") + (mark ? " mark" : "")} style={{ "--c": (FINISH[hue] || FINISH.none)[1], "--p": mark ? 1 : power / 100 }} aria-disabled={!ready} aria-label={mark ? "ここからサビ" : `必殺技（歌の力 ${Math.round(power)}%）`} onClick={() => ready && onFire?.()}>
+      <button type="button" className={"fin" + (ready ? " ready" : "") + (mark ? " mark" : "") + (v?.point && !mark ? " point" : "")} style={{ "--c": (FINISH[hue] || FINISH.none)[1], "--p": mark ? 1 : power / 100 }} aria-disabled={!ready} aria-label={mark ? "ここからサビ" : `必殺技（歌の力 ${Math.round(power)}%）`} onClick={() => ready && onFire?.()}>
         {mark ? <Flag size={18} aria-hidden="true" /> : <Flame size={18} aria-hidden="true" />}<span>{mark ? "サビで押す" : "必殺技"}</span>
       </button>
     </div>

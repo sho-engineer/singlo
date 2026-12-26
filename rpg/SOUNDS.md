@@ -17,6 +17,7 @@
 | 息 | [Breath Human Sci.wav](https://www.freesound.org/people/cidchili/sounds/54961/) | cidchili | CC0 |
 | 戸の閉まる音・縄・録音ボタン | [RPG Audio](https://kenney.nl/assets/rpg-audio)（door_close_1、drop_leather、metal_click） | Kenney | CC0 |
 | 油缶 | [VCSL](https://github.com/sgossner/VCSL)（Tom 1、Stick） | Versilian Studios | CC0 |
+| ロロの声（えらぶ画面・マイページの呼び名 `call.mp3`） | VOICEVOX で作った話し声 | VOICEVOX:満別花丸 | VOICEVOX と音声ライブラリーの規約 |
 | ロロの鼻歌 | VOICEVOX で作った歌声 | VOICEVOX:満別花丸 | VOICEVOX と音声ライブラリーの規約 |
 
 - 上の11個は、音の見本集 ESC-50 に入っている切り出しから取った。見本集は、全体としては「営利目的では使えない（CC BY-NC）」。1つずつの音は、作者が CC0 で出している。

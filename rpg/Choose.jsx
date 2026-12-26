@@ -18,10 +18,10 @@ import { foeTune } from "./bgm";
 import { amb } from "./amb";
 import { Backdrop, Names, art, longest, named } from "./ui";
 
-// 勝ちかた。はじめのうちは開いておく
-export function Rules({ open }) {
+// 勝ちかた。遊び方は、戦いの中でロロが教える（coach.js）。ここは、あとで見直すための一覧
+export function Rules() {
   return (
-    <details className="rules" open={open}>
+    <details className="rules">
       <summary>勝ちかた<ChevronDown size={17} /></summary>
       <ol>
         <li><Palette aria-hidden="true" /><span><b>歌の色が合うと、よく届く</b><Hues />色は、曲から自動で決まる。</span></li>
@@ -56,7 +56,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
   return (
     <div className={"rpg choose" + (step ? " st-" + step.stage : "")}>
       <Backdrop name={step?.bg || "shop"} />
-      <button className="close" aria-label={step?.wild ? "戦わずに、はなれる" : step ? "表紙へもどる" : "やめる"} onClick={onExit}><X /></button>
+      <button className="close" aria-label={step?.wild ? "戦わずに、はなれる" : step ? "えらぶ画面へもどる" : "やめる"} onClick={onExit}><X /></button>
       <div className="column">
         {step ? <header className="odai">
           <img src={art(step.foeArt)} alt="" />
@@ -64,6 +64,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
         </header> : <header className="odai plain"><div><small>カラオケ夜明け</small><h1>好きな曲で戦う</h1></div></header>}
         <section className="songbook">
           <h2><PenLine size={19} aria-hidden="true" />曲は、あなたが決める</h2>
+          {step && !step.wild && !step.duel && !Object.keys(save.won).length && <p className="lolosay"><img src={art("lolo")} alt="ロロ" /><span>知ってる歌なら、なんでもいいよ。ひとつ、えらんで。</span></p>}
           {!step && <div className="levels" role="group" aria-label="難易度">{Object.entries(LEVELS).map(([k, [t]]) => <button key={k} aria-pressed={level === k} onClick={() => { setLevel(k); localStorage.rpgLevel = k; }}>{t}</button>)}</div>}
           {onDuo && <DuoPick on={duo} onPick={onDuo} />}
           {(!step || step.wild) && !duo && <Pals save={save} onPal={onPal} title="となりで戦う仲間" />}
@@ -111,7 +112,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
             </ul>}
           </div>
         </section>
-        <Rules open={!!step && Object.keys(save.won).length < 2} />
+        <Rules />
         {step && <button className="quietbtn skip" onClick={onSkip}>{step.duel ? "声を出さずに、物語へ" : step.wild ? "声を出さずに、道をあけてもらう" : "声を出さずに、物語だけ進める"}</button>}
         {onNormal && <button className="quietbtn skip" onClick={onNormal}><Mic size={18} />戦わずに、ふつうに歌う</button>}
       </div>

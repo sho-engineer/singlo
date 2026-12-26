@@ -1,8 +1,8 @@
 // 町の施設: カラオケ夜明け・楽器工房・記憶の図書館・自分の成長
 import { amb } from "./amb";
 import { FEELS } from "./feel";
-import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck, LogIn, Cloud, ChevronRight, RotateCcw, Save } from "lucide-react";
 import { classicBy } from "./songbook";
 import { Radar5 } from "../Coach";
 import { FOES } from "../engine/songbattle";
@@ -16,6 +16,8 @@ import { SONGS } from "./songs";
 import { TAPES } from "./townmap";
 import { BOXES, OUT } from "./outside";
 import { palsOf } from "./pals";
+import { changes, drafted, patchOf, suit } from "./draft";
+import { call } from "./call";
 import { Pals } from "./Pals";
 import { ERRANDS, finished } from "./errands";
 import { Backdrop, art } from "./ui";
@@ -41,14 +43,14 @@ export function Craft({ save, onBack, onBuy, onEquip }) {
     </Room>
   );
 }
-function Items({ save, ids, onEquip, onBuy }) {
+function Items({ save, kept = save, ids, onEquip, onBuy }) {
   return Object.entries(SLOTS).map(([slot, name]) => (
     <section key={slot}><h2>{name}</h2>{!ids.some((id) => ITEMS[id].slot === slot) && <p>まだ持っていません。町の楽器工房で、手に入ります。</p>}<ul className="lessons items">
       {ids.filter((id) => ITEMS[id].slot === slot).map((id) => {
         const it = ITEMS[id], have = save.items.includes(id), on = save.equip[slot] === id;
         return (
           <li key={id} className={on ? "on" : ""}><b>{it.name}</b><small>{it.text}</small><Bonus item={it} />
-            {on ? <span className="worn"><Check size={16} />装備中</span> : have ? <button onClick={() => onEquip(slot, id)}>装備する</button> : it.cost ? <button disabled={save.coin < it.cost} onClick={() => onBuy(id)}>夜光貨 {it.cost} と交換</button> : <span className="worn">{it.from}</span>}
+            {on ? <span className={"worn" + (kept.equip[slot] === id ? "" : " soon")}><Check size={16} />{kept.equip[slot] === id ? "装備中" : "えらんだ"}</span> : have ? <button onClick={() => onEquip(slot, id)}>装備する</button> : it.cost ? <button disabled={save.coin < it.cost} onClick={() => onBuy(id)}>夜光貨 {it.cost} と交換</button> : <span className="worn">{it.from}</span>}
           </li>
         );
       })}
@@ -92,13 +94,32 @@ function Take({ label, take }) {
 }
 
 // 名前と見た目。物語の途中でも変えられる
-function Profile({ save, onProfile }) {
-  const [name, setName] = useState(nameOf(save)), [sure, setSure] = useState(false), next = name.trim() || HERO_NAME[save.hero], back = () => { setName(nameOf(save)); setSure(false); }; // 名前は、もう一度たしかめてから変える
+function Profile({ save, onProfile, onEnter }) {
   return <div className="profile maker">
-    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => { const own = save.name && !Object.values(HERO_NAME).includes(save.name), n = own ? save.name : HERO_NAME[h]; setName(n); setSure(false); onProfile({ hero: h, name: n }); }}><img src={art(h)} alt="" /></button>)}</fieldset>
-    {sure ? <div className="rename" role="group" aria-label="名前の確認"><p>「<b>{next}</b>」で、いいですか？</p><button type="button" className="yes" onClick={() => { setName(next); setSure(false); onProfile({ name: next }); }}>はい</button><button type="button" onClick={back}>もとのまま</button></div>
-      : <form onSubmit={(e) => { e.preventDefault(); if (next !== nameOf(save)) setSure(true); else setName(next); }}><label>名前<input value={name} maxLength={8} autoComplete="off" enterKeyHint="done" onChange={(e) => setName(e.target.value)} /></label>{next !== nameOf(save) && <button>この名前にする</button>}</form>}
+    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} type="button" aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => onProfile(suit(save, h))}><img src={art(h)} alt="" /></button>)}</fieldset>
+    <form onSubmit={(e) => { e.preventDefault(); e.target.querySelector("input").blur(); onEnter(); }}><label>名前<input value={save.name || (save.typed ? "" : HERO_NAME[save.hero])} placeholder={HERO_NAME[save.hero]} maxLength={8} autoComplete="off" enterKeyHint="done" onChange={(e) => onProfile({ name: e.target.value, typed: true })} /></label></form>
   </div>;
+}
+// 保存の帯: いつも下に見える。変えた所があるときだけ押せて、しまったら、ロロが知らせる
+function SaveBar({ list, saved, onSave, onUndo }) {
+  const box = useRef(), hot = list.length > 0;
+  useEffect(() => { if (!hot) return; const f = () => { const a = document.activeElement; if (a?.matches("input") && a.getBoundingClientRect().bottom > box.current.getBoundingClientRect().top) a.scrollIntoView({ block: "center" }); }; f(); document.addEventListener("focusin", f); return () => document.removeEventListener("focusin", f); }, [hot]); // 書いている名前の欄が、帯の下にかくれないように
+  return <div ref={box} className={"savebar" + (list.length ? " hot" : saved ? " done" : "")}>
+    <p role="status">{list.length ? <><b>{list.length > 2 ? `${list.length}か所` : list.map((x) => x[0]).join("・")}</b>を変えました<small>まだ保存していません</small></> : saved ? <><img src={art("lolo")} alt="" /><b>保存しました</b></> : <>変えたら、<wbr />ここで保存します</>}</p>
+    {list.length > 0 && <button className="undo" onClick={onUndo}><RotateCcw size={18} />もとにもどす</button>}
+    {!(saved && !list.length) && <button className="go" disabled={!list.length} onClick={onSave}><Save size={19} />保存する</button>}
+  </div>;
+}
+const Diff = ({ list }) => <dl className="diff">{list.map(([n, a, b]) => <div key={n}><dt>{n}</dt><dd><s>{a}</s><ChevronRight size={16} aria-label="から" /><b>{b}</b></dd></div>)}</dl>;
+// たしかめる板。name = 名前を変えるとき、leave = 保存せずに出ようとしたとき
+function Sure({ kind, list, onYes, onDrop, onNo }) {
+  const box = useRef(), name = list.find((x) => x[0] === "名前")?.[2];
+  useEffect(() => { const d = box.current; d.showModal(); d.querySelector(".go").focus({ preventScroll: true }); return () => d.open && d.close(); }, []);
+  return <dialog ref={box} className="rulebox surebox" aria-labelledby="surebox" onCancel={(e) => { e.preventDefault(); onNo(); }}>
+    <h2 id="surebox">{kind === "name" ? <>「{name}」で、<wbr />いいですか？</> : <>まだ、<wbr />保存していません</>}</h2>
+    <Diff list={list} />
+    <div className="acts"><button className="go" onClick={onYes}>{kind === "name" ? "はい、保存する" : "保存して、もどる"}</button>{kind === "leave" && <button className="quietbtn" onClick={onDrop}>保存しないで、もどる</button>}<button className="quietbtn" onClick={onNo}>{kind === "name" ? "書きなおす" : "もう少し、えらぶ"}</button></div>
+  </dialog>;
 }
 function Cast({ save }) {
   const list = CAST.map((c) => [c, known(c, save, save.flags)]);
@@ -107,24 +128,34 @@ function Cast({ save }) {
     <li className="hidden blank"><span /><div><b>まだ会っていない</b></div></li>
   </ul></section>;
 }
-export function Status({ save, onBack, backLabel, onEquip, onDojo, onProfile, onFeedback, onPal }) {
-  const [tab, setTab] = useState("hero"), l = levelOf(save.xp), st = statsOf(save.xp, save.equip);
+// ログインの入口。設定とマイページに、同じ形で置く。使えないとき（off）は出さない
+export const LoginRow = ({ sky, onAccount }) => (!sky || sky.state === "off" ? null : <button className="bigswitch login" onClick={onAccount}>{sky.state === "on" ? <Cloud size={22} /> : <LogIn size={22} />}<b>{sky.state === "on" ? "ログイン中" : "ログイン"}</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "続きをえらぶ" : "続きを残す"}</span><ChevronRight size={20} /></button>);
+export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, onDojo, onFeedback }) {
+  const [tab, setTab] = useState("hero"), [draft, setDraft] = useState(null), [ask, setAsk] = useState(null), [saved, setSaved] = useState(false), save = drafted(kept, draft), list = changes(kept, draft), l = levelOf(kept.xp), st = statsOf(kept.xp, save.equip), was = statsOf(kept.xp, kept.equip);
+  const edit = (p) => { setSaved(false); setDraft((d) => ({ ...d, ...p, ...(p.equip && { equip: { ...d?.equip, ...p.equip } }) })); };
+  const keep = () => { onSave(patchOf(kept, draft)); setDraft(null); setAsk(null); setSaved(true); call("saved"); };
+  const press = () => (list.length ? (list.some((x) => x[0] === "名前") ? setAsk({ kind: "name" }) : keep()) : setDraft(null)); // 名前は、もう一度たしかめてから変える
+  const leave = (f) => (...a) => (list.length ? setAsk({ kind: "leave", go: () => f(...a) }) : f(...a)); // 保存していないまま出ようとしたら、聞く
+  useEffect(() => { if (!saved) return; const id = setTimeout(() => setSaved(false), 3200); return () => clearTimeout(id); }, [saved]);
   return (
-    <Room bg="dojo" title="マイページ" onBack={onBack} backLabel={backLabel}>
+    <Room bg="dojo" title="マイページ" onBack={leave(onBack)} backLabel={backLabel}>
       <div className="levels tabs" role="group" aria-label="表示"><button aria-pressed={tab === "hero"} onClick={() => setTab("hero")}>キャラクター</button><button aria-pressed={tab === "voice"} onClick={() => setTab("voice")}>ほんとうの歌声</button><button aria-pressed={tab === "cast"} onClick={() => setTab("cast")}>出会った人</button></div>
       {tab === "cast" ? <Cast save={save} /> : tab === "hero" ? <>
         <div className="herocard"><img src={art(save.hero)} alt="" /><div>
           <h2>{nameOf(save)}</h2><p className="lv">Lv.<b>{l.level}</b></p>
           <div className="xpbar" role="meter" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax={l.next || 1} aria-valuenow={l.into}><i style={{ width: l.next ? (l.into / l.next) * 100 + "%" : "100%" }} /></div>
           <small>{l.next ? <>次のレベルまで<wbr /><span className="nb">あと {l.next - l.into}</span></> : "これ以上は上がりません"}</small>
-          <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}</dd></div>)}</dl>
+          <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}{st[k] !== was[k] && <em className={st[k] > was[k] ? "up" : "down"}>{st[k] > was[k] ? "+" : "−"}{Math.abs(st[k] - was[k])}</em>}</dd></div>)}</dl>
         </div></div>
         <ul className="tally">{[["道場", BELTS[beltOf(save.stars).i][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
-        {palsOf(save).length > 1 && <section><h2>となりで戦う仲間</h2><Pals save={save} onPal={onPal} /></section>}
-        <Items save={save} onEquip={onEquip} ids={save.items} />
-        <section><h2>主人公を変える</h2><Profile save={save} onProfile={onProfile} /></section>
-        <button className="quietbtn" onClick={onFeedback}><MessageSquare size={16} />ご意見・ご感想を送る</button>
-      </> : <Voice save={save} onDojo={onDojo} />}
+        {palsOf(save).length > 1 && <section><h2>となりで戦う仲間</h2><Pals save={save} onPal={(pal) => edit({ pal })} /></section>}
+        <Items save={save} kept={kept} onEquip={(slot, id) => edit({ equip: { [slot]: id } })} ids={save.items} />
+        <section><h2>主人公を変える</h2><Profile save={save} onProfile={edit} onEnter={press} /></section>
+        <LoginRow sky={sky} onAccount={leave(onAccount)} />
+        <button className="quietbtn" onClick={leave(onFeedback)}><MessageSquare size={16} />ご意見・ご感想を送る</button>
+      </> : <Voice save={save} onDojo={leave(onDojo)} />}
+      {(tab === "hero" || list.length > 0) && <SaveBar list={list} saved={saved} onSave={press} onUndo={() => setDraft(null)} />}
+      {ask && <Sure kind={ask.kind} list={list} onYes={() => { const { go } = ask; keep(); go?.(); }} onDrop={() => { setAsk(null); setDraft(null); ask.go(); }} onNo={() => setAsk(null)} />}
     </Room>
   );
 }

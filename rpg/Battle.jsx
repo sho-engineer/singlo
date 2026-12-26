@@ -22,7 +22,7 @@ import { band } from "./band";
 import { strike, noteHit, COMBO, battleAdvice, SPECIAL } from "./core";
 import { hushPages, barHp, KEEP_ROW, Reserve } from "./duel";
 import { Bout, FINISH, TRICKS, paceOf, forceOf, easeOf } from "./foe";
-import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, used, Say } from "./Clash";
+import { Clash, Band, Vital, FinishCut, Danger, Versus, Fell, useFire, Say } from "./Clash";
 import { Talk, afterword } from "./words";
 import { palOf } from "./pals";
 import { BATON, JOIN, goodOf, pairOf, partsOf, passesOf } from "./duo";
@@ -220,7 +220,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
         if (over) return;
         if (b.dodge) return;
         const cut = wound(b.damage), saved = pool && !pool.open && cut < b.damage * 0.4;
-        look(); bout.left(real() / full);
+        look(); bout.left(real() / full); if (acc >= 0.3 && !last) clash.landed();
         scene.hit(b.damage);
         scene.play(r.special ? "magic" : "attack");
         se.play(b.crit || critical ? "crit" : b.damage >= 95 ? "hit3" : b.damage >= 50 ? "hit2" : "hit1", { pan: 0.35 });
@@ -238,7 +238,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
     function fire() {
       if (over || fell || !bout.ready || bout.kneel) return;
       if (eaten != null || near) return void (wish = true); // 伴奏の消えている間に押したら、つないだあとで出す
-      used();
+      clash.fired();
       const sung = done.filter((d) => d.acc != null), avg = sung.length ? sung.reduce((a, d) => a + d.acc, 0) / sung.length : 0.5, power = bout.finish(avg, full, reach(song.hue, heart.hue).power), color = (FINISH[song.hue] || FINISH.none)[1];
       cutin({ finish: true }, 950); scene.finish(color, 0.2); timers.push(setTimeout(() => over || se.play("finish"), 200));
       timers.push(setTimeout(() => {
@@ -264,7 +264,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       setUi((u) => ({ ...u, hp, held: 0 }));
       const count = save.log.filter((r) => r.sid === song.id).length + 1, say = team ? heard && !fell && { who: "ロロ", face: "lolo", fact: "duo", text: made ? "ふたりの声、つながってた。" : "となりに、だれかいるって、いいね。" } : heard && !fell ? afterword({ id: step.id, save, count, acc: entry?.axes.acc, wasAcc: was?.axes.acc, kept: [kept, quiets.length] }) : null, out = { stored, voice: won && tape ? { blob: tape, end: top?.end, title: song.title } : null, word: say && { ...say, ask: song.rpg || team ? null : askTalk("after", { title: song.title, by: song.artist }, { id: free || step.wild ? "free" : step.id, fact: say.fact }) }, kind: "bar", title: song.title, by: song.rpg ? null : song.artist, free: !!free, won, heard, phrases: done, left: won ? hp : Math.max(1, real()), full, best, gain, after, from: level, acc: entry?.axes.acc, was: was?.axes.acc, wasBest: was?.best, advice: battleAdvice(done, errors), kept: [kept, quiets.length], first: !team && count === 1, count: team ? 0 : count, duo: team && { team, made, passes: passesOf(parts), good: goodOf(done.map((d) => ({ who: d.who, score: d.acc, word: d.acc >= 0.5 ? `「${d.text}」が、よく届いた` : null }))) }, hue: song.hue, lost: !!fell };
       if (won) amb.se(onWon ? "stand" : "win");
-      onEnd({ duo: !!team, won, lost: !!fell, left: won ? 1 : Math.max(1, real()) / full, stay: true, entry, gain, last: heard ? { title: song.title, kind: song.rpg ? "learned" : "bar" } : null, kept });
+      onEnd({ size: free ? "all" : short && !whole ? "sabi" : step.boss ? "one" : "sabi", duo: !!team, won, lost: !!fell, left: won ? 1 : Math.max(1, real()) / full, stay: true, entry, gain, last: heard ? { title: song.title, kind: song.rpg ? "learned" : "bar" } : null, kept });
       if (won && onWon) return onWon(out);
       setResult(out);
       setPhase("result");
@@ -333,7 +333,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       // 伴奏を消す・戻す。1拍半前に知らせる
       const mute = pages.find((p) => quiets.includes(p.k) && pos >= p.a - 0.12 && pos < p.b), soon = !mute && pages.some((p) => quiets.includes(p.k) && pos >= p.a - 2 && pos < p.a);
       if ((mute?.k ?? null) !== eaten) { eaten = mute?.k ?? null; hear(!mute); if (!mute && wish) { wish = false; timers.push(setTimeout(fire, 900)); } }
-      near = soon; se.mute = !!mute; clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
+      near = soon; se.mute = !!mute; clash.busy = !!soon || !!mute || !!truth || now < cutEnd; clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
       const hush = song.drop != null && pos >= song.drop && pos < chorusAt - 0.4;
       const cv = clash.view(now);
       if (real() <= 0 && !loose && !note?.big && !mute && !soon && now > cutEnd && !telling() && !(cv.kneel || cv.warn || cv.say)) loose = now; // ほかの文が空いてから見せる
