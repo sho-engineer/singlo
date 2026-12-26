@@ -1,6 +1,6 @@
 // 歌い終わり: 曲の札、成長、くわしい結果。勝ったときは、明るくなった舞台で見せる
 import React, { useEffect, useRef, useState } from "react";
-import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic, Send } from "lucide-react";
+import { AudioLines, Star, MicVocal, VolumeX, Compass, RotateCcw, Mic, Send, Users } from "lucide-react";
 import { NAMES } from "../technique";
 import { AXES, FEELS } from "./feel";
 import { nameOf } from "./hero";
@@ -9,8 +9,10 @@ import { moodOf } from "./mood";
 import { Listener } from "./Listener";
 import { ClipButton } from "./Clip";
 import { PostButton } from "./Post";
-import { milestone } from "./post";
+import { canDare, milestone } from "./post";
+import { letterId } from "./letter";
 import { Stage } from "./Stage";
+import { PairUp } from "./Duo";
 import { keepVoice, dropVoice } from "./myvoice";
 import { Brush, Roll, art, named } from "./ui";
 import { amb } from "./amb";
@@ -26,8 +28,9 @@ export function Result({ r, save, children }) {
       {head && <h2>{head}</h2>}
       {r.lost && <p className="carry">ロロが、のど飴をくれた。<span className="nb">つぎは、少し打たれ強い。</span></p>}
       {r.heard && <>
-        <div className="sungcard"><small>うた　{you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
+        <div className="sungcard"><small>うた　{r.duo ? r.duo.team.map((x) => x.name).join(" と ") : you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         {r.word && <Word w={r.word} />}
+        {r.duo && <PairUp d={r.duo} />}
         {r.stored && <Stored p={r.stored} />}
         <div className="grew">
           <b>{you}<small>Lv.{r.from}{up && <> → <strong>Lv.{r.after.level}</strong></>}</small></b>
@@ -38,6 +41,7 @@ export function Result({ r, save, children }) {
         {r.kind === "own" && (r.mood ? <p className="mood"><b>{FEELS[r.mood.level]}</b></p> : <p className="fine">歌声が10秒に届かず、1曲の聴き心地は測定不能です。</p>)}
         <dl className="metrics">
           {!!r.phrases?.length && <div><dt><Send aria-hidden="true" />届いたフレーズ</dt><dd><em>{r.phrases.filter((p) => p.acc >= 0.6).length}/{r.phrases.length}</em></dd></div>}
+          {r.duo?.passes > 0 && <div><dt><Users aria-hidden="true" />つないだバトン</dt><dd><em>{r.duo.made}/{r.duo.passes}</em></dd></div>}
           {r.best != null && <div><dt><Star aria-hidden="true" />最大コンボ</dt><dd>{pair(r.wasBest, r.best)}</dd></div>}
           {all > 0 && <div><dt><VolumeX aria-hidden="true" />伴奏なしで、つないだ</dt><dd><em>{kept}/{all}</em></dd></div>}
           {r.acc != null && <div><dt><AudioLines aria-hidden="true" />音程</dt><dd>{pair(pct(r.was), pct(r.acc))}</dd></div>}
@@ -47,7 +51,8 @@ export function Result({ r, save, children }) {
         {r.bars && <p className="note">いまの歌声を、次に歌うときのバーにしました。</p>}
         <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
         {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で、予告編をつくる</ClipButton>}
-        {(r.boss || five > 0) && <PostButton kind={five ? "level" : "boss"} save={save} lv={five || r.after.level} ep={r.ep} song={r.title}>{five ? `レベル${five}を、知らせる` : "この勝ちを、知らせる"}</PostButton>}
+        {r.won && r.foe && !five && canDare() ? <PostButton kind="duel" foe={r.foe} save={save} lv={r.after.level} ep={r.ep} song={r.title}>この相手への、挑戦状を送る</PostButton>
+          : (r.boss || five > 0) && <PostButton kind={five ? "level" : "boss"} save={save} lv={five || r.after.level} ep={r.ep} song={r.title}>{five ? `レベル${five}を、知らせる` : "この勝ちを、知らせる"}</PostButton>}
       </>}
       <details className="more" open={!r.won}>
         <summary>くわしく</summary>
@@ -90,8 +95,8 @@ export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>
       <h2 className="victory">{step.wild ? "声が、ほどけた！" : "サビを取り戻した！"}<Brush /></h2>
       <section className="slip split result">
-        <Result r={{ ...r, ep: step.ep, boss: step.boss }} save={save}>
-          <button className="go" onClick={onNext}><Compass size={24} />{step.wild ? "道へもどる" : "冒険を続ける"}</button>
+        <Result r={{ ...r, ep: step.ep, boss: step.boss, foe: letterId(step) }} save={save}>
+          <button className="go" onClick={onNext}><Compass size={24} />{step.duel ? "つぎへ" : step.wild ? "道へもどる" : "冒険を続ける"}</button>
           {!step.wild && <><button onClick={onEncore}><Mic size={18} />アンコール<small>1曲まるごと</small></button>
           <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度戦う</button></>}
         </Result>

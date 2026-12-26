@@ -134,6 +134,8 @@ Redisに入るのは、表示名・パスワードのハッシュ・Google IDの
 | キャラクターの成長と、測った歌声の記録を別々に管理。前との比較・グラフ・おすすめの稽古・歌声を残す（同意制） | 実装済み |
 | 第1話はだれでも。第2話・第3話は、第1話のあとの3問のアンケートに答えた人だけ（`rpg/poll.js` の `FREE`） | 実装済み。端末の側で閉じているだけなので、しくみに詳しい人は開けられる |
 | 好きな曲で戦う（YouTube・ほかの音・みんなの歌25曲） | 実装済み。本物のYouTube動画と実際の部屋では未確認 |
+| 挑戦状（勝った相手と戦えるリンク `/duel/?to=番号` を、XやLINEで送る。`rpg/letter.js`） | 実装済み。受け取る・歌う・送る・第1話へ、を合成した歌声で確認。XやLINEのアプリの中での開き方と、リンクの絵の出方は未確認 |
+| ふたりで歌う（1台を交代で使い、いっしょに倒す。`rpg/duo.js`） | 実装済み。合成した2人の声で確認。だれの声かは聞き分けていない（画面に名前の出た人が歌う約束）。ふたりの声は、本人の記録に混ぜない |
 | 市販曲の正しい音程バーと歌詞 | 契約待ち（音源・歌詞・旋律のデータは入れていない） |
 | 第4話から先。話は増やしつづける方針 | 制作中 |
 | 職業・スキルツリー・仲間の育成・AIボイトレとの連携、オンラインRPG、商用化 | 未着手 |
@@ -219,4 +221,4 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 
 ### テスト
 - 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node listen.test.js`、`node feedback.test.js`
-- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。
+- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。

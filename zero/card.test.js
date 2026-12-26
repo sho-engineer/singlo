@@ -5,4 +5,6 @@ for (const [l, dir] of [["ja", ""], ...Object.keys(TEXT).map((l) => [l, l + "/"]
   assert.equal(g("title"), TEXT[l].meta.title); assert.equal(g("url"), u + dir); assert(h.includes(`rel="canonical" href="${u + dir}"`)); assert.equal(g("image"), `${u}og/${l}.jpg`); assert(h.includes("<title>" + TEXT[l].meta.title));
   const j = readFileSync(`dist/og/${l}.jpg`); assert(j[0] === 255 && j[1] === 216 && j.length > 5e4 && j.length < 3e5, l); assert(!h.includes("<!--card-->"));
 }
+// 挑戦状のページ: 自分の名札と絵を持ち、検索には出さない
+const d = readFileSync("dist/duel/index.html", "utf8"); assert(d.includes('property="og:image" content="https://sabidorobou.vercel.app/og/duel.jpg"') && /挑戦状が、届いています/.test(d) && /name="robots" content="noindex/.test(d) && !d.includes("<!--card-->")); const dj = readFileSync("dist/og/duel.jpg"); assert(dj[0] === 255 && dj[1] === 216 && dj.length < 3e5);
 console.log("card: ok (" + Object.keys(TEXT).join(" ") + ")");

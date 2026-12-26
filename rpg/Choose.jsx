@@ -12,6 +12,7 @@ import { Hue, Hues, Heart, reach } from "./Hue";
 import { cardOf, askCard, aiOn } from "./cards";
 import { FEELS } from "./feel";
 import { Pals } from "./Pals";
+import { DuoPick } from "./Duo";
 import { LEVELS } from "./open";
 import { foeTune } from "./bgm";
 import { amb } from "./amb";
@@ -34,7 +35,7 @@ export function Rules({ open }) {
     </details>
   );
 }
-export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onPal }) {
+export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onPal, duo, onDuo }) {
   const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [back, setBack] = useState(false);
   const learned = (save.learned || []).filter((k, _, all) => SONGS[k] && !all.some((x) => SONGS[x]?.sabi === k)), // 1番まで覚えた歌は、サビだけの版を並べない
     fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
@@ -64,7 +65,8 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
         <section className="songbook">
           <h2><PenLine size={19} aria-hidden="true" />曲は、あなたが決める</h2>
           {!step && <div className="levels" role="group" aria-label="難易度">{Object.entries(LEVELS).map(([k, [t]]) => <button key={k} aria-pressed={level === k} onClick={() => { setLevel(k); localStorage.rpgLevel = k; }}>{t}</button>)}</div>}
-          {(!step || step.wild) && <Pals save={save} onPal={onPal} title="となりで戦う仲間" />}
+          {onDuo && <DuoPick on={duo} onPick={onDuo} />}
+          {(!step || step.wild) && !duo && <Pals save={save} onPal={onPal} title="となりで戦う仲間" />}
           <div className="index" role="tablist" aria-label="歌本">
             {[["mine", "わたしの歌"], ["all", "みんなの歌"], ...(step && !step.wild ? [["scene", "この場面の歌"]] : learned.length ? [["scene", "覚えた歌"]] : [])].map(([k, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t}</button>)}
           </div>
@@ -110,7 +112,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
           </div>
         </section>
         <Rules open={!!step && Object.keys(save.won).length < 2} />
-        {step && <button className="quietbtn skip" onClick={onSkip}>{step.wild ? "声を出さずに、道をあけてもらう" : "声を出さずに、物語だけ進める"}</button>}
+        {step && <button className="quietbtn skip" onClick={onSkip}>{step.duel ? "声を出さずに、物語へ" : step.wild ? "声を出さずに、道をあけてもらう" : "声を出さずに、物語だけ進める"}</button>}
         {onNormal && <button className="quietbtn skip" onClick={onNormal}><Mic size={18} />戦わずに、ふつうに歌う</button>}
       </div>
     </div>
