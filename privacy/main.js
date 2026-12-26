@@ -3,13 +3,13 @@ import "./privacy.css";
 // 質問は、サイトのノートと同じ入れ物に残す（どちらで開いても、返事が読める）
 const ASK = "sabi-zero-ask", API = "/api/feedback", $ = (s) => document.querySelector(s), read = () => { try { return JSON.parse(localStorage.getItem(ASK)) || []; } catch { return []; } }, keep = (x) => { try { localStorage.setItem(ASK, JSON.stringify(x)); } catch { /* 残せない端末 */ } };
 const WORD = {
-  ja: { sent: "届きました。返事が来たら、下に出ます。", many: "少し時間をおいてから、送ってください。", fail: "送れませんでした。書いた文は残っています。", yours: "あなたの質問", wait: "返事を待っています", re: "返事", sure: "物語の進み具合も、歌本も、録音も消えます。元には戻せません。ログインしている方の、アカウントに預けた続きは残ります。", yes: "すべて消す", no: "やめる", done: "消しました。" },
-  en: { sent: "Sent. The answer will appear below.", many: "Please wait a little and try again.", fail: "It could not be sent. Your text is still here.", yours: "Your questions", wait: "Waiting for an answer", re: "Answer", sure: "This erases your progress, song list and recordings. It cannot be undone. Progress saved to an account stays there.", yes: "Erase everything", no: "Cancel", done: "Erased." },
+  ja: { sent: "送信しました。回答は、この下に表示されます。", many: "送信回数の上限に達しました。しばらくしてから、もう一度お試しください。", fail: "送信できませんでした。入力した内容は残っています。", yours: "送信した質問", wait: "回答をお待ちください", re: "回答", sure: "物語の進行状況、歌本、録音など、この端末のデータをすべて削除します。元に戻すことはできません。アカウントに保存したデータは削除されません。", yes: "すべて削除する", no: "キャンセル", done: "削除しました。" },
+  en: { sent: "Sent. The reply will appear below.", many: "You’ve reached the sending limit. Please try again later.", fail: "Your question couldn’t be sent. Your text is still here.", yours: "Your questions", wait: "Awaiting a reply", re: "Reply", sure: "This deletes all data on this device, including your story progress, songbook and recordings. It can’t be undone. Data saved to your account won’t be deleted.", yes: "Delete all data", no: "Cancel", done: "Deleted." },
 };
 let lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ja";
 function show() {
   for (const l of ["ja", "en"]) $("#" + l).hidden = l !== lang; document.documentElement.lang = lang; const b = $("#lang"); b.textContent = lang === "ja" ? "English" : "日本語"; b.lang = lang === "ja" ? "en" : "ja";
-  document.title = lang === "ja" ? "プライバシーと利用のきまり｜サビどろぼう" : "Privacy and terms | サビどろぼう"; mine();
+  document.title = lang === "ja" ? "プライバシーポリシー・利用規約｜サビどろぼう" : "Privacy Policy and Terms of Use | サビどろぼう"; mine();
 }
 $("#lang").onclick = () => { lang = lang === "ja" ? "en" : "ja"; history.replaceState(null, "", lang === "en" ? "?lang=en" : location.pathname); show(); scrollTo(0, 0); };
 function mine() {

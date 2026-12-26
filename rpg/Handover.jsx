@@ -62,7 +62,7 @@ export function Handover({ onBack, backLabel, rain, first }) {
       </> : c.state === "out" ? <>
         <p>{first ? <>ユーザー名を決めると、<span className="nb">続きを預けておけます。</span><span className="nb">ほかの端末でも遊べます。</span></> : "ログインすると、ほかの端末でも、続きから遊べます。"}<span className="nb">しなくても、全部遊べます。</span></p>
         <Enter first={first} />
-        <p className="fine">預けるのは、物語の進み・歌本・マイクで測った数字です。<span className="nb">歌声の録音は、</span><span className="nb">この端末から出ません。</span></p>
+        <p className="fine">保存するのは、主人公の名前、物語の進行状況、歌本、歌の測定結果です。<span className="nb">歌声の録音は送信しません。</span></p>
       </> : <p>いまは、ログインを使えません。続きは、この端末に残っています。</p>}
     </Room>
   );

@@ -46,8 +46,8 @@ export function Settings({ onBack, backLabel, rain, tune, onAccount }) {
         <p className="fine">歌った曲に合わせて、AIがひとことを考えます。「AI」と付いたせりふです。送るのは、曲名と歌手名、測った結果の種類だけ。物語と勝ち負けは変わりません。</p></section>}
       <LoginRow sky={sky} onAccount={onAccount} />
       <p className="fine">歌うときは、曲が止まり、効果音も小さくなります。</p>
-      <p className="fine">ゲームをよくするために、どの場面まで進んだかの「数」だけを数えています。名前、声、歌った曲は送りません。</p>
-      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーと利用のきまり</a>　ロロの声　VOICEVOX:満別花丸</p>
+      <p className="fine">ゲームの改善のため、どの場面まで進んだかなどの件数だけを集計しています。名前、歌声、曲名は送信しません。</p>
+      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーポリシー・利用規約</a>　ロロの声　VOICEVOX:満別花丸</p>
     </Room>
   );
 }

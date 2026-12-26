@@ -32,7 +32,7 @@ export function Feedback({ step, onBack }) {
     </Room>
   );
 }
-const WHERE = { zero: "第0話サイト", privacy: "きまりのページ" }, LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", th: "タイ語", ms: "マレー語" };
+const WHERE = { zero: "第0話サイト", privacy: "規約のページ" }, LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ語", th: "タイ語", ms: "マレー語" };
 const where = (id) => { const s = STEPS.find((s) => s.id === id); return WHERE[id] || (s ? `第${s.ep}話　${s.name}` : "ゲーム"); };
 // 届いた声（運営の部屋の中。rpg/Office.jsx）
 // 第1話のあとのアンケート。答えの割合と、ひとこと

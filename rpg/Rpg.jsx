@@ -199,7 +199,7 @@ export function Rpg({ exit }) {
         {sky.state === "clash" && <button className="elsewhere" onClick={() => account("title")}><CloudDownload size={20} /><span>ほかの端末で進めた続きがあります<small>どちらで遊ぶか、えらぶ</small></span></button>}
         {riddle && <blockquote className="riddle"><small>いまの謎</small>{riddle}</blockquote>}
         </section>
-        <p className="voices-by"><a href={PAGE}>プライバシーと利用のきまり</a><span>ロロの声　VOICEVOX:満別花丸</span></p>
+        <p className="voices-by"><a href={PAGE}>プライバシーポリシー・利用規約</a><span>ロロの声　VOICEVOX:満別花丸</span></p>
       </div>
       {before}
     </div>
