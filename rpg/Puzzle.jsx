@@ -1,4 +1,5 @@
 // 謎解き: 数字の錠・声の錠・手の錠・隠れたことば・しおり・口の形・客席。まわりを調べて考え、困ったらヒントを順に開ける
+import { cut, loadFoley } from "./foley";
 import React, { useId, useEffect, useRef, useState } from "react";
 import { X, Search, Lightbulb, ChevronUp, ChevronDown, Mic, Square, Hand } from "lucide-react";
 import { Ear } from "./ear";
@@ -134,6 +135,7 @@ function Knock({ step, onRight, onWrong }) {
     onWrong("");
     setHits([]);
     const r = (run.current = { ctx: new AudioContext(), list: new Set() });
+    loadFoley(r.ctx);
     await r.ctx.resume();
     if (run.current !== r) return;
     r.t0 = r.ctx.currentTime + 0.35 + 4 * sec;
@@ -154,7 +156,7 @@ function Knock({ step, onRight, onWrong }) {
     const r = run.current;
     if (!r?.t0) return;
     const u = (r.ctx.currentTime - r.t0) / sec, i = Math.round(u);
-    beat(r.ctx, r.ctx.currentTime, true, true);
+    cut(r.ctx, "tap", r.ctx.destination);
     if (i < 0 || i > 7 || Math.abs(u - i) > 0.42) return;
     r.list.add(i);
     setHits([...r.list]);

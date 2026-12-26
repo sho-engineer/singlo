@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Play, Pause, Ear } from "lucide-react";
 import { decodeVoice, cutWav } from "../wav";
+import { amb } from "./amb";
 const SEND = 30, WORD = { again: "また聴きたい", nice: "心地いい", hold: "次が楽しみ" };
 export function Listener({ blob, alone, best }) {
   const [clip, setClip] = useState(null), [on, setOn] = useState(false), [ai, setAi] = useState(null), [ok, setOk] = useState(false), [ask, setAsk] = useState(false), [busy, setBusy] = useState(false), [said, setSaid] = useState(null), [msg, setMsg] = useState("");
@@ -16,7 +17,7 @@ export function Listener({ blob, alone, best }) {
       setClip((url = URL.createObjectURL(cutWav(x, best.end - len - 0.2, len + 0.3))));
       fetch("/api/listen").then((r) => r.json()).then((x) => alive.current && x.enabled === true && setAi(x.provider)).catch(() => {});
     }).catch(() => {});
-    return () => { alive.current = false; url && URL.revokeObjectURL(url); };
+    return () => { alive.current = false; amb.hold(false); url && URL.revokeObjectURL(url); };
   }, []);
   async function send() {
     setBusy(true); setMsg("");
@@ -33,7 +34,7 @@ export function Listener({ blob, alone, best }) {
   if (!alone) return best ? <p className="fine">伴奏が録音に混ざるため、聴き返しとAIの感想は使えません。イヤホンなら使えます。</p> : null;
   if (!clip) return null;
   return <div className="listener">
-    <audio ref={audio} src={clip} onPlay={() => setOn(true)} onPause={() => setOn(false)} />
+    <audio ref={audio} src={clip} onPlay={() => { setOn(true); amb.hold(true); }} onPause={() => { setOn(false); amb.hold(false); }} />
     <button onClick={() => (on ? audio.current.pause() : audio.current.play())}>{on ? <Pause size={18} /> : <Play size={18} />}いちばん心地よかったところ</button>
     {ai && !said && !ask && <button onClick={() => setAsk(true)}><Ear size={18} />AIに聴いてもらう</button>}
     {ask && !said && <div className="asksend"><p>あなたの歌声を最長30秒、{ai} に送ります。このゲームには保存しません。</p>

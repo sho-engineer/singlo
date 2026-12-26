@@ -10,7 +10,7 @@ import { loadSongs } from "./songbook";
 import { FIELDS, PLACES, PEOPLE, TAPES, VIEWS, fieldOf, links, roads, lineOf, moreOf, whereIs, bossAt, loloAt, place, revive, lampsAt, textAt } from "./townmap";
 import { ERRANDS, XP, errandAt, stageOf, doing } from "./errands";
 import { clamp, gap, inside, route, stride, tall, toward } from "./walk";
-import { bring, puppet, sprite } from "./puppet";
+import { bring, puppet, sprite, walker, walkOf } from "./puppet";
 import { callOf } from "./people";
 import { Coming, Face } from "./ui";
 import { still } from "./config";
@@ -62,8 +62,11 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
   live.current = { items, talk, menu, save, near, fading: fading || !here, on: live.current.on };
   useEffect(() => { live.current.on = true; return () => { live.current.on = false; }; }, []);
   useEffect(() => { townAsk(save.last); }, []);
-  useEffect(() => { st.current.field = field; amb.scene(field.air, rain && !field.room, field.id === "beach" ? null : tune); /* 音のない浜では、曲も鳴らない */ for (const id of links(field.id)) later(() => bring(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room), "low")); }, [field, rain]); // となりの場面の絵は、先に読んでおく
+  useEffect(() => { st.current.field = field; for (const id of links(field.id)) later(() => bring(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room), "low")); }, [field, rain]); // となりの場面の絵は、先に読んでおく
 
+  // 場所の曲。町の外は夜の道の曲、道場は道場の曲。ノイズのそばでは、張りつめる。音のない浜では、曲も鳴らない
+  const close = !!(near?.startsWith?.("foe:") || talk?.foe), music = field.id === "beach" ? null : close ? "dread" : field.wild ? "night" : field.id === "dojo" ? "dojo" : tune;
+  useEffect(() => { amb.scene(field.air, rain && !field.room, music); if (field.wild) amb.warm(["dread"]); }, [field, rain, music]);
   const save1 = () => { const s = st.current; onMove([s.field.id, Math.round(s.pos[0]), Math.round(s.pos[1])]); };
   // 場面を移る。来た道の側から入る
   function travel(to, spot) {
@@ -151,9 +154,9 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
   // ── 絵と動き ──
   useEffect(() => {
     const g = c.current.getContext("2d"), s = st.current, lit = revive(n), hero = save.hero === "hero_f" ? "hero_f2" : "hero_m";
-    ["back_" + save.hero.slice(-1), hero, "lolo"].forEach(sprite);
+    ["back_" + save.hero.slice(-1), hero, "lolo", ...walkOf(hero), "chest", "tape"].forEach((x) => sprite(x));
     fonts().then(() => document.fonts?.load('400 40px "Yuji First"', Object.values(FIELDS).map((f) => (f.sign || "") + f.name).join("") + "楽器工房豆腐")).catch(() => {});
-    let raf, last = performance.now(), seen = "", stuck = 0, lx = 0, solid = [], solidAt = 0, tick = 0;
+    let raf, last = performance.now(), seen = "", stuck = 0, lx = 0, ly = 0.52, solid = [], solidAt = 0, tick = 0;
     const world = (cx, cy) => { const r = c.current.getBoundingClientRect(), v = s.view; return [v.x + (cx - r.left) / v.k, v.y + (cy - r.top) / v.k]; };
     s.world = world;
     const frame = (now) => {
@@ -164,7 +167,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
       if (c.current.width !== Math.round(w * d)) c.current.width = Math.round(w * d);
       if (c.current.height !== Math.round(h * d)) c.current.height = Math.round(h * d);
       // 歩く
-      const H = tall(f.size, s.pos[1]), was = s.pos, busy = L.talk || L.menu || L.fading, v = 1.2 * H * dt;
+      const H = tall(f.size, s.pos[1]), was = s.pos, busy = L.talk || L.menu || L.fading, v = 1.1 * H * dt;
       if (!busy) {
         const [kx, ky] = s.key;
         if (kx || ky) { const m = Math.hypot(kx, ky); s.way = []; s.then = null; s.pos = clamp(f.floor, [s.pos[0] + (kx / m) * v, s.pos[1] + ((ky / m) * v) / 2]);
@@ -185,10 +188,10 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
       }
       const mx = s.pos[0] - was[0], my = (s.pos[1] - was[1]) * 2, going = Math.hypot(mx, my) > v * 0.12 && !busy;
       stuck = going ? 0 : stuck + dt;
-      if (going) { s.step += dt * 8.5; if (Math.abs(mx) > Math.abs(my) * 0.25) s.dir = Math.sign(mx); s.face = my < -Math.abs(mx) * 0.35 ? "back" : "front"; if (s.pending !== true) s.pending = true; }
+      if (going) { s.step += dt * 13; if (Math.abs(mx) > Math.abs(my) * 0.25) s.dir = Math.sign(mx); s.face = my < -Math.abs(mx) * 0.35 ? "back" : "front"; if (s.pending !== true) s.pending = true; }
       else if (s.pending && stuck > 0.3) { s.pending = false; save1(); }
-      // 絵のどこを見せるか
-      const k = Math.max(w / f.w, h / 1024), vw = w / k, vh = h / k, tx = Math.max(0, Math.min(f.w - vw, s.pos[0] - vw / 2)), ty = Math.max(0, Math.min(1024 - vh, s.pos[1] - vh * 0.84));
+      // 絵のどこを見せるか（ノイズと向かい合うときは、ふたりのまん中）
+      const k = Math.max(w / f.w, h / 1024), vw = w / k, vh = h / k, mid = L.talk?.foe ? s.dir * tall(f.size, s.pos[1]) * 0.28 : 0, tx = Math.max(0, Math.min(f.w - vw, s.pos[0] + mid - vw / 2)), ty = Math.max(0, Math.min(1024 - vh, s.pos[1] - vh * 0.84));
       s.cam = s.cam && !quiet ? [s.cam[0] + (tx - s.cam[0]) * Math.min(1, dt * 7), s.cam[1] + (ty - s.cam[1]) * Math.min(1, dt * 7)] : [tx, ty];
       const [cx, cy] = s.cam;
       s.view = { x: cx, y: cy, k };
@@ -200,21 +203,21 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
       // 目的地のしるし
       const aim = L.items.find((x) => x.type === "goal" || x.lead);
       if (aim) { const [x, y0] = aim.pos, y = y0 + (quiet ? 0 : Math.sin(t * 3.4) * 5) - 12, r = tall(f.size, y0) * 0.05; for (const [z, q] of [[1.3, INK], [1.05, GOLD], [0.72, INK], [0.4, "#ffe28a"]]) { g.fillStyle = q; g.beginPath(); g.moveTo(x, y - r * z * 1.25); g.lineTo(x + r * z, y); g.lineTo(x, y + r * z * 1.25); g.lineTo(x - r * z, y); g.fill(); } }
-      // 人・落とし物・主人公。奥にいるものから順に
+      // 人・落とし物・主人公。奥にいるものから順に。ノイズと向かい合うとき、ロロはノイズの上へ飛ぶ（うしろだと、画面の外に出る）
       const cast = [...L.items.filter((x) => x.person || THING.includes(x.type)), ...BOXES.filter((b) => b.at[0] === f.id && L.save.boxes.includes(b.id)).map((b) => ({ type: "box", open: true, pos: f.on(b.at[1], b.at[2]) })), { me: true, pos: s.pos }].sort((a, b) => a.pos[1] - b.pos[1] || (a.me ? 1 : -1));
       let by = null; // いちばん近くにいる人との、横の距離
       for (const e of cast) {
         const [x, y] = e.pos, T = tall(f.size, y);
         if (e.person) { if (Math.abs(x - s.pos[0]) < Math.abs(by ?? T)) by = x - s.pos[0]; puppet(g, e.id, x, y, T, { t: t + x, dir: Math.sign(s.pos[0] - x) || 1, still: quiet }); }
-        else if (e.foe) { if (L.talk?.foe) by = x - s.pos[0]; ghost(g, e.foe.foeArt, x, y, T, quiet ? 0 : t + x, s.pos[0] < x ? -1 : 1); }
+        else if (e.foe) { ghost(g, e.foe.foeArt, x, y, T, quiet ? 0 : t + x, s.pos[0] < x ? -1 : 1); }
         else if (e.type === "box") chest(g, x, y, T / 340, e.open, quiet ? 0 : t + x);
         else if (e.me) {
-          if (mate) { const want = 0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir); lx += (want - lx) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * 0.52, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999 }); }
-          if (s.face === "back") back(g, save.hero, x, y, T, s.step, going && !quiet); else puppet(g, hero, x, y, T, { t: s.step / 9, dir: s.dir, action: going && !quiet ? "walk" : "idle", still: quiet });
+          if (mate) { const foe = !!L.talk?.foe, want = foe ? s.dir * 0.54 : 0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir); lx += (want - lx) * (quiet ? 1 : 0.07); ly += ((foe ? 0.94 : 0.52) - ly) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * ly, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999 }); }
+          if (s.face === "back") back(g, save.hero, x, y, T, s.step, going && !quiet); else if (!going || quiet || !walker(g, hero, x, y, T, s.step, s.dir)) puppet(g, hero, x, y, T, { t: going ? s.step / 18 : t, dir: s.dir, action: going && !quiet ? "walk" : "idle", still: quiet });
         } else {
           const z = T / 340, yy = y - 16 * z + (quiet ? 0 : Math.sin(t * 3 + x) * 3), l = g.createRadialGradient(x, yy, 2, x, yy, 62 * z), bell = e.type === "bell";
           l.addColorStop(0, bell ? "rgba(150,240,220,.7)" : "rgba(255,206,110,.75)"); l.addColorStop(1, "rgba(255,190,90,0)"); g.fillStyle = l; g.fillRect(x - 64 * z, yy - 64 * z, 128 * z, 128 * z);
-          if (!bell) { g.fillStyle = "#ead3a4"; g.strokeStyle = INK; g.lineWidth = 2.5 * z; g.beginPath(); g.roundRect(x - 24 * z, yy - 15 * z, 48 * z, 30 * z, 4 * z); g.fill(); g.stroke(); g.fillStyle = "#2a2230"; g.fillRect(x - 15 * z, yy - 7 * z, 30 * z, 10 * z); }
+          if (!bell) { const i = sprite("tape"), q = 62 * z; if (i.naturalWidth) g.drawImage(i, x - q / 2, yy - q * 0.35, q, (q * i.naturalHeight) / i.naturalWidth); }
         }
       }
       g.setTransform(d, 0, 0, d, 0, 0);
@@ -231,11 +234,11 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
       const face = (x, y, H, q) => { const X = (x - cx) * k, Y = (y - cy) * k, T = H * k; return [X - T * q, Y - T - 2, X + T * q, Y - T * 0.6]; }; // 顔に札をかけない（主人公は、立ち止まっているとき）
       const taken = [...solid, ...L.items.filter((x) => x.person).map((x) => face(...x.pos, tall(f.size, x.pos[1]), 0.12)), ...(s.way.length || s.finger || s.key[0] || s.key[1] ? [] : [face(...s.pos, tall(f.size, s.pos[1]), 0.13)])], byKey = new Map([...tags.current.children].map((x) => [x.dataset.key, x]));
       const still = !(s.way.length || s.finger || s.key[0] || s.key[1]), body = (x, y, H, q, top = 1, foot = 0) => [(x - cx) * k - H * k * q, (y - cy) * k - H * k * top, (x - cx) * k + H * k * q, (y - cy) * k - H * k * foot]; // 道の札は、立っている人の体やロロにも重ねない
-      const bodies = [...L.items.filter((x) => x.person).map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.15)), ...(still ? [body(...s.pos, tall(f.size, s.pos[1]), 0.12)] : []), ...(still && mate ? [body(s.pos[0] + lx * tall(f.size, s.pos[1]), s.pos[1], tall(f.size, s.pos[1]), 0.13, 0.84, 0.46)] : [])];
+      const bodies = [...L.items.filter((x) => x.person).map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.15)), ...L.items.filter((x) => x.type === "box" || x.type === "tape").map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.16, 0.26)), ...(still ? [body(...s.pos, tall(f.size, s.pos[1]), 0.12)] : []), ...(still && mate ? [body(s.pos[0] + lx * tall(f.size, s.pos[1]), s.pos[1], tall(f.size, s.pos[1]), 0.13, 0.84, 0.46)] : [])];
       for (const x of [...L.items].sort((a, b) => (a.key === seen ? -1 : b.key === seen ? 1 : RANK[a.type] - RANK[b.type]))) {
         const el = byKey.get(x.key);
         if (!el) continue;
-        const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person || x.foe ? [x.pos[0], x.pos[1] - T - 24 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * 0.3]);
+        const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person || x.foe ? [x.pos[0], x.pos[1] - T - 24 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * (x.type === "box" ? 0.36 : 0.3)]);
         const W = el.offsetWidth, Q = el.offsetHeight, px = (ax - cx) * k, py = (ay - cy) * k, off = px < -W * 0.2 ? -1 : px > w + W * 0.2 ? 1 : 0, X = Math.max(W / 2 + 8, Math.min(w - W / 2 - 8, px)), gone = (off && far) || (x.type === "box" && gap(x.pos, s.pos) > T * 1.3), show = (m) => { if (el.dataset.off !== m) el.dataset.off = m; }; // 宝箱の札は、近くまで行ってから
         if (gone) { show("far"); el.style.transform = `translate(${(X - W / 2).toFixed(1)}px, ${Math.max(8, Math.min(h - Q - 10, py - Q / 2)).toFixed(1)}px)`; continue; }
         let Y = Math.max(Q / 2 + 8, Math.min(h - Q / 2 - 10, py));
@@ -304,7 +307,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
         {!moved && !talk && <p className="howto">行きたい所を押すと、歩きます</p>}
         {talk ? (
           <>
-            {last && talk.asks && <div className="asks">{talk.asks.map(([a, f]) => <button key={a} onClick={f}>{a}</button>)}</div>}
+            {last && talk.asks && <div className={"asks" + (talk.foe ? " duo" : "")}>{talk.asks.map(([a, f]) => <button key={a} onClick={f}>{a}</button>)}</div>}
             <div className={"talkbox" + (line[0] ? " by-" + line[0] : " narr")} onClick={next}>{called(line[0]) && <b className={"nm " + line[0]}>{called(line[0])}</b>}<p aria-live="polite">{fill(line[1])}</p>{!(last && talk.asks) && <ChevronRight className="more" size={22} />}</div>
           </>
         ) : (

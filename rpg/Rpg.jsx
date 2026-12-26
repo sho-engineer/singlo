@@ -61,12 +61,12 @@ export function Rpg({ exit }) {
   useEffect(() => { const at = save.at; return calm(() => { for (const s of STEPS.slice(at, at + 3)) ahead(s, save.hero); }); }, [save.at, save.hero]);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over, tune = townTune(save.best, firstOf(2));
   // 音: 触れた瞬間から鳴らせる。場面の音は、物語と曲えらびでは、その画面が決める
-  useEffect(() => { const f = () => amb.wake(); addEventListener("pointerdown", f); addEventListener("keydown", f); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", f); }; }, []);
+  useEffect(() => { const f = () => amb.wake(), g = () => amb.wake(true), on = [["pointerdown", f], ["keydown", f], ["pointerup", g], ["touchend", g], ["click", g]], o = { capture: true, passive: true }; for (const [k, h] of on) addEventListener(k, h, o); return () => { for (const [k, h] of on) removeEventListener(k, h, o); }; }, []);
   useEffect(() => {
     if (view === "title") amb.scene("dawn", false, started || rest ? "title" : null); // はじめての人は、絵がそろってから曲を読む
     else if (view === "card" || !P) amb.scene("dawn", false); // 題字は、波の音だけで
     else if (["craft", "library", "status", "feedback"].includes(view)) amb.scene("room", rain, home ? "title" : tune);
-    else if (view === "play" && step.type === "puzzle" && !["voice", "knock"].includes(step.kind)) amb.scene(step.bg, rain);
+    else if (view === "play" && step.type === "puzzle" && !["voice", "knock"].includes(step.kind)) amb.scene(step.bg, rain, "night");
     else if (view === "dojo" || (view === "play" && !["story", "battle"].includes(step.type))) amb.leave();
   }, [view, save.at, P, rest]);
 

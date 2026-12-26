@@ -15,6 +15,8 @@ for (const id of ids) for (const dawn of [false, true]) {
   for (const e of f.exits) { assert(FIELDS[e.to], `${id} の行き先 ${e.to}`); assert(links(e.to).includes(id), `${e.to} から ${id} へもどれる`); assert("lrud".includes(e.dir)); }
   for (const x of all) { assert(gap(clamp(f.floor, x.pos), x.pos) < 1, `${id} ${x.id || x.to} が床の上`); for (const y of all) assert(reach(f, x.pos, y.pos) < 1, `${id} の中で行ける`); assert(tall(f.size, x.pos[1]) > 120); }
   for (const b of all.filter((x) => x.box)) { assert(inside(FIELDS[id].floor, b.raw), `${id} の宝箱が床の外 ${b.raw}`); for (const x of all) assert(x === b || gap(b.pos, x.pos) > 84, `${id} の宝箱と ${x.id || x.to} が重なる ${gap(b.pos, x.pos).toFixed(0)}`); }
+  // 宝箱が、手前に立つ人の体に隠れない
+  for (const b of all.filter((x) => x.box)) for (const p of PEOPLE) for (let n = 0; n <= STEPS.length; n++) { const q = whereIs(p, n); if (q?.[0] !== id) continue; const a = f.on(q[1], q[2]), H = tall(f.size, b.pos[1]), G = tall(f.size, a[1]); assert(a[1] <= b.pos[1] || Math.abs(a[0] - b.pos[0]) > H * 0.09 + G * 0.17, `${id} の宝箱が ${p.id} に隠れる n=${n}`); }
   for (const s of f.spots) { assert(s.name, `${id} ${s.id} の名前`); assert(s.text || s.go || s.view || s.who || s.only, `${id} ${s.id} を調べられる`); if (s.text) for (const n of NS) assert(s.after || textAt(s, n) || Object.keys(s.text)[0] >= 10, `${id} ${s.id} n=${n}`); if (s.after) assert(flags.includes(s.after), s.after); }
   assert(NS.filter((n) => !f.room || n >= 20).every((n) => loloAt(id, n)), `${id} ロロのひとこと`);
 }

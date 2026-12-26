@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X, FastForward, ChevronDown, NotebookPen, Volume2, VolumeX, ScrollText } from "lucide-react";
 import { WHO, CLUES } from "./story";
-import { tuneAt } from "./bgm";
+import { tuneAt, tunesOf } from "./bgm";
 import { amb } from "./amb";
 import { conf, still } from "./config";
 import { HERO_NAME } from "./hero";
@@ -45,6 +45,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
   }, [i]);
   const music = tuneAt(step, i, tune);
   useEffect(() => { amb.scene(bg, wet, music); }, [bg, wet, music]);
+  useEffect(() => { const id = setTimeout(() => amb.warm(tunesOf(step, tune)), 1200); return () => clearTimeout(id); }, []);
   // 次に出てくる絵を、先に読んでおく
   useEffect(() => { if (QUIET[hero]) new Image().src = art(QUIET[hero]); ahead(step, hero); return () => amb.leave(); }, []);
   const done = () => { if (gone.current) return; gone.current = true; onDone(); };

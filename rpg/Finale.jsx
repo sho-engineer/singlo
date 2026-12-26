@@ -84,7 +84,7 @@ function ToEnd({ ep, take }) {
 }
 export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
   const api = useRef(), mood = moodOf(r);
-  useEffect(() => { amb.se("win"); }, []);
+  useEffect(() => { amb.se("win"); const id = setTimeout(() => amb.scene("dawn", false, "win"), 1500); return () => { clearTimeout(id); amb.leave(); }; }, []); // 勝った音のあとに、サビの曲
   return (
     <div className="rpg battle in-result won">
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>

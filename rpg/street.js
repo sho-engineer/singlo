@@ -1,8 +1,8 @@
 // 町の景色（絵）を描く。看板・のれん・提灯は、絵の上に重ねる。座標は townmap.js と同じ（高さ1024）
-import { sprite } from "./puppet";
+import { sprite, walkerBack } from "./puppet";
 // 横丁の絵の、看板の四すみ（左上・右上・右下・左下）と、のれん
 const SIGN = [[553, 236], [801, 309], [801, 386], [553, 349]], NOREN = [[686, 408], [747, 412], [747, 474], [686, 474]];
-const DRY = { "bg-street": 1, "bg-rain": 1, "bg-cape": 1, "bg-beach": 1 }; // 雨のあがった絵があるもの
+const DRY = { "bg-street": 1, "bg-rain": 1, "bg-cape": 1, "bg-beach": 1, "bg-hill": 1 }; // 雨のあがった絵があるもの
 export const picOf = (f, dry) => f.pic + (dry && DRY[f.pic] ? "-dry" : "");
 // 看板は1枚の板に描いてから、絵の看板の形に合わせてゆがめる。3倍の大きさで作って縮めるので、ふちも字もなめらか
 const boards = new Map(), FONT = '"Yuji First", "Yuji Boku", serif';
@@ -50,8 +50,6 @@ export function paint(g, f, { dry, lit = 1, lamps = 0, t = 0 }) {
     g.save(); g.fillStyle = "#141d3f"; g.font = `400 58px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.translate(1156, 612); g.rotate(-0.24); g.fillText("豆", 0, -42); g.fillText("腐", 0, 28); g.restore();
   }
   if (lit < 0.9 && !f.room) { g.fillStyle = `rgba(8,12,34,${(0.9 - lit) * 0.24})`; g.fillRect(0, 0, f.w, 1024); }
-  // 雨の夜は、月が雲にかくれている
-  if (f.moon && !dry) { const [x, y] = f.moon; for (const [q, r, a] of [[0, 150, 1], [150, 170, 0.5], [-160, 180, 0.5]]) { const c = g.createRadialGradient(x + q, y, 20, x + q, y, r); c.addColorStop(0, `rgba(45,60,101,${a})`); c.addColorStop(0.32, `rgba(45,60,101,${a})`); c.addColorStop(1, "rgba(45,60,101,0)"); g.fillStyle = c; g.fillRect(x + q - r, y - r, r * 2, r * 2); } }
   if (f.lamps) lanterns(g, f.w, lamps, t);
 }
 // 広場の提灯: ゆるくたるんだ綱に、下がっている
@@ -77,11 +75,11 @@ function lanterns(g, W, on, t) {
     g.restore();
   });
 }
-// 後ろ姿。左右の足を、すその位置から下で交互に縮めて歩かせる
+// 後ろ姿。歩いている間は、コマで描く（コマを読むまでは、立ったまま少しはずむ）
 export function back(g, hero, x, feet, h, step, moving) {
   const img = sprite("back_" + hero.slice(-1));
   if (!img.naturalWidth) return;
-  const k = h / img.naturalHeight, w = img.naturalWidth, hem = Math.round(img.naturalHeight * 0.53), cut = Math.round(w * 0.55), s = moving ? Math.sin(step) : 0, bob = moving ? Math.abs(Math.cos(step)) * h * 0.012 : 0;
+  const H = img.naturalHeight, k = h / H, w = img.naturalWidth, s = moving ? Math.sin(step) : 0, bob = moving ? 5 + 9 * Math.cos(step * 2 + 0.5) : 0;
   g.save();
   g.translate(x, feet);
   // 地面の照り返し
@@ -90,24 +88,16 @@ export function back(g, hero, x, feet, h, step, moving) {
   g.ellipse(6 * (h / 465), 2, h * 0.13, h * 0.02, 0, 0, 7);
   g.fill();
   g.scale(k, k);
-  g.translate(-w * 0.55, -img.naturalHeight - bob / k);
+  g.translate(-w * 0.55, -H);
   // マイクのコード
   g.strokeStyle = "#c4571f";
   g.lineWidth = 9;
   g.lineCap = "round";
   g.beginPath();
-  g.moveTo(34, img.naturalHeight * 0.575);
-  g.bezierCurveTo(95 + s * 14, img.naturalHeight * 0.74, 50 - s * 20, img.naturalHeight * 0.9, -40, img.naturalHeight * 0.98 + bob / k);
-  g.quadraticCurveTo(-130, img.naturalHeight * 1.03, -260 + s * 10, img.naturalHeight * 1.09 + bob / k);
+  g.moveTo(34, H * 0.575 + bob);
+  g.bezierCurveTo(70 + s * 8, H * 0.74, 40 - s * 12, H * 0.9, -40, H * 0.98);
+  g.quadraticCurveTo(-130, H * 1.03, -260 + s * 10, H * 1.06);
   g.stroke();
-  const low = img.naturalHeight - hem;
-  g.drawImage(img, 0, hem, cut, low, 0, hem, cut, low * (1 - 0.035 * s));
-  g.drawImage(img, cut, hem, w - cut, low, cut, hem, w - cut, low * (1 + (moving ? 0.03 * s - 0.03 : 0)));
-  g.save();
-  g.translate(w / 2, hem);
-  g.rotate(s * 0.012);
-  g.translate(-w / 2, -hem);
-  g.drawImage(img, 0, 0, w, hem + 1, 0, 0, w, hem + 1);
-  g.restore();
+  if (!moving || !walkerBack(g, hero, step)) g.drawImage(img, 0, -Math.abs(s) * 14, w, H);
   g.restore();
 }

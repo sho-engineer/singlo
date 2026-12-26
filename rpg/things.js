@@ -1,22 +1,15 @@
 // 町の絵の上に描く、宝箱と、町の外のノイズ
 import { sprite } from "./puppet";
-const INK = "#11162c";
-// 夜祭りの宝箱: 小さな木箱に、紅白のひも。開けたあとは、ふたが起きたまま残る
+// 夜祭りの宝箱: 木箱に、紅白のひも。開けたあとは、ふたが起きて、ひもがほどけたまま残る
+const CHEST = { w: 1000, h: 960, foot: 838, mid: 492, k: 0.115 }; // もとの絵の寸法と、足もとの高さ
 export function chest(g, x, y, z, open, t) {
+  const img = sprite(open ? "chest2" : "chest"), { w, h, foot, mid, k } = CHEST;
+  if (!open) sprite("chest2"); // 開けた瞬間に、消えないように
   g.save(); g.translate(x, y); g.scale(z, z);
-  if (!open) { const l = g.createRadialGradient(0, -22, 2, 0, -22, 70); l.addColorStop(0, `rgba(255,214,130,${0.42 + Math.sin(t * 2.4) * 0.12})`); l.addColorStop(1, "rgba(255,190,90,0)"); g.fillStyle = l; g.fillRect(-72, -94, 144, 144); }
-  g.fillStyle = "rgba(6,9,26,.45)"; g.beginPath(); g.ellipse(0, 1, 40, 9, 0, 0, 7); g.fill();
-  g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = "round";
-  const box = (c, l, t, w, h, r) => { g.fillStyle = c; g.beginPath(); g.roundRect(l, t, w, h, r); g.fill(); g.stroke(); };
-  if (open) { g.fillStyle = "#4d2f22"; g.beginPath(); g.moveTo(-32, -31); g.lineTo(-29, -56); g.lineTo(29, -56); g.lineTo(32, -31); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#20131a"; g.beginPath(); g.ellipse(0, -31, 31, 6, 0, 0, 7); g.fill(); g.stroke(); }
-  box("#8d5a35", -33, -31, 66, 31, 3);
-  g.fillStyle = "rgba(255,214,150,.2)"; g.fillRect(-31, -29, 62, 5); g.fillStyle = "rgba(20,10,24,.28)"; g.fillRect(-31, -11, 62, 9);
-  if (!open) {
-    g.fillStyle = "#a96f42"; g.beginPath(); g.moveTo(-36, -29); g.quadraticCurveTo(-34, -48, -22, -48); g.lineTo(22, -48); g.quadraticCurveTo(34, -48, 36, -29); g.closePath(); g.fill(); g.stroke();
-    for (const [c, d] of [["#f1e6d2", -4], ["#c23b33", 4]]) { g.fillStyle = c; g.fillRect(d - 4, -48, 8, 48); }
-    g.lineWidth = 2; g.fillStyle = "#c23b33"; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 9, -34, 9, 5.5, d * 0.5, 0, 7); g.fill(); g.stroke(); } g.fillStyle = "#f1e6d2"; g.beginPath(); g.arc(0, -33, 4, 0, 7); g.fill(); g.stroke();
-    const k = (t * 0.5) % 1; if (k < 0.35) { const a = Math.sin((k / 0.35) * Math.PI); g.fillStyle = `rgba(255,246,214,${a})`; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 2.4 : 11 * a, w = (i * Math.PI) / 4; g.lineTo(23 + Math.sin(w) * r, -46 - Math.cos(w) * r); } g.fill(); }
-  }
+  if (!open) { const l = g.createRadialGradient(0, -30, 4, 0, -30, 84); l.addColorStop(0, `rgba(255,214,130,${0.42 + Math.sin(t * 2.4) * 0.12})`); l.addColorStop(1, "rgba(255,190,90,0)"); g.fillStyle = l; g.fillRect(-86, -116, 172, 172); }
+  g.fillStyle = "rgba(6,9,26,.5)"; g.beginPath(); g.ellipse(2, -1, 54, 11, -0.06, 0, 7); g.fill();
+  if (img.naturalWidth) g.drawImage(img, -mid * k, -foot * k, w * k, h * k);
+  const u = (t * 0.5) % 1; if (!open && u < 0.35) { const a = Math.sin((u / 0.35) * Math.PI); g.fillStyle = `rgba(255,246,214,${a})`; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 2.6 : 12 * a, v = (i * Math.PI) / 4; g.lineTo(34 + Math.sin(v) * r, -64 - Math.cos(v) * r); } g.fill(); }
   g.restore();
 }
 // 町の外のノイズ: 黒いもやをまとって、宙にうく。横の帯ごとに、少しずつずらしてゆらす

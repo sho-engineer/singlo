@@ -7,7 +7,7 @@ export const BOXES = [
   { id: "light", at: ["light", 520, 818], coin: 20, note: "見つけた人へ。三段目が低いのは、わざとじゃないよ。", by: "灯台守" },
   { id: "ware", at: ["ware", 720, 812], coin: 25, note: "見つけた人へ。ここで泣くと、声がよくひびく。ためした。", by: "倉庫番" },
   { id: "karaoke", at: ["karaoke", 640, 818], coin: 30, note: "見つけた人へ。一杯、おごる。……水じゃがの。", by: "カラオケ夜明け" },
-  { id: "street", at: ["street", 610, 748], coin: 20, item: "wear3", note: "見つけた人へ。大根は、大きすぎて入らなかった。", by: "八百屋" },
+  { id: "street", at: ["street", 1130, 800], coin: 20, item: "wear3", note: "見つけた人へ。大根は、大きすぎて入らなかった。", by: "八百屋" },
   { id: "plaza", at: ["plaza", 300, 860], coin: 40, note: "見つけた人へ。ことしも、見つけてくれて、ありがとう。", by: "夜祭りの係" },
   { id: "library", at: ["library", 905, 730], coin: 25, note: "見つけた人へ。本を返しそびれて、三年たちました。ごめんなさい。", by: "名なし" },
   { id: "under", at: ["under", 480, 862], coin: 30, note: "見つけた人へ。この箱を見つけたきみは、つぎのライブ、ただ。", by: "次はサビ" },

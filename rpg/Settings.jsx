@@ -15,6 +15,8 @@ const ROWS = [
   ["text", "文字の速さ", Type, [[0.6, "ゆっくり"], [1, "ふつう"], [2, "はやい"], [0, "一度に"]]],
   ["fx", "演出の動き", Sparkles, [[0, "ひかえめ"], [1, "ふつう"]]],
 ];
+// 消音モードの間、iPhone・iPad はゲームの曲を鳴らさない（マイクを使っている間だけ鳴るので、急に消えたように感じる）
+const IOS = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const SAMPLE = "うまく歌うな。届くように歌え。";
 function Sample({ rate }) {
   const [n, setN] = useState(rate ? 0 : SAMPLE.length);
@@ -27,10 +29,11 @@ export function Settings({ onBack, backLabel, rain, tune, onAccount }) {
   const [c, setC] = useState({ ...conf() }), [on, setOn] = useState(amb.on);
   const sound = () => amb.scene("street", rain, tune);
   useEffect(() => { sound(); return () => amb.leave(); }, []);
-  const pick = (k, v) => { setC({ ...setConf({ [k]: v }) }); amb.wake(); if (k === "air" || k === "bgm") { sound(); amb.tune(); } if (k === "se" && v) { amb.tune(); amb.se("hit2"); } };
+  const pick = (k, v) => { setC({ ...setConf({ [k]: v }) }); amb.wake(); if (k === "air" || k === "bgm") { sound(); amb.tune(); } if (k === "se") { amb.tune(); if (v) amb.se("hit2"); } };
   return (
     <Room bg="dojo" title="設定" onBack={onBack} backLabel={backLabel}>
       <button className="bigswitch" aria-pressed={on} onClick={() => { setOn(amb.toggle()); if (amb.on) sound(); }}>{on ? <Volume2 size={22} /> : <VolumeX size={22} />}<b>音</b><span>{on ? "出す" : "消す"}</span></button>
+      {on && IOS && <p className="fine">音が出ないときは、iPhoneやiPadの消音モードを切ってください。</p>}
       {ROWS.map(([k, name, Icon, list]) => (
         <section key={k} className="setrow">
           <h2><Icon size={19} />{name}</h2>

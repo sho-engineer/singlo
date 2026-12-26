@@ -13,6 +13,7 @@ import { cardOf, askCard, aiOn } from "./cards";
 import { FEELS } from "./feel";
 import { Pals } from "./Pals";
 import { LEVELS } from "./open";
+import { foeTune } from "./bgm";
 import { amb } from "./amb";
 import { Backdrop, Names, art, longest, named } from "./ui";
 
@@ -37,7 +38,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
   const [list, setList] = useState(loadSongs), [tab, setTab] = useState("mine"), [title, setTitle] = useState(""), [level, setLevel] = useState(() => (LEVELS[localStorage.rpgLevel] ? localStorage.rpgLevel : "normal")), [drop, setDrop] = useState(null), [back, setBack] = useState(false);
   const learned = (save.learned || []).filter((k, _, all) => SONGS[k] && !all.some((x) => SONGS[x]?.sabi === k)), // 1番まで覚えた歌は、サビだけの版を並べない
     fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
-  useEffect(() => { amb.scene(step?.bg || "room", rain); return () => amb.leave(); }, []);
+  useEffect(() => { amb.scene(step?.bg || "room", rain, step ? foeTune(step) : "dojo"); amb.warm(step ? ["win"] : []); return () => amb.leave(); }, []);
   const hints = useMemo(() => hintsFor(step?.tags), []), [page, setPage] = useState(0), fresh = hints.filter((h) => !list.some((s) => s.title === h.title)), few = Math.min(5, fresh.length);
   const [ai, setAi] = useState(false); // 一覧にない歌の色を、AIにたずねる仕組みが動いているか
   const add = (x) => { const s = newSong(x); setList(putSong(s)); setTitle(""); pick(s); }, write = (e, bar = null) => { e.preventDefault(); if (title.trim()) add({ title, bar }); };
