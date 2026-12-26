@@ -34,4 +34,4 @@ assert(names.length > 20); assert.deepEqual(names.filter((x, i) => names.indexOf
 console.log("bgm: ok");
 // 合図の音のあと、曲がもどらないまま、長く無音にしない（音が消えたように思われる）。戦いの前の息をのむ間と、話の終わりは別
 for (const s of STEPS) if (s.type === "story" && !["last", "e2last", "e3last"].includes(s.id)) { let n = 0, was = false; s.lines.forEach((_, i) => { const t = tuneAt(s, i, "town"); if (t) { n = 0; was = true; } else n++; assert(!was || n < 9, `曲が長く止まったまま ${s.id} ${i}`); }); }
-assert.equal(all("open")[0], "town"); assert.equal(all("open")[9], null); assert.equal(all("open")[10], null); assert.equal(all("open")[11], "town"); // 第1話の出だし: 台を叩く音とグラスの間だけ、曲を引く
+assert.equal(all("open")[0], "town"); assert.equal(all("open")[5], null); assert.equal(all("open")[6], null); assert.equal(all("open")[7], "town"); // 第1話の出だし: 台を叩く音とグラスの間だけ、曲を引く

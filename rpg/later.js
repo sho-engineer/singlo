@@ -13,8 +13,11 @@ export const calm = (f) => { let id, off; const go = () => { id = setTimeout(() 
 const got = new Set(), take = (n) => { if (!n || got.has(n)) return; got.add(n); later(() => image(n)); };
 const picked = (bg) => { const p = PAINT[bg]; return p && ((tallScreen() && p[1]) || p[0]); };
 export const paint = (bg) => take(picked(bg));
-// 第1話の前の、はじまりの映像で使う絵
-export const reel = (hero) => ["bg-street", "tape", "back_" + hero.slice(-1)].forEach(take);
+// 第1話の前: 冒頭の戦いと、はじまりの映像で使う絵。戦いを見終えた端末では、映像の分だけ
+export const night = (hero) => ["stage-shop", "noise", "sing_" + hero.slice(-1), "lolo", "spark"];
+const COLD = "rpgCold";
+export const fought = (done) => { try { if (done) localStorage[COLD] = "1"; return !!localStorage[COLD]; } catch { return false; } };
+export const reel = (hero) => [...(fought() ? [] : [...night(hero), "kneel_" + hero.slice(-1), "power_" + hero.slice(-1)]), "bg-street", "tape", "back_" + hero.slice(-1)].forEach(take);
 export const NOBODY = ["me", "tape", "sensei"]; // 絵のない人
 // その場面に出てくる絵を、先に読む
 export function ahead(step, hero = "hero_m") {

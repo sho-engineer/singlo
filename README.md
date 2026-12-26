@@ -221,4 +221,4 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 
 ### テスト
 - 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node listen.test.js`、`node feedback.test.js`
-- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。
+- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。

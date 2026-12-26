@@ -93,10 +93,11 @@ function Take({ label, take }) {
 
 // 名前と見た目。物語の途中でも変えられる
 function Profile({ save, onProfile }) {
-  const [name, setName] = useState(nameOf(save));
+  const [name, setName] = useState(nameOf(save)), [sure, setSure] = useState(false), next = name.trim() || HERO_NAME[save.hero], back = () => { setName(nameOf(save)); setSure(false); }; // 名前は、もう一度たしかめてから変える
   return <div className="profile maker">
-    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => { const own = save.name && !Object.values(HERO_NAME).includes(save.name), n = own ? save.name : HERO_NAME[h]; setName(n); onProfile({ hero: h, name: n }); }}><img src={art(h)} alt="" /></button>)}</fieldset>
-    <label>名前<input value={name} maxLength={8} onChange={(e) => setName(e.target.value)} onBlur={() => { const n = name.trim() || HERO_NAME[save.hero]; setName(n); onProfile({ name: n }); }} /></label>
+    <fieldset><legend>見た目</legend>{[["hero_m", "黒髪の主人公"], ["hero_f", "ポニーテールの主人公"]].map(([h, t]) => <button key={h} aria-pressed={save.hero === h} aria-label={t} className={h} onClick={() => { const own = save.name && !Object.values(HERO_NAME).includes(save.name), n = own ? save.name : HERO_NAME[h]; setName(n); setSure(false); onProfile({ hero: h, name: n }); }}><img src={art(h)} alt="" /></button>)}</fieldset>
+    {sure ? <div className="rename" role="group" aria-label="名前の確認"><p>「<b>{next}</b>」で、いいですか？</p><button type="button" className="yes" onClick={() => { setName(next); setSure(false); onProfile({ name: next }); }}>はい</button><button type="button" onClick={back}>もとのまま</button></div>
+      : <form onSubmit={(e) => { e.preventDefault(); if (next !== nameOf(save)) setSure(true); else setName(next); }}><label>名前<input value={name} maxLength={8} autoComplete="off" enterKeyHint="done" onChange={(e) => setName(e.target.value)} /></label>{next !== nameOf(save) && <button>この名前にする</button>}</form>}
   </div>;
 }
 function Cast({ save }) {

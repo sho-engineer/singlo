@@ -12,7 +12,7 @@ import { BOXES, boxOf, outOf, calm as hide } from "./outside";
 import { ITEMS, levelOf, nameOf } from "./hero";
 import { KEEP } from "./voice";
 import { useCloud } from "./useCloud";
-import { loaded, pages, fonts, calm, ahead, reel, faces, useReady } from "./later";
+import { loaded, pages, fonts, calm, ahead, reel, fought, faces, useReady } from "./later";
 import { settle, later } from "./queue";
 import { dress } from "./config";
 import * as tally from "./tally";
@@ -75,7 +75,7 @@ export function Rpg({ exit }) {
   }, [view, save.at, P, rest]);
 
   // 話の頭なら、題字から
-  const goTo = (at) => unlock(STEPS[at].ep, () => { put({ at, best: Math.max(latest.current.best, at) }); setView(at === 0 ? "opening" : at === firstOf(STEPS[at].ep) ? "card" : "play"); }); // 第1話の前には、はじまりの映像
+  const goTo = (at) => unlock(STEPS[at].ep, () => { put({ at, best: Math.max(latest.current.best, at) }); setView(at === 0 ? (latest.current.best > 0 || !fought() ? "cold" : "opening") : at === firstOf(STEPS[at].ep) ? "card" : "play"); }); // 第1話の前には、冒頭の戦いと、はじまりの映像。はじめての人には戦いを一度だけ、読み返すときは毎回
   // 次の場面へ。place がある場面は、町を歩いてその場所へ行くと始まる
   const next = () => {
     const s = latest.current, at = s.at + 1, ep = STEPS[s.at].ep;
@@ -123,7 +123,8 @@ export function Rpg({ exit }) {
   let page = null;
   if (view !== "title" && !P) return <div className="rpg waiting"><Coming /></div>;
   if (!ready) return <div className="rpg waiting"><Coming /></div>;
-  if (view === "opening") page = <P.Opening hero={save.hero} onDone={() => setView("card")} />;
+  if (view === "cold") page = <P.Cold hero={save.hero} onDone={() => { fought(true); setView("opening"); }} />;
+  else if (view === "opening") page = <P.Opening hero={save.hero} onDone={() => setView("card")} />;
   else if (view === "card") page = <P.Card key={step.ep} ep={step.ep} onDone={() => setView(step.place ? "town" : "play")} />;
   else if (view === "closing") page = <P.Closing ep={ended} save={save} locked={locked} onNext={() => unlock(step.ep, () => setView("card"))} onTown={town} onKeep={sky.state === "out" && forgets() ? () => account("town", true) : null} />;
   else if (view === "play" && step.type === "puzzle") page = <P.Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;

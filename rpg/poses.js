@@ -10,6 +10,6 @@ export const SPOT = {
 const SEC = { hit: 0.55, magic: 1.2 }; // その絵を見せておく秒数
 export const BURST = [0.6, 1.9]; // 必殺技: 光を集めて、この間だけ手を突き出す
 export const poseOf = (hero, { action, age, down, joy }, have = POSES) => {
-  const s = "_" + hero.slice(-1), want = joy ? "joy" : down === 2 ? "kneel" : (action === "magic" && age < SEC.magic) || (action === "finish" && age >= BURST[0] && age < BURST[1]) ? "power" : action === "hit" && age < SEC.hit ? "hit" : "sing";
+  const s = "_" + hero.slice(-1), want = joy ? "joy" : down === 2 ? "kneel" : down === 3 ? "hit" : (action === "magic" && age < SEC.magic) || (action === "finish" && age >= BURST[0] && age < BURST[1]) ? "power" : action === "hit" && age < SEC.hit ? "hit" : "sing";
   return want === "joy" || have.includes(want + s) ? want + s : "sing" + s;
 };

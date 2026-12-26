@@ -22,7 +22,8 @@ try {
   await shot("me"); await fits("me");
   await page.getByRole("button", { name: "黒髪の主人公" }).click();
   await page.getByLabel("名前").fill("  ミナト ");
-  await page.getByLabel("名前").blur();
+  await page.getByRole("button", { name: "この名前にする" }).click(); assert.notEqual((await save()).name, "ミナト"); assert(await page.locator(".rename b", { hasText: "ミナト" }).isVisible(), "たしかめる名前が見える"); await shot("rename"); await fits("rename"); await page.getByRole("button", { name: "もとのまま" }).click(); assert.equal(await page.getByLabel("名前").inputValue(), (await save()).name);
+  await page.getByLabel("名前").fill("  ミナト "); await page.getByLabel("名前").press("Enter"); await page.getByRole("button", { name: "はい", exact: true }).click();
   assert.deepEqual([(await save()).name, (await save()).hero], ["ミナト", "hero_m"]);
   await page.getByRole("heading", { name: "ミナト" }).waitFor();
   await page.getByRole("button", { name: "出会った人" }).click();

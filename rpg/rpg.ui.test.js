@@ -46,7 +46,7 @@ try {
       if (a.cut) break; // 話の終わりは、自分で切れる
       await fill();
       if (a.ask) { await button((HERO === "hero_m" && a.ask[0][2]) || a.ask[0][0]).click(); await page.locator(".talkbox p").and(page.getByLabel(a.ask[0][1].replaceAll("{name}", NAME), { exact: true })).waitFor(); await fill(); }
-      if (a.name) { const box = page.getByRole("textbox", { name: "名前" }); assert.equal(await box.getAttribute("placeholder"), NAME); await fits("名前"); await shot(`${k}-name`); await page.keyboard.press("Enter"); await box.waitFor(); await button(`「${NAME}です」`).click(); continue; }
+      if (a.name) { const box = page.getByRole("textbox", { name: "名前" }); assert.equal(await box.getAttribute("placeholder"), NAME); await fits("名前"); await shot(`${k}-name`); await page.keyboard.press("Enter"); await box.waitFor(); await button(`「${NAME}です」`).click(); await page.locator(".talkbox p").and(page.getByLabel(a.name.replaceAll("{name}", NAME), { exact: true })).waitFor(); await fill(); assert.equal((await read()).name, "", "「はい」と答えるまで、決まらない"); await button("書きなおす").click(); await page.locator(".talkbox p").and(page.getByLabel(say(l), { exact: true })).waitFor(); await fill(); await button(`「${NAME}です」`).click(); await button("「はい」").waitFor(); await fits("名前の確認"); await shot(`${k}-name2`); await button("「はい」").click(); continue; }
       await page.locator(".talkbox .more").waitFor(); // 全文が出てから次へ
       await ready(50);
       await page.keyboard.press("Enter");

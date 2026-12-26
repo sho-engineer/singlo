@@ -13,7 +13,7 @@ export const foeTune = (step) => (step?.boss ? "boss" : "dread");
 export const townTune = (best, first2) => (best >= first2 ? "town2" : "town");
 // 物語の場面ごとの曲。1 = 町の曲、{ 行: 曲 } = その行から切り替える（null は、雨と波だけ）。ここにない場面は、敵が出るまで曲なし
 const SCENES = {
-  open: { 0: 1, 2: null, 4: 1, 5: null, 7: 1, 11: 1, 22: "memory" }, wake: 1, down: "dojo", send: "dojo", thanks: 1, bridge: 1, both: 1, gate: "night", thief: "mute", phone: 1, end: 1,
+  open: { 0: 1, 1: null, 2: 1, 3: null, 4: 1, 7: 1, 13: "memory" }, wake: 1, down: "dojo", send: "dojo", thanks: 1, bridge: 1, both: 1, gate: "night", thief: "mute", phone: 1, end: 1,
   e2home: "memory", e2shop: { 1: 1 }, e2under: { 3: "night" }, e2rope: "night", e2wait: 1, e2store: 1, e2room: 1, e2seventeen: "night", e2once: 1, e2nine: { 12: 1 },
   e3class: { 4: "night" }, e3ai: "night", e3bath: 1, e3paper: 1, e3deep: { 3: "night" }, e3laugh: 1, e3me: "night", e3voice: { 11: 1 }, e3last: "title",
 };

@@ -27,17 +27,17 @@ export function actorAt(lines, i, end) {
   return who === "mio" && end && bg === "roof" ? "mio2" : who;
 }
 export function Story({ step, name, named = true, hero, song, clues, rain, tune, onName, onClue, onDone, onExit }) {
-  const [i, setI] = useState(0), [calling, setCalling] = useState(named ? name : ""), [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
-  const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
+  const [i, setI] = useState(0), [calling, setCalling] = useState(named ? name : ""), [sure, setSure] = useState(""), /* 名乗った名前。もう一度たしかめている間だけ入る */ [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
+  const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = sure ? act.name.replaceAll("{name}", sure) : reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
   // 選択肢の返事は、次の行の話し手が答える
   const speaker = reply ? lines[i + 1]?.[0] ?? who : who, bg = lines.slice(0, i + 1).findLast((l) => l[2]?.bg)?.[2].bg || "street";
-  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = still() || !conf().text, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, naming = full && act.name && onName, actor = actorAt(lines, i, step.id === "end");
+  const wet = rain && !lines.slice(0, i + 1).some((l) => l[2]?.dry), quiet = still() || !conf().text, shown = typed.text === text ? typed.n : 0, /* 前のセリフの文字数を持ち越さない */ full = quiet || shown >= text.length, ask = full && !reply && act.ask, naming = full && act.name && onName && !sure, checking = full && !!sure, actor = actorAt(lines, i, step.id === "end");
   useEffect(() => {
     setTyped({ text, n: 0 });
     if (quiet) return;
     const id = setInterval(() => setTyped((t) => { if (t.n >= text.length) { clearInterval(id); return t; } return { text, n: t.n + 1 }; }), 38 / (conf().text || 1));
     return () => clearInterval(id);
-  }, [i, reply]);
+  }, [i, reply, sure]);
   useEffect(() => {
     setFresh(act.clue && !clues.includes(act.clue) ? act.clue : null);
     onClue(act.clue);
@@ -58,7 +58,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
   function tap() {
     if (log) return setLog(false);
     if (!full) return setTyped({ text, n: text.length });
-    if (ask || naming) return;
+    if (ask || naming || checking) return;
     setReply(null);
     i + 1 < lines.length ? setI(i + 1) : done();
   }
@@ -68,8 +68,10 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
     return () => removeEventListener("keydown", k);
   });
   // 名前を聞かれる行（name）。まだ名乗っていない人が場面を飛ばしたら、そこまで進んで止まる。もう一度飛ばせば、はじめの名前のまま進む
-  const answer = (e) => { e.preventDefault(); onName(calling.trim() || HERO_NAME[hero]); setI(i + 1); };
+  // 名乗ったあと、聞き返される。「はい」で決まり、「書きなおす」で、書いた名前のままもどる
+  const answer = (e) => { e.preventDefault(); setSure(calling.trim() || HERO_NAME[hero]); }, settle = () => { onName(sure); setSure(""); setI(i + 1); };
   function skip() {
+    if (sure) onName(sure);
     const k = named || !onName ? -1 : lines.findIndex((l, j) => j > i && l[2]?.name);
     lines.slice(0, k < 0 ? undefined : k).forEach((l) => onClue(l[2]?.clue));
     if (k < 0) return done();
@@ -96,10 +98,11 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
         <label><span>名前</span><input value={calling} maxLength={8} placeholder={HERO_NAME[hero]} autoComplete="off" enterKeyHint="done" onChange={(e) => setCalling(e.target.value)} /></label>
         <button>「{calling.trim() || HERO_NAME[hero]}です」</button>
       </form>}
+      {checking && <div className="asks sure"><button onClick={settle}>「はい」</button><button onClick={() => setSure("")}>書きなおす</button></div>}
       <div className={"talkbox" + (speaker ? " by-" + speaker : " narr")} onClick={tap}>
         {label && <b className={"nm " + speaker}>{label}</b>}
         <p aria-live="polite" aria-label={text}>{quiet ? text : <><span>{text.slice(0, shown)}</span><span className="rest" aria-hidden="true">{text.slice(shown)}</span></>}</p>
-        {full && !ask && !naming && !act.cut && <ChevronDown className="more" size={22} />}
+        {full && !ask && !naming && !checking && !act.cut && <ChevronDown className="more" size={22} />}
       </div>
       {log && <div className="veil" onClick={tap}><section className="slip backlog" role="dialog" aria-label="読んだ文">{lines.slice(0, i + 1).filter((l) => l[1]).map((l, k) => <p key={k}><b>{l[0] === "me" ? name : WHO[l[0]] || ""}</b><span>{textOf(l, info)}</span></p>)}</section></div>}
     </div>

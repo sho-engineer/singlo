@@ -34,7 +34,7 @@ export class Scene {
   // 絵の拡大率と、上からどこを見せるか（低い画面では、顔とノイズのある高さを見せる）
   view(w, h) {
     const k = Math.max(w / PAINT, h / 1000);
-    return { k, top: Math.max(0, Math.min(110, 540 - h / k)) };
+    return { k, top: Math.max(0, Math.min(this.low || 110, 540 - h / k)) }; // low = いちばん下げてよい所
   }
   at([x, y], rel) {
     const a = this.c.getBoundingClientRect(), b = rel.getBoundingClientRect(), { k, top } = this.view(a.width, a.height);
@@ -219,7 +219,7 @@ export class Scene {
     }
     g.restore();
   }
-  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0, pale = 0, mood = null, crowd = [], come = 0, menace = 0, rage = false, mate = null }) {
+  draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, /* 2 = ひざをつく、3 = 身を守ったまま（低い画面） */ stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0, pale = 0, mood = null, crowd = [], come = 0, menace = 0, rage = false, mate = null }) {
     const { s, w, h } = this.size(), g = this.c.getContext("2d"), t = ms / 1000, quiet = calm || still;
     if (!w || !h) return;
     if (stage !== this.stage) { this.before = this.stage; this.stage = stage; this.turned = this.before ? t : -9; }
@@ -269,7 +269,7 @@ export class Scene {
       const [action, began] = this.act, age = t - began;
       party.forEach((n, i) => BODY[n] && puppet(g, n, 40 + i * 36, 780, 560, { t: t + i, dir: 1, still }));
       this.aside = (this.aside || 0) + ((down === 2 && !still ? 1 : 0) - (this.aside || 0)) * 0.12; // ひざをついている間、ロロは体に隠れないように横へよける
-      if (!joy) puppet(g, "lolo", 288 + (down === 2 && still ? 1 : this.aside) * 72, 508, 118, { t, dir: 1, still, alpha: 0.999, action: action === "hit" ? "hit" : "idle", age, mood: action === "hit" && age < 0.6 ? "lolo_hit" : (action === "finish" && age < BURST[1]) || t - this.lent < 1.5 ? "lolo_lend" : "" });
+      if (!joy) puppet(g, "lolo", 288 + (down === 2 && still ? 1 : this.aside) * 72, 508, 118, { t, dir: 1, still, alpha: 0.999, action: action === "hit" ? "hit" : "idle", age, mood: (action === "hit" && age < 0.6) || down === 3 ? "lolo_hit" : (action === "finish" && age < BURST[1]) || t - this.lent < 1.5 ? "lolo_lend" : "" });
       // ふたりで歌うところでは、もうひとりが、うしろにならぶ
       this.pair = (this.pair || 0) + ((mate ? 1 : 0) - (this.pair || 0)) * (still ? 1 : 0.1); if (mate) this.mate = mate;
       if (this.pair > 0.02 && this.mate && !joy) { g.save(); g.globalAlpha = this.pair; g.translate(96 - 40 * (1 - this.pair), 16); this.hero(g, this.mate, t + 1.3, 9, "idle", { down: 0, still, joy: false }); g.restore(); }
