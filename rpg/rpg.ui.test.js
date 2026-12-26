@@ -236,6 +236,9 @@ try {
     await press(HERO === "hero_f" ? "ポニーテールの主人公" : "黒髪の主人公");
     await press("第1話をはじめる");
     await page.getByRole("dialog", { name: "はじめる前に" }).waitFor(); await fits("agree"); await shot("agree"); await press("もどる"); assert.equal(await page.evaluate(() => localStorage.rpgAgreed), undefined); await press("第1話をはじめる"); await press("同意して、はじめる");
+    // はじまりの映像: ひとつずつ見て、最後は待つだけで題字へ
+    for (const [k, cls] of ["shop", "last", "tape", "dawn"].entries()) { await page.locator(cls === "last" ? ".op-shop.dim" : `.op-${cls}.on`).waitFor({ timeout: 9000 }); await page.waitForTimeout(1100); await shot("opening-" + k); await fits("はじまり"); }
+    await page.locator(".epcard").waitFor({ timeout: 6000 });
   } else await button(EP > MADE ? "町を歩く" : new RegExp(`第${EP}話をはじめる`)).click();
   for (let ep = EP || 1; ep <= Math.min(EP || MADE, MADE); ep++) {
     if (!(FROM > firstOf(ep))) {
@@ -259,7 +262,10 @@ try {
     // 戦いで録れた自分の声が、題字の前に流れる（メモリーの中だけ）
     if (taped) { taped = false; await page.locator(".endtitle .mine").waitFor({ timeout: 9000 }); await page.waitForTimeout(4200); await shot(`mine-${ep}`); const h = await page.evaluate(() => [...document.querySelectorAll(".mine i")].map((e) => +e.style.getPropertyValue("--h"))); assert(h.length > 30 && Math.max(...h) > 0.5, "声の線が出る"); }
     await page.locator(".endtitle.s1 .credit").waitFor({ timeout: 45000 }); await shot(`credit-${ep}`);
-    await page.locator(".nextep").waitFor({ timeout: 12000 }); await ready(700); await shot(`next-${ep}`); await fits("次回");
+    // 次の話の予告編: ひとりでに始まり、押すと次へ。第1話だけは、最後まで見る
+    await page.locator(".preview.on video").waitFor({ timeout: 12000 }); await page.waitForTimeout(1500); await shot(`film-${ep}`); { const v = await page.evaluate(() => { const v = document.querySelector(".preview video"); return [v.currentTime, v.paused, v.muted, v.duration, v.videoWidth < v.videoHeight, innerWidth < innerHeight]; }); assert(v[0] > 0.5 && !v[1] && v[2] && v[3] > 9.5 && v[3] < 11.6 && v[4] === v[5], "予告編 " + v); }
+    if (ep > 1) await page.locator(".endtitle").click();
+    await page.locator(".nextep").waitFor({ timeout: 14000 }); await ready(700); await shot(`next-${ep}`); await fits("次回");
     // みんなに知らせる: 投稿する画面へのリンクだけ。開いただけでは、どこにも送らない
     { await button(/歌いきったと、知らせる/).click(); const box = page.getByRole("dialog"); await box.getByRole("link", { name: "絵を保存する" }).waitFor(); await ready(300); await shot(`post-${ep}`);
       const [x, f] = await Promise.all(["X に書く", /Facebook/].map((n) => box.getByRole("link", { name: n }).getAttribute("href"))); assert(x.startsWith("https://x.com/intent/post?") && decodeURIComponent(x.replaceAll("+", " ")).match(new RegExp(`第${ep}話|episode ${ep}\\.`)) && f.startsWith("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fsabidorobou"), x + f);

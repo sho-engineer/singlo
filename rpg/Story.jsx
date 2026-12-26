@@ -9,7 +9,7 @@ import { HERO_NAME } from "./hero";
 import { Backdrop, art } from "./ui";
 import { NOBODY, ahead } from "./later";
 
-const INSIDE = { counter: ["shihan"] }; // 背景の絵の中にいる人
+const INSIDE = { counter: ["shihan"], "cg-drum": ["riku"] }; // 背景の絵の中にいる人
 const QUIET = { hero_f: "hero_f2" }; // ふだんは口を閉じた顔。台本に joy とある行だけ、笑った顔
 // 1行の文。男の子の主人公の言い方（m）、まだ自分の歌を歌っていないときの言い方（ns）
 export const textOf = ([, raw, act = {}], { name, hero, song }) => ((!song && act.ns) || (hero === "hero_m" && act.m) || raw).replaceAll("{name}", name).replaceAll("{song}", song || "あの歌");
@@ -75,7 +75,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
     if (k < 0) return done();
     setReply(null); setI(k);
   }
-  const label = speaker === "me" ? name : WHO[speaker], pan = INSIDE[bg]?.includes(speaker) ? 74 : act.pan ?? (INSIDE[bg] && actor ? 20 : undefined);
+  const label = speaker === "me" ? name : WHO[speaker], pan = act.pan ?? (INSIDE[bg]?.includes(speaker) ? 74 : INSIDE[bg] && actor ? 20 : undefined);
   if (act.cg) return <div className="rpg story cg" onClick={tap}><Backdrop name={act.cg + (hero === "hero_m" ? "_m" : "_f")} /></div>;
   return (
     <div className={"rpg story " + (reply ? "" : act.fx || "") + (act.mem ? " mem" : "")}>

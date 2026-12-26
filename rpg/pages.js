@@ -5,6 +5,7 @@ export { Count } from "./Count";
 export { Hum } from "./Hum";
 export { Book, Guess } from "./Paper";
 export { Card, Closing } from "./Closing";
+export { Opening } from "./Opening";
 export { Sing } from "./Sing";
 export { Dojo } from "./Dojo";
 export { Town } from "./Town";

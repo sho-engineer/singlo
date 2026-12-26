@@ -2,7 +2,7 @@
 // 座標は元の絵（横528）を基準にした長さで書き、画面に合わせて拡大する
 import { puppet, sprite, BODY } from "./puppet";
 import { air } from "./air";
-import { POSES, poseOf } from "./poses";
+import { BURST, POSES, SPOT, poseOf } from "./poses";
 const PAINT = 528, SLICES = 46, EYE = [408, 262], MIC = [206, 268]; // EYE = 敵の中心、MIC = 声の出どころ
 const INDOOR = ["under", "deep"]; // 雨の当たらない舞台
 const SEAT = [[436, 0, 262], [486, -74, 262], [350, -10, 250], [398, -70, 254], [508, -4, 246], [330, -78, 246]]; // アンコールを聴く人の [横, 足もと（画面の下を0とする）, 背の高さ]
@@ -22,8 +22,8 @@ export class Scene {
     this.eye = EYE;
     this.eat = this.warm = 0;
     this.pale = null;
-    this.bloom = -9;
-    ["spark", "lolo", ...names, ...POSES.filter((p) => names.includes("sing_" + p.slice(-1)))].forEach((n) => sprite(n));
+    this.bloom = this.lent = -9;
+    ["spark", "lolo", "lolo_hit", "lolo_joy", "lolo_lend", ...names, ...POSES.filter((p) => names.includes("sing_" + p.slice(-1)))].forEach((n) => sprite(n));
   }
   size() {
     const c = this.c, s = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * s), h = Math.round(c.clientHeight * s);
@@ -48,8 +48,10 @@ export class Scene {
   foe(name) { this.move = [name, performance.now() / 1000]; }
   // 主人公が受けた。power = 0〜1
   hurt(power) { const t = performance.now() / 1000; this.act = ["hit", t]; this.quake = [Math.max(0.25, Math.min(1, power)), t]; }
+  // ロロが、力を貸す
+  lend() { this.lent = performance.now() / 1000; }
   // 必殺技。色の光が、マイクから敵へまっすぐ飛ぶ
-  finish(color) { const t = performance.now() / 1000; this.fire = [color, t]; this.act = ["magic", t]; }
+  finish(color, wait = 0) { const t = performance.now() / 1000 + wait; this.fire = [color, t]; this.act = ["finish", t]; }
   // 敵の体の、ふだんの場所からのずれ [横, 縦, 大きさ, 残像]
   drift(t, menace, still) {
     const [name, from] = this.move, a = Math.max(0, t - from), pull = still ? 0 : menace; // 予告の間は、うしろへ引いて、力をためる
@@ -95,16 +97,17 @@ export class Scene {
     g.restore();
   }
   hero(g, name, t, age, action, { down, still, joy }) {
-    const pose = poseOf(name, { action, age, down, joy }), own = pose.startsWith("kneel") && !!sprite(pose).naturalWidth, img = sprite(own || sprite(pose).naturalWidth ? pose : "sing_" + name.slice(-1)), p = still ? 0 : age < 0.45 ? Math.sin((age / 0.45) * Math.PI) : 0, breath = still ? 0 : Math.sin(t * 2) * 0.004;
+    const pose = poseOf(name, { action, age, down, joy }), own = pose.startsWith("kneel") && !!sprite(pose).naturalWidth, img = sprite(own || sprite(pose).naturalWidth ? pose : "sing_" + name.slice(-1)), p = still || age < 0 ? 0 : age < 0.45 ? Math.sin((age / 0.45) * Math.PI) : 0, breath = still ? 0 : Math.sin(t * 2) * 0.004;
     if (!img.naturalWidth) return;
     // 絵の左端で切れているので、左下を留めたまま伸び縮みさせる
-    const W = joy ? 464 : 320, H = (W * img.naturalHeight) / img.naturalWidth, y = joy ? 118 : 158, push = action === "attack" || action === "magic" ? 0.05 * p : 0, back = action === "hit" ? 0.09 * p : action === "evade" ? 0.07 * p : 0;
+    const at = img === sprite(pose) && SPOT[pose], W = at ? at[2] : joy ? 464 : 320, H = (W * img.naturalHeight) / img.naturalWidth, y = at ? at[1] - H : joy ? 118 : 158, push = ["attack", "magic", "finish"].includes(action) ? 0.05 * p : 0, dash = pose.startsWith("power") && !still ? Math.max(0, 1 - (age - (action === "finish" ? BURST[0] : 0)) / 0.14) : 0, back = action === "hit" ? 0.09 * p : action === "evade" ? 0.07 * p : 0;
     g.save();
     if (down === 2 && !own) g.filter = "brightness(.62) saturate(.7)"; // ひざをついている
-    g.translate(action === "evade" ? -26 * p : action === "hit" ? -10 * p : 0, y + H + (down === 2 && !own ? 64 : 0));
+    g.translate((at ? at[0] : 0) + (action === "evade" ? -26 * p : action === "hit" ? -10 * p : at ? -70 * dash * dash : 0), y + H + (down === 2 && !own ? 64 : 0));
     g.transform(1 + push, 0, -0.05 * (push - back) * 6, 1 + push * 0.5 + breath - (down && !own ? 0.035 : 0), 0, 0);
     g.drawImage(img, 0, -H, W, H);
     g.restore();
+    return at ? at[3] : MIC;
   }
   // 伴奏が消える時間: まわりの音が、敵の口へ吸いこまれていく
   swallow(g, x, y, t, k, quiet) {
@@ -263,20 +266,21 @@ export class Scene {
       if (hurt > 0.05 && !calm) { g.globalCompositeOperation = "lighter"; g.save(); g.globalAlpha = hurt; this.body(g, foe, ex, ey, size, t, hurt, calm); g.restore(); g.globalCompositeOperation = "source-over"; }
     }
     if (hero) {
-      const [action, from] = this.act, age = t - from;
+      const [action, began] = this.act, age = t - began;
       party.forEach((n, i) => BODY[n] && puppet(g, n, 40 + i * 36, 780, 560, { t: t + i, dir: 1, still }));
-      if (!joy) puppet(g, "lolo", 288, 508, 118, { t, dir: 1, still, alpha: 0.999, action: action === "hit" ? "hit" : "idle", age });
-      this.hero(g, hero, t, age, action, { down, still, joy });
-      if (joy) puppet(g, "lolo", 430, 470, 190, { t, dir: 1, still, alpha: 0.999 });
+      this.aside = (this.aside || 0) + ((down === 2 && !still ? 1 : 0) - (this.aside || 0)) * 0.12; // ひざをついている間、ロロは体に隠れないように横へよける
+      if (!joy) puppet(g, "lolo", 288 + (down === 2 && still ? 1 : this.aside) * 72, 508, 118, { t, dir: 1, still, alpha: 0.999, action: action === "hit" ? "hit" : "idle", age, mood: action === "hit" && age < 0.6 ? "lolo_hit" : (action === "finish" && age < BURST[1]) || t - this.lent < 1.5 ? "lolo_lend" : "" });
+      const from = this.hero(g, hero, t, age, action, { down, still, joy });
+      if (joy) puppet(g, "lolo", 430, 470, 190, { t, dir: 1, still, alpha: 0.999, mood: "lolo_joy" });
       // 声の波: 歌っているあいだ、マイクからノイズへ届く。大きさは実際の声の大きさ
       const since = t - this.hitAt, pop = since >= 0 && since < 0.55 ? 1 - since / 0.55 : 0;
       this.voice = (this.voice || 0) + (Math.max(0, Math.min(1, voice)) - (this.voice || 0)) * 0.25;
       const loud = Math.max(this.voice, pop);
       const z = Math.max(0.7, Math.min(1, h / k / 430)), foot = Math.min(830, top + h / k + 84 * z); // 足もとは画面の下に少し隠す
-      if (loud > 0.04 && !joy) this.wave(g, MIC, crowd.length ? [470, Math.min(330, foot - 366 * z)] : [ex - size * 0.24, ey + 6], quiet ? 0 : t, loud, pop);
+      if (loud > 0.04 && !joy && from) this.wave(g, from, crowd.length ? [470, Math.min(330, foot - 366 * z)] : [ex - size * 0.24, ey + 6], quiet ? 0 : t, loud, pop);
       if (action === "guard" && !still) this.shield(g, age);
       const lunge = t - this.move[1]; if ((this.move[0] === "strike" || this.move[0] === "counter") && lunge < 0.62 && !joy) this.dark(g, [ex - size * 0.3, ey], [MIC[0] - 46, MIC[1] + 60], t, lunge / 0.62, still);
-      this.beam(g, MIC, [bx.x, EYE[1]], t, still);
+      this.beam(g, (action === "finish" && from) || MIC, [bx.x, EYE[1]], t, still);
       if (crowd.length && come > 0) this.crowd(g, crowd, come, t, still, foot, z);
     }
     if (mood) air(g, mood, clock, wide, true);

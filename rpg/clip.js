@@ -1,5 +1,6 @@
 // 15秒の予告編。自分の歌声で、町に色がもどっていく。絵も音も、この端末の中で組み立てる（どこにも送らない）
 import { SONGS } from "./songs.js";
+import { file } from "./queue.js";
 import { band } from "./band.js";
 import { playMine, stopMine } from "./myvoice.js";
 export const SEC = 15, W = 720, H = 1280, VOICE = 2; // VOICE = 歌声が入る時刻
@@ -22,7 +23,7 @@ export function colorAt(t, m) {
   let now = 0, all = 0; for (let x = VOICE; x < FULL; x += 0.1) { const v = 0.12 + loudAt(x, m); all += v; if (x < t) now += v * Math.min(1, (t - x) / 0.1); }
   return Math.min(1, now / all);
 }
-const load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error("絵が読めない: " + n)); i.src = `/rpg/${n}.webp`; });
+const load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error("絵が読めない: " + n)); i.src = file(n); });
 // 使う絵と書体をそろえる。色のない町は、先に1枚作っておく
 export async function stock({ ep = 1, hero = "hero_m", foe = "noise", words = "" }) {
   const s = hero.slice(-1), [wet, dry] = PLACE[ep] || PLACE[1], names = { wet, dry, dawn: "stage-dawn", sing: "sing_" + s, joy: "joy_" + s, foe, spark: "spark", lolo: "lolo" }, keys = Object.keys(names), pics = await Promise.all(keys.map((k) => load(names[k]))), art = Object.fromEntries(keys.map((k, i) => [k, pics[i]]));

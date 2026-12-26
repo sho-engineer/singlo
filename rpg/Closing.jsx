@@ -1,4 +1,4 @@
-// 話の頭の題字と、話の結び。結びは、黒い画面 →（自分の歌声）→ 曲と題字 → 次回の予告、の順
+// 話の頭の題字と、話の結び。結びは、黒い画面 →（自分の歌声）→ 曲と題字 → 次回の予告編（動画） → 次回、の順
 import React, { useEffect, useState } from "react";
 import { ChevronRight, Cloud, Footprints } from "lucide-react";
 import { EPISODES, MADE, TITLE } from "./story";
@@ -9,6 +9,7 @@ import { hasVoice, openMine, playMine, stopMine, takeOf } from "./myvoice";
 import { ClipButton } from "./Clip";
 import { PostButton } from "./Post";
 import { Joined } from "./Pals";
+import { Preview } from "./Opening";
 import { Backdrop, art } from "./ui";
 
 export const EPNO = ["一", "二", "三", "四", "五", "六"];
@@ -24,7 +25,7 @@ export function Card({ ep, onDone }) {
   );
 }
 export function Closing({ ep, save, onNext, onTown, onKeep }) {
-  // mine = この話で歌った自分の声 → black = 黒い画面 → title = 曲と題字 → next = 次回
+  // mine = この話で歌った自分の声 → black = 黒い画面 → title = 曲と題字 → film = 予告編 → next = 次回
   const [step, setStep] = useState(() => (hasVoice(ep) && amb.on ? "mine" : "black")), [mine, setMine] = useState(null), [title, , , , left] = EPISODES[ep - 1], coming = EPISODES[ep], ready = ep < MADE, place = ep === 1 ? "dawn" : ep === 2 ? "under" : "deep";
   useEffect(() => { amb.leave(); return () => { stopMine(); amb.stopTheme(); }; }, []);
   useEffect(() => {
@@ -36,13 +37,15 @@ export function Closing({ ep, save, onNext, onTown, onKeep }) {
       setMine(m); wait(() => { playMine(amb.ac, amb.out, m); wait(() => setStep("black"), m.sec * 1000 + 400); }, 900);
     });
     if (step === "black") { stopMine(); wait(() => wait(() => setStep("title"), amb.theme() * 1000), still() ? 0 : mine ? 500 : 1100); }
-    if (step === "title") wait(() => setStep("next"), still() ? 2500 : 6200);
+    if (step === "title") wait(() => setStep(still() ? "next" : "film"), still() ? 2500 : 6200);
+    if (step === "film") amb.leave();
     return () => { gone = true; clearTimeout(id); };
   }, [step]);
   if (step !== "next") return (
-    <button className={"rpg endtitle" + (step === "title" ? " s1" : " s0")} onClick={() => setStep(step === "mine" ? "black" : "next")} aria-label="次へ">
+    <button className={"rpg endtitle" + (step === "title" ? " s1" : " s0")} onClick={() => setStep(step === "mine" ? "black" : step === "film" || still() ? "next" : "film")} aria-label={step === "film" ? `第${EPNO[ep]}話の予告編。押すと、とばす` : "次へ"}>
       {step === "mine" && mine && <div className="mine" style={{ "--sec": mine.sec + "s" }}><Backdrop name={place} /><img src={art("sing_" + save.hero.slice(-1))} alt="" /><p><small>うた　{nameOf(save)}</small><b>{mine.title}</b></p><div aria-hidden="true">{mine.wave.map((h, i) => <i key={i} style={{ "--h": h.toFixed(2), "--i": (i / mine.wave.length).toFixed(3) }} />)}</div></div>}
       {step === "title" && <><Backdrop name={place} /><div className="credit"><h1>{TITLE}</h1><p>第{EPNO[ep - 1]}話　{title}</p>{save.last && <small>劇中歌「{save.last.title}」　うた　{nameOf(save)}</small>}<small>ロロの歌声　VOICEVOX:満別花丸</small></div></>}
+      {!still() && <Preview ep={ep + 1} on={step === "film"} onDone={() => setStep("next")} />}
     </button>
   );
   return (

@@ -125,7 +125,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
   function openBox(it) {
     const b = boxOf(it.id), left = BOXES.length - save.boxes.length - 1, what = [`夜光貨 ${b.coin}枚`, b.item && `「${ITEMS[b.item].name}」`].filter(Boolean).join("と、");
     amb.se("box"); onBox(it.id);
-    setTalk({ i: 0, lines: [...(save.boxes.length ? [] : [[mate ? "lolo" : "", "夜祭りの、見つけっこの箱だ。町の人がね、見つけた人のために、かくすんだよ。"]]), ["", `「${b.note}」　――${b.by}`], ["", `${what}が、入っていた。　${left ? `あと${left}箱` : "ぜんぶ見つけた！"}`]] });
+    setTalk({ i: 0, found: true, lines: [...(save.boxes.length ? [] : [[mate ? "lolo" : "", "夜祭りの、見つけっこの箱だ。町の人がね、見つけた人のために、かくすんだよ。"]]), ["", `「${b.note}」　――${b.by}`], ["", `${what}が、入っていた。　${left ? `あと${left}箱` : "ぜんぶ見つけた！"}`]] });
   }
   // はじめて話すときは、その話のせりふ。もう一度なら、暮らしのひとこと
   function first(it) {
@@ -154,7 +154,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
   // ── 絵と動き ──
   useEffect(() => {
     const g = c.current.getContext("2d"), s = st.current, lit = revive(n), hero = save.hero === "hero_f" ? "hero_f2" : "hero_m";
-    ["back_" + save.hero.slice(-1), hero, "lolo", ...walkOf(hero), "chest", "tape"].forEach((x) => sprite(x));
+    ["back_" + save.hero.slice(-1), hero, "lolo", "lolo_joy", ...walkOf(hero), "chest", "tape"].forEach((x) => sprite(x));
     fonts().then(() => document.fonts?.load('400 40px "Yuji First"', Object.values(FIELDS).map((f) => (f.sign || "") + f.name).join("") + "楽器工房豆腐")).catch(() => {});
     let raf, last = performance.now(), seen = "", stuck = 0, lx = 0, ly = 0.52, solid = [], solidAt = 0, tick = 0;
     const world = (cx, cy) => { const r = c.current.getBoundingClientRect(), v = s.view; return [v.x + (cx - r.left) / v.k, v.y + (cy - r.top) / v.k]; };
@@ -212,7 +212,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
         else if (e.foe) { ghost(g, e.foe.foeArt, x, y, T, quiet ? 0 : t + x, s.pos[0] < x ? -1 : 1); }
         else if (e.type === "box") chest(g, x, y, T / 340, e.open, quiet ? 0 : t + x);
         else if (e.me) {
-          if (mate) { const foe = !!L.talk?.foe, want = foe ? s.dir * 0.54 : 0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir); lx += (want - lx) * (quiet ? 1 : 0.07); ly += ((foe ? 0.94 : 0.52) - ly) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * ly, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999 }); }
+          if (mate) { const foe = !!L.talk?.foe, want = foe ? s.dir * 0.54 : 0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir); lx += (want - lx) * (quiet ? 1 : 0.07); ly += ((foe ? 0.94 : 0.52) - ly) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * ly, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999, mood: L.talk?.found ? "lolo_joy" : "" }); }
           if (s.face === "back") back(g, save.hero, x, y, T, s.step, going && !quiet); else if (!going || quiet || !walker(g, hero, x, y, T, s.step, s.dir)) puppet(g, hero, x, y, T, { t: going ? s.step / 18 : t, dir: s.dir, action: going && !quiet ? "walk" : "idle", still: quiet });
         } else {
           const z = T / 340, yy = y - 16 * z + (quiet ? 0 : Math.sin(t * 3 + x) * 3), l = g.createRadialGradient(x, yy, 2, x, yy, 62 * z), bell = e.type === "bell";

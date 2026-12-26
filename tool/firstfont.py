@@ -10,7 +10,7 @@ story = read("story.js"); episodes = story[story.index("EPISODES"):story.index("
 kana = "".join(map(chr, [*range(0x3041, 0x3097), *range(0x30A1, 0x30FF)])) + "　、。・「」『』（）！？…―〜～：々"
 latin = "".join(map(chr, range(0x20, 0x7F)))
 ep1 = read("ep1.js"); first = "".join(ep1.split("\n")[:60])  # 1話のはじめの数場面
-wide = {c for c in read("Rpg.jsx", "Before.jsx", "Safe.jsx", "Settings.jsx", "ui.jsx") + episodes + first + "ソラハル白帯黄緑青茶黒" if ord(c) > 0x7E}
+wide = {c for c in read("Rpg.jsx", "Before.jsx", "Safe.jsx", "Settings.jsx", "ui.jsx", "Opening.jsx") + episodes + first + "ソラハル白帯黄緑青茶黒" if ord(c) > 0x7E}
 brush = {c for c in episodes + "第一二三四五六章はじめる前に設定" if ord(c) > 0x7E}
 han = lambda t: {c for c in t if 0x3400 < ord(c) < 0xA000}
 # 物語と町で使う字。まとめておかないと、細切れの書体を何十個も読むことになる

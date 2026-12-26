@@ -236,13 +236,13 @@ export function Battle({ step, save, track, onEnd, onExit, onBack, onWon, onSkip
       if (eaten != null || near) return void (wish = true); // 伴奏の消えている間に押したら、つないだあとで出す
       used();
       const sung = done.filter((d) => d.acc != null), avg = sung.length ? sung.reduce((a, d) => a + d.acc, 0) / sung.length : 0.5, power = bout.finish(avg, full, reach(song.hue, heart.hue).power), color = (FINISH[song.hue] || FINISH.none)[1];
-      cutin({ finish: true }, 1250); scene.finish(color); se.play("finish");
+      cutin({ finish: true }, 950); scene.finish(color, 0.2); timers.push(setTimeout(() => over || se.play("finish"), 200));
       timers.push(setTimeout(() => {
         if (over) return;
         wound(power, 0.14); look(); bout.left(real() / full); scene.hit(200);
         if (!quiet) { const p = scene.heart(fxc.current); fx.burst(p.x, p.y, color, 90, 330); }
         note = { id: "f" + performance.now(), text: "必殺技", grade: "rainbow", power, big: true };
-      }, 760));
+      }, 960));
     }
     live.current.fire = fire;
     // 力つきた。歌が止まり、しばらくして結果へ

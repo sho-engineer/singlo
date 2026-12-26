@@ -13,6 +13,8 @@ export const calm = (f) => { let id, off; const go = () => { id = setTimeout(() 
 const got = new Set(), take = (n) => { if (!n || got.has(n)) return; got.add(n); later(() => image(n)); };
 const picked = (bg) => { const p = PAINT[bg]; return p && ((tallScreen() && p[1]) || p[0]); };
 export const paint = (bg) => take(picked(bg));
+// 第1話の前の、はじまりの映像で使う絵
+export const reel = (hero) => ["bg-street", "tape", "back_" + hero.slice(-1)].forEach(take);
 export const NOBODY = ["me", "tape", "sensei"]; // 絵のない人
 // その場面に出てくる絵を、先に読む
 export function ahead(step, hero = "hero_m") {

@@ -1,8 +1,8 @@
 // 1枚の立ち絵を、紙芝居の人形のように動かす。横の帯に切ってゆらす。脚は切り離さない（主人公の歩きは、下の walker がコマで描く）
-import { settle } from "./queue.js";
+import { file, settle } from "./queue.js";
 const cache = new Map();
 export function sprite(name, priority = "auto") {
-  if (!cache.has(name)) { const i = new Image(); i.fetchPriority = priority; i.src = `/rpg/${name}.webp`; cache.set(name, i); i.onerror = () => setTimeout(() => cache.delete(name), 4000); } // 読めなかった絵は、少し待って読み直す
+  if (!cache.has(name)) { const i = new Image(); i.fetchPriority = priority; i.src = file(name); cache.set(name, i); i.onerror = () => setTimeout(() => cache.delete(name), 4000); } // 読めなかった絵は、少し待って読み直す
   return cache.get(name);
 }
 export const bring = (name, priority) => settle(sprite(name, priority), name);
@@ -14,11 +14,13 @@ export const BODY = {
   old: { face: 1 }, mother: { face: -1 },
   mute: { face: -1 }, shihan: { face: 1 }, lolo: { face: -1, float: true }, noise: { face: 1 },
 };
+// 表情ちがいの絵: ふだんの絵（枠）からの [横, 足もと] のずれ
+const MOOD = { lolo_hit: [-256, -43], lolo_joy: [-3, -5], lolo_lend: [-109, -76] };
 const ROWS = 54;
 const pulse = (k) => (k <= 0 || k >= 1 ? 0 : k < 0.35 ? Math.sin((k / 0.35) * (Math.PI / 2)) : Math.cos(((k - 0.35) / 0.65) * (Math.PI / 2)));
 export const LENGTH = { attack: 0.5, hit: 0.5, joy: 1.6, magic: 0.8, guard: 0.9 };
 // action: idle / walk / attack / hit / joy / magic / guard。age = その動きを始めてからの秒数、sway = 立ったままの体の傾き
-export function puppet(g, name, x, foot, H, { t = 0, dir = 1, action = "idle", age = 0, shade = 0, alpha = 1, still = false, sway = 0 } = {}) {
+export function puppet(g, name, x, foot, H, { t = 0, dir = 1, action = "idle", age = 0, shade = 0, alpha = 1, still = false, sway = 0, mood = "" } = {}) {
   const img = sprite(name), b = BODY[name];
   if (!img.naturalWidth || !b) return;
   const iw = img.naturalWidth, ih = img.naturalHeight, W = (H * iw) / ih, flip = dir === b.face ? 1 : -1, k = LENGTH[action] ? age / LENGTH[action] : 0, p = pulse(k);
@@ -42,10 +44,11 @@ export function puppet(g, name, x, foot, H, { t = 0, dir = 1, action = "idle", a
   g.translate(x + slide * H * dir, foot - lift);
   g.scale(flip, 1);
   g.globalAlpha = alpha;
-  const rh = ih / ROWS, h = (H * squash) / ROWS, face = b.face;
+  const alt = mood && sprite(mood), pic = alt && alt.naturalWidth ? alt : img, [ox, oy] = pic === img ? [0, 0] : MOOD[mood], z = H / ih;
+  const pw = pic.naturalWidth, rh = pic.naturalHeight / ROWS, h = (rh * z) * squash, bottom = oy * z, face = b.face;
   for (let r = 0; r < ROWS; r++) {
-    const u = (r + 0.5) / ROWS, up = 1 - u, y = -H * squash + r * h, bend = face * lean * up * up * H * 1.4 + (still ? 0 : Math.sin(t * 1.7 + up * 2) * 0.004 * up * H);
-    g.drawImage(img, 0, r * rh, iw, rh, -W / 2 + bend, y, W, h + 0.8);
+    const y = bottom - (ROWS - r) * h, up = (ROWS - r - 0.5) * h / (H * squash) - oy / ih, bend = face * lean * up * Math.abs(up) * H * 1.4 + (still ? 0 : Math.sin(t * 1.7 + up * 2) * 0.004 * up * H);
+    g.drawImage(pic, 0, r * rh, pw, rh, -W / 2 + ox * z + bend, y, pw * z, h + 0.8);
   }
   g.restore();
 }

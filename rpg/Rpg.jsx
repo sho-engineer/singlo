@@ -12,7 +12,7 @@ import { BOXES, boxOf, outOf, calm as hide } from "./outside";
 import { ITEMS, nameOf } from "./hero";
 import { KEEP } from "./voice";
 import { useCloud } from "./useCloud";
-import { loaded, pages, fonts, calm, ahead, faces, useReady } from "./later";
+import { loaded, pages, fonts, calm, ahead, reel, faces, useReady } from "./later";
 import { settle, later } from "./queue";
 import { dress } from "./config";
 import * as tally from "./tally";
@@ -58,7 +58,7 @@ export function Rpg({ exit }) {
   const [rest, setRest] = useState(false); // 表紙の下の話の絵は、表紙がそろってから
   useEffect(() => { let off; const hero = document.querySelector(".p-hero"); (hero ? Promise.race([settle(hero), new Promise((r) => setTimeout(r, 4000))]) : Promise.resolve()).then(() => off || requestAnimationFrame(() => off || fetchPages())); const end = calm(() => { setRest(true); later(fonts); }); return () => { off = true; end(); }; }, []); // 主人公の絵が先。押されたら、待たずに読む
   useEffect(() => { if (view !== "title" && !P) { setLost(null); fetchPages(); } }, [view]);
-  useEffect(() => { const at = save.at; return calm(() => { for (const s of STEPS.slice(at, at + 3)) ahead(s, save.hero); }); }, [save.at, save.hero]);
+  useEffect(() => { const at = save.at; return calm(() => { if (!at) reel(save.hero); for (const s of STEPS.slice(at, at + 3)) ahead(s, save.hero); }); }, [save.at, save.hero]);
   const step = STEPS[save.at], over = save.best >= STEPS.length, started = save.best > 0, fresh = !over && step.ep > 1 && save.at === firstOf(step.ep) && save.best === save.at, flags = STEPS.slice(0, save.best).map((s) => s.id), full = { ...save, flags }, rain = save.at <= DRY && !over, tune = townTune(save.best, firstOf(2));
   // 音: 触れた瞬間から鳴らせる。場面の音は、物語と曲えらびでは、その画面が決める
   useEffect(() => { const f = () => amb.wake(), g = () => amb.wake(true), on = [["pointerdown", f], ["keydown", f], ["pointerup", g], ["touchend", g], ["click", g]], o = { capture: true, passive: true }; for (const [k, h] of on) addEventListener(k, h, o); return () => { for (const [k, h] of on) removeEventListener(k, h, o); }; }, []);
@@ -71,7 +71,7 @@ export function Rpg({ exit }) {
   }, [view, save.at, P, rest]);
 
   // 話の頭なら、題字から
-  const goTo = (at) => { put({ at, best: Math.max(latest.current.best, at) }); setView(at === firstOf(STEPS[at].ep) ? "card" : "play"); };
+  const goTo = (at) => { put({ at, best: Math.max(latest.current.best, at) }); setView(at === 0 ? "opening" : at === firstOf(STEPS[at].ep) ? "card" : "play"); }; // 第1話の前には、はじまりの映像
   // 次の場面へ。place がある場面は、町を歩いてその場所へ行くと始まる
   const next = () => {
     const s = latest.current, at = s.at + 1, ep = STEPS[s.at].ep;
@@ -107,7 +107,8 @@ export function Rpg({ exit }) {
   let page = null;
   if (view !== "title" && !P) return <div className="rpg waiting"><Coming /></div>;
   if (!ready) return <div className="rpg waiting"><Coming /></div>;
-  if (view === "card") page = <P.Card key={step.ep} ep={step.ep} onDone={() => setView(step.place ? "town" : "play")} />;
+  if (view === "opening") page = <P.Opening hero={save.hero} onDone={() => setView("card")} />;
+  else if (view === "card") page = <P.Card key={step.ep} ep={step.ep} onDone={() => setView(step.place ? "town" : "play")} />;
   else if (view === "closing") page = <P.Closing ep={ended} save={save} onNext={() => setView("card")} onTown={town} onKeep={sky.state === "out" && forgets() ? () => account("town", true) : null} />;
   else if (view === "play" && step.type === "puzzle") page = <P.Puzzle key={save.at} step={step} onSolve={() => { if (save.best <= save.at) put({ xp: latest.current.xp + 15 }); note(step.clue); next(); }} onExit={back} />;
   else if (view === "play" && step.type === "dojo") page = <P.Dojo key={save.at} save={save} onPass={pass} only={step.lesson} onBack={back} onNext={next} />;

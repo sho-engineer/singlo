@@ -56,7 +56,7 @@ export class Clash {
       kneel: () => se.play("kneel", to),
       stand: () => { s?.play("guard"); se.play("stand", to); },
       lose: () => se.play("lose"),
-      aid: () => { if (e.by === "riku") { s?.foe("stagger"); se.play("hit3", { rate: 0.8 }); } else { s?.play("guard"); se.play(e.by === "ai" ? "stand" : "good", to); } },
+      aid: () => { if (e.by === "riku") { s?.foe("stagger"); se.play("hit3", { rate: 0.8 }); } else { s?.play("guard"); if (e.by === "lolo") s?.lend(); se.play(e.by === "ai" ? "stand" : "good", to); } },
     })[e.kind]?.();
     if (e.kind === "ready" && !this.taught && !knows() && (this.hint?.() ?? true)) { this.taught = true; this.tell("歌の力が、満ちた", "必殺技を、押せ", 2600, "best"); }
     const say = SAY[e.kind];

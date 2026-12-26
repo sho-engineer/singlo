@@ -191,14 +191,14 @@ export function Fight({ step, level = "normal", save, song: given, onEnd, onWon,
       if (!bout.ready) return;
       const power = bout.finish(avg(r.scores), foe.hp, reach(hue(), heart.hue).power);
       used();
-      flash({ finish: true }, 1250); scene.current?.finish(color()); se.play("finish");
-      later(() => { if (!hp) return; hit(power, 0.14); show({ id: ++id, grade: "rainbow", power, text: "必殺技", keep: true }); scene.current?.hit(200); }, 760);
+      flash({ finish: true }, 950); scene.current?.finish(color(), 0.2); later(() => se.play("finish"), 200);
+      later(() => { if (!hp) return; hit(power, 0.14); show({ id: ++id, grade: "rainbow", power, text: "必殺技", keep: true }); scene.current?.hit(200); }, 960);
     };
     // サビを（または1番を）歌いきった、その瞬間の一声。使わなかった必殺技は、ここでいっしょに出る
     function blow() {
       const last = bout.ready ? bout.finish(avg(r.scores), full, reach(hue(), heart.hue).power) : 0, power = go.blow(r.scores, full) + last;
       if (!power || !hp) return;
-      if (last) { flash({ finish: true }, 1250); scene.current?.finish(color()); se.play("finish"); } else { scene.current?.play("magic"); se.play("hit3", { pan: 0.35 }); }
+      if (last) { flash({ finish: true }, 950); scene.current?.finish(color(), 0.2); setTimeout(() => se.play("finish"), 200); } else { scene.current?.play("magic"); se.play("hit3", { pan: 0.35 }); }
       show({ id: ++id, grade: "rainbow", power, text: "歌いきった！", keep: true });
       hit(power);
       if (hp) { near = performance.now(); nearAt = 0; }
