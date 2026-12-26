@@ -194,7 +194,7 @@ export function Rpg({ exit }) {
             {over ? <Footprints size={21} /> : <BookOpen size={21} />}<span>{!started ? "第1話をはじめる" : over ? "町を歩く" : fresh ? `第${step.ep}話をはじめる` : "つづきから"}{started && !over && <small>{locked ? "3問のアンケートで、開きます" : fresh ? EPISODES[step.ep - 1][0] : `第${step.ep}話　${step.name}`}</small>}</span>
           </button>
           {stroll && <button onClick={() => enter(() => { setHome(false); town(); })}><Footprints size={19} />町を歩く</button>}
-          <button onClick={() => enter(() => { setHome(true); setView("karaoke"); })}><MicVocal size={19} /><span>好きな曲で<wbr />戦う</span><small>{started ? "ふたりでも" : "すぐ歌える。ふたりでも"}</small></button>
+          <button onClick={() => enter(() => { setHome(true); setView("karaoke"); })}><MicVocal size={19} /><span>好きな曲で<wbr />戦う</span><small>{started ? "ふたりでも" : "すぐ歌える"}</small></button>
           <button onClick={() => enter(() => { setHome(true); setView("dojo"); })}><Swords size={19} />コブシ道場<small>{BELTS[belt.i][0]}</small></button>
           <button onClick={() => { setHome(true); setView("status"); }}><UserRound size={19} />マイページ</button>
         </div>

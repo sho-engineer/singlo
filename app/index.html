@@ -15,6 +15,10 @@
       .boot b { font: 400 min(15.8vw, 132px)/1.05 "Yuji First", serif; text-shadow: 0 3px 0 #7a2412, 0 6px 26px #2a0c06; white-space: nowrap; }
       .boot i { width: 132px; height: 3px; border-radius: 3px; overflow: hidden; background: #ffffff2e; } .boot i::after { content: ""; display: block; width: 40%; height: 100%; background: #f3cf86; animation: boot 1.2s ease-in-out infinite alternate; } @keyframes boot { to { transform: translateX(150%); } }
       .boot p { margin: 0; padding: 0 16px; font: 600 min(17px, 4.7vw)/1.8 sans-serif; } .boot button { min-height: 52px; padding: 0 30px; border: 1px solid #f3cf86; border-radius: 26px; background: #a8321a; color: #fff6e0; font: 700 17px/1 sans-serif; cursor: pointer; } .boot button:focus-visible { outline: 3px solid #fff6e0; outline-offset: 3px; }
+      /* 作り手のロゴ。表紙の前に、一度だけ。読みこみは、うしろで進める */
+      #maker { position: fixed; inset: 0; z-index: 99; background: #000; cursor: pointer; animation: maker 0.45s 2.65s both; } @keyframes maker { to { opacity: 0; } }
+      #maker[hidden] { display: none; } #maker i { position: absolute; inset: 0; display: grid; place-items: center; background: #f3f3f3; animation: maker-in 0.3s 0.12s both, maker 0.3s 2.2s forwards; } @keyframes maker-in { from { opacity: 0; } }
+      #maker svg { width: min(58vw, 46vh, 380px); } #maker.go { animation: maker 0.25s forwards; }
     </style>
     <script>
       // 電波が弱くて、始めるのに要る部品を読みそこねたとき: 2回までは自動で読み直し、それでもだめなら案内を出す（題名だけの画面で止めない）
@@ -35,6 +39,15 @@
     </script>
   </head>
   <body>
+    <div id="maker" hidden role="img" aria-label="SINGLO"><i><svg viewBox="-3 -34 404 140" aria-hidden="true"><g fill="none" stroke="#15151a" stroke-width="15"><path d="M55 7.5H23a14.25 14.25 0 0 0 0 28.5h17a14.25 14.25 0 0 1 0 28.5H6" /><path d="M116 72V7.5L164 64.5V0" stroke-linejoin="round" /><path d="M243 7.5h-20a28.5 28.5 0 0 0 0 57h16.5V36h-19" /><path d="M270.5 0v64.5H309" /><circle cx="361" cy="36" r="28.5" /></g><path d="M84.5-7V79" stroke="#e8542a" stroke-width="15" stroke-linecap="round" /><circle cx="361" cy="36" r="8" fill="#e8542a" /></svg></i></div>
+    <script>
+      // 開いてから、はじめの1回だけ。届いた挑戦状・別の入口・読み直しのときは、出さない。押すと、とばせる
+      (function () {
+        var m = document.getElementById("maker"), end = function () { m.remove(); };
+        try { if (sessionStorage.rpgMaker || +sessionStorage.rpgReload || /^\/duel/.test(location.pathname) || /^#(singlo|remote)/.test(location.hash)) return end(); sessionStorage.rpgMaker = 1; } catch (e) {}
+        m.hidden = false; m.onclick = function () { m.className = "go"; }; m.onanimationend = function (e) { if (e.target === m) end(); }; setTimeout(end, 4000);
+      })();
+    </script>
     <div id="root"><div class="boot" role="status" aria-label="読みこんでいます"><b>サビどろぼう</b><i></i></div></div>
     <noscript>サビどろぼうを遊ぶには、ブラウザの設定で JavaScript を使えるようにしてください。</noscript>
     <script type="module" src="/start.jsx"></script>
