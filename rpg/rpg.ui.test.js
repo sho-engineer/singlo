@@ -22,8 +22,9 @@ try {
   if (EP > 1 || FROM > 0) {
     const at = FROM > 0 ? FROM : EP > MADE ? STEPS.length : firstOf(EP), past = STEPS.slice(0, at);
     await page.addInitScript((s) => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify(s); localStorage.rpgSongs ??= JSON.stringify([{ id: "fav1", title: "帰り道", by: null, hue: "wind", src: "out", video: null, bar: null, hook: null, n: 2, best: 2, keep: 1, to: [], at: 1 }]); },
-      { v: 4, name: NAME, hero: HERO, at: Math.min(at, STEPS.length - 1), best: at, clues: Object.keys(CLUES).slice(0, 6), stars: { one: 1 }, won: Object.fromEntries(past.filter((s) => s.type === "battle").map((s) => [s.id, true])), xp: 160 * (EP - 1), coin: 100, met: [], learned: ["yoakeFull"], fav: "fav1", last: { title: "帰り道", kind: "own" } });
+      { v: 4, name: NAME, hero: HERO, at: Math.min(at, STEPS.length - 1), best: at, clues: Object.keys(CLUES).slice(0, 6), stars: { one: 1 }, won: Object.fromEntries(past.filter((s) => s.type === "battle").map((s) => [s.id, true])), xp: 160 * (EP - 1), coin: 100, met: [], learned: ["yoakeFull"], fav: "fav1", last: { title: "帰り道", kind: "own" }, asked: 1 });
   }
+  const poll = []; page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/api/feedback")) poll.push(JSON.parse(r.postData())); });
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
   const shot = async (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k), sing = (l) => page.evaluate((l) => (window.sing = l), l);
   const fits = async (n) => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".rpg, .slip, .sheet, .leaf")].every((e) => e.scrollWidth <= e.clientWidth + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX))), "横にはみ出さない: " + n) || assert.equal(await clear(page), "", n);
@@ -272,11 +273,18 @@ try {
       assert.equal(await box.evaluate((d) => [d.scrollWidth - d.clientWidth > 0 && "横にはみ出す", ...[...d.querySelectorAll("a,button")].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent)].filter(Boolean).join()), "", "投稿の画面");
       await box.getByLabel("名前を、絵にのせる").uncheck(); await ready(400); await shot(`post-${ep}b`); await box.getByRole("button", { name: "閉じる" }).click(); }
     const s = await read(); assert.equal(s.best, lastOf(ep) + 1, `第${ep}話を終えた`);
-    if (EP || ep === MADE) break;
+    if ((EP && ep > 1) || ep === MADE) break;
     await button(/次の話へ/).click();
+    // 第1話のあとだけ、三つのアンケート。答えると第2話が開き、もう聞かれない
+    if (ep === 1) {
+      await page.locator(".poll").waitFor(); await ready(400); await shot("poll"); await fits("アンケート"); assert.equal((await read()).asked, 0); await press("もどる"); await press("町を歩く"); await page.locator(".town .goal.next").waitFor(); assert.equal(await page.locator(".town .pad .go", { hasText: "進む" }).count(), 0); await ready(500); await shot("poll-town"); await fits("答える前の町"); await page.locator(".town .goal.next").click();
+      const go = page.locator(".poll .go"); for (const n of ["とても楽しかった", "はずかしかった", "歌の戦い"]) { assert(await go.isDisabled(), "三つえらぶまで、開かない"); await press(n); } await page.getByLabel(/ひとこと/).fill("ドキドキした"); await press("第2話をひらく"); await page.locator(".epcard").waitFor(); assert((await read()).asked > 1e12); assert.deepEqual(poll, [{ kind: "poll", pick: [0, 1, 1], text: "ドキドキした" }]);
+      if (EP) { await page.waitForFunction(() => !localStorage.rpgPoll); await page.reload(); await page.locator(".rpg.title").waitFor(); assert.equal(await page.getByText("アンケート").count(), 0, "もう聞かない"); await button(/第2話をはじめる/).click(); await page.locator(".epcard").waitFor(); assert.equal(poll.length, 1); }
+    }
+    if (EP) break;
   }
   if (!EP || EP === MADE) { assert((await page.locator(".nextep").innerText()).includes("制作中"), "まだない話は、制作中と書く"); assert.equal((await read()).guess.e3guess.text, "音無先生"); }
-  if (EP && EP <= MADE) { if (EP < MADE) await button(/次の話へ/).waitFor(); }
+  if (EP && EP <= MADE) { if (EP === 2) await button(/次の話へ/).waitFor(); }
   else {
     // ── 町の中 ──
     if (!EP) await press("町を歩く");

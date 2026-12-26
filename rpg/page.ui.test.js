@@ -1,7 +1,7 @@
 // node rpg/page.ui.test.js（サーバー起動後）: 予告サムネ・マイページ・ご意見箱
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { EPISODES, MADE } from "./story.js";
+import { EPISODES, MADE, firstOf } from "./story.js";
 import { CAST } from "./people.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, BASE = process.env.BASE || "http://localhost:3000";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" });
@@ -36,6 +36,12 @@ try {
   await shot("fb"); await fits("feedback");
   await page.getByRole("button", { name: "送る", exact: true }).click();
   await page.getByText("届きました").waitFor();
+  // 第1話まで終えた人: 表紙の一覧で第2話を押すと、アンケートになる。送れなくても開き、次に開いたときに送る
+  await page.evaluate((at) => { localStorage.rpg = JSON.stringify({ ...JSON.parse(localStorage.rpg), at: 2, best: at }); }, firstOf(2)); // 第1話を遊び直している途中でも、第2話が開く
+  await page.reload();
+  await page.route("**/api/feedback", (r) => r.abort()); await page.getByRole("button", { name: /アンケートで開く/ }).click(); await page.locator(".poll").waitFor(); await shot("poll"); await fits("poll");
+  for (const n of ["楽しかった", "気持ちよかった", "町を歩く"]) await page.getByRole("button", { name: n, exact: true }).click(); await page.getByLabel(/ひとこと/).fill("港の灯りが好き"); await page.getByRole("button", { name: "第2話をひらく" }).click(); await page.locator(".epcard").waitFor(); assert((await save()).asked > 0 && (await save()).at === firstOf(2));
+  assert(await page.evaluate(() => localStorage.rpgPoll), "送れなかった答えは、残しておく"); await page.unroute("**/api/feedback"); await page.reload(); await page.waitForFunction(() => !localStorage.rpgPoll); assert.equal(await page.getByText("アンケート").count(), 0);
   if (process.env.FEEDBACK_KEY) {
     const p2 = await browser.newPage({ viewport: { width: W, height: H } });
     await p2.goto(BASE + "/office/");
@@ -45,7 +51,7 @@ try {
     await p2.reload(); await p2.getByText("どこまで進んだか").waitFor(); // 入ったまま
     await p2.getByRole("button", { name: "入口" }).click(); await p2.getByText("この端末", { exact: true }).waitFor(); await p2.getByRole("button", { name: "端末を追加できるようにする" }).click(); await p2.getByText("受付中").waitFor(); assert(await p2.evaluate(() => document.querySelector(".office").scrollWidth <= innerWidth));
     await p2.getByRole("button", { name: "出る" }).click(); await p2.getByRole("button", { name: "Face ID・指紋で入る" }).click(); await p2.getByText("どこまで進んだか").waitFor(); assert.equal(await p2.evaluate(async (k) => (await fetch("/api/stats", { credentials: "omit", headers: { "x-office": "1", Authorization: "Bearer " + k } })).status, process.env.FEEDBACK_KEY), 401, "鍵だけでは読めない"); await p2.getByRole("button", { name: /届いた声/ }).click();
-    await p2.getByText("第2話が待ち遠しい").first().waitFor(); assert.match((await p2.locator(".mails small").first().innerText()).replace(/\u200b/g, ""), /第1話　.+　日本語/, "どの場面で書いたかが、名前で分かる");
+    await p2.getByText("第2話が待ち遠しい").first().waitFor(); await p2.getByText("港の灯りが好き").waitFor(); assert.match(await p2.locator(".polls .bars li", { hasText: "気持ちよかった" }).innerText(), /1[\s\S]*100%/); if (SHOT) await p2.screenshot({ path: SHOT + "-polls.png", fullPage: true }); assert.match((await p2.locator(".polls ~ .mails small").first().innerText()).replace(/\u200b/g, ""), /第1話　.+　日本語/, "どの場面で書いたかが、名前で分かる");
     await p2.getByRole("button", { name: "集計", exact: true }).click(); await p2.getByText("どこまで進んだか").waitFor();
     for (const n of ["今日", "90日", "7日"]) await p2.getByRole("button", { name: n, exact: true }).click();
     assert(await p2.evaluate(() => { const o = document.querySelector(".office"); return o.scrollWidth <= o.clientWidth; }), "横にはみ出さない");

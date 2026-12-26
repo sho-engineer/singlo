@@ -24,7 +24,7 @@ export function Card({ ep, onDone }) {
     </button>
   );
 }
-export function Closing({ ep, save, onNext, onTown, onKeep }) {
+export function Closing({ ep, save, locked, onNext, onTown, onKeep }) {
   // mine = この話で歌った自分の声 → black = 黒い画面 → title = 曲と題字 → film = 予告編 → next = 次回
   const [step, setStep] = useState(() => (hasVoice(ep) && amb.on ? "mine" : "black")), [mine, setMine] = useState(null), [title, , , , left] = EPISODES[ep - 1], coming = EPISODES[ep], ready = ep < MADE, place = ep === 1 ? "dawn" : ep === 2 ? "under" : "deep";
   useEffect(() => { amb.leave(); return () => { stopMine(); amb.stopTheme(); }; }, []);
@@ -60,7 +60,7 @@ export function Closing({ ep, save, onNext, onTown, onKeep }) {
           <p>{coming[1]}</p>
           <Joined ep={ep} />
           <div className="acts">
-            {ready && <button className="go" onClick={onNext}>次の話へ<ChevronRight size={22} /></button>}
+            {ready && <button className="go" onClick={onNext}><span>次の話へ{locked && <small>3問のアンケート</small>}</span><ChevronRight size={22} /></button>}
             <button className={ready ? "" : "go"} onClick={onTown}><Footprints size={20} />町を歩く</button>
           </div>
           <div className="keeps">

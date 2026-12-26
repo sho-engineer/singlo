@@ -22,6 +22,10 @@ const own = { "x-office": "1", authorization: "Bearer " + KEY, ...S }, q1 = (awa
 const look = async (q) => (await h({ method: "GET", headers: {}, ip: "k", query: { q } })).json.answers; assert.deepEqual(await look(q1), {});
 assert.equal((await post({ reply: q1, text: "まだです" }, "k", { ...S, "x-office": "1", authorization: "Bearer no" })).status, 401); assert.equal((await post({ reply: "x", text: "a" }, "o", own)).status, 400); assert.equal((await post({ reply: q1, text: "まだです" }, "o", own)).status, 200);
 assert.deepEqual(await look(q1 + ",zz," + "0".repeat(24)), { [q1]: "まだです" }); assert.equal((await read(own.authorization, "o")).json.items[0].reply, "まだです");
+// 第1話のあとのアンケート
+assert.equal((await post({ kind: "poll", pick: [0, 3, 4], text: " 好き ", ip: "secret" }, "p")).status, 200); for (const pick of [[0, 3], [0, 3, 5], [0, -1, 0], [0, "1", 0], [0, 1.5, 0], "012", null]) assert.equal((await post({ kind: "poll", pick }, "p")).status, 400);
+const p = (await read(own.authorization, "o")).json.polls; assert.deepEqual(p.map((x) => ({ ...x, at: 0 })), [{ at: 0, pick: [0, 3, 4], text: "好き" }]);
+for (let i = 0; i < 60; i++) await post({ kind: "poll", pick: [1, 1, 1] }, "p2"); assert.equal((await post({ kind: "poll", pick: [1, 1, 1] }, "p2")).status, 429);
 // ことばの赤ペン
 assert.equal((await post({ kind: "words", lang: "tl", ok: ["caps.0", "<x>", 3], fix: [{ key: "caps.1", was: "a", text: "b", ip: "secret" }, { key: "bad key", text: "x" }] }, "w")).status, 200); assert.equal((await post({ kind: "words", ok: [], fix: "x" }, "w")).status, 400);
 const w = (await read(own.authorization, "o")).json.words; assert.deepEqual({ ...w[0], at: 0 }, { at: 0, lang: "tl", ok: ["caps.0"], fix: [{ key: "caps.1", was: "a", text: "b" }] });

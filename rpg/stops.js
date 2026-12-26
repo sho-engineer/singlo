@@ -1,11 +1,12 @@
 // 集計の数から「どの場面で止まったか」を出す。止まった = その場面まで来て、まだ終えていない端末の数
-import { STEPS, MADE, lastOf } from "./story.js";
+import { STEPS, MADE, firstOf, lastOf } from "./story.js";
 export function stops(v) {
   let came = v("start");
-  return STEPS.map((s) => {
+  return STEPS.map((s, i) => {
     const did = v("did:" + s.id), c = Math.max(came, did), stop = c - did, at = [];
     let left = c;
     const cut = (name, n) => { n = Math.max(did, Math.min(left, n)); if (left > n) at.push([name, left - n]); left = n; };
+    if (i === firstOf(2)) cut("アンケートの前", v("poll"));
     if (s.place) cut("町を歩く途中", v("in:" + s.id));
     if (s.type === "battle") cut("曲えらび", v("try:" + s.id));
     if (at.length || s.type === "battle") cut(s.type === "battle" ? "戦いの途中" : "場面の途中", did);

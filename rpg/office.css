@@ -27,3 +27,4 @@
 .office main > p[role="status"] { margin: 0 0 14px; }
 /* 言葉の途中で折らない（breaks.js の印で折る） */
 .office p, .office small, .office h2, .office b, .office .bars span, .office .scenes span, .office th, .office label { word-break: keep-all; overflow-wrap: anywhere; }
+.office .polls .mails { margin: 22px 0 0; } .office .polls { margin-bottom: 40px; }

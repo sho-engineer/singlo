@@ -10,6 +10,7 @@ export { Sing } from "./Sing";
 export { Dojo } from "./Dojo";
 export { Town } from "./Town";
 export { Feedback } from "./Feedback";
+export { Poll } from "./Poll";
 export { Craft, Library, Status } from "./Places";
 export { Settings } from "./Settings";
 export { Handover } from "./Handover";
