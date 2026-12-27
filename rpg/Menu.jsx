@@ -4,7 +4,6 @@ import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Cloud, Footprint
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story";
 import { BELTS, beltOf } from "./core";
 import { FREE } from "./poll";
-import { call } from "./call";
 import { amb } from "./amb";
 import { Backdrop, PAINT, art } from "./ui";
 import { Clues, Room } from "./Places";
@@ -14,23 +13,22 @@ export const MODES = [["story", "ストーリー", BookOpen, "ストーリー！
 const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
 const VIEW = (step) => { const n = step.stage || step.bg; return PAINT[n] && !/^(cg|m|seat)[-_]/.test(n) ? n : ["street", "under", "deep"][step.ep - 1] || "street"; };
 
-// story = { go: ボタンの文, line: いまの場面 }、walked = 町を歩けるか、hello = 表紙から来たところか（来たときは、はじめからえらんであるものの名前を言う）
-export function Menu({ save, step, started, sky, story, walked, mode, hello, onMode, onGo, onEpisodes, onStatus, onSettings, onLogin, onFeedback, onBack, children }) {
+// story = { go: ボタンの文, line: いまの場面 }、walked = 町を歩けるか
+export function Menu({ save, step, started, sky, story, walked, mode, onMode, onGo, onEpisodes, onStatus, onSettings, onLogin, onFeedback, onBack, children }) {
   const suit = save.hero.slice(-1), now = MODES.find((m) => m[0] === mode), [views, setViews] = useState([mode]), first = useRef(null);
-  const look = { story: [VIEW(step), save.hero], dojo: ["dojo", "shihan"], song: ["roof", "sing_" + suit], town: ["dawn", "stroll_" + suit] };
+  const look = { story: [VIEW(step), save.hero], dojo: ["dojo", "shihan", 8], song: ["roof", "sing_" + suit], town: ["dawn", "stroll_" + suit] };
   const say = { story: [story.line, story.go], dojo: [`いまは${BELTS[beltOf(save.stars).i][0]}。声の技をひとつずつ覚えます。`, "道場へ行く"], song: ["知っている歌なら何でも歌えます。ふたりでも遊べます。", "曲を選ぶ"], town: [walked ? "人と話したり、宝箱を探したり、町の外へ出たりできます。" : "第1話を進めると歩けるようになります。", "町を歩く"] };
-  useEffect(() => { if (hello.current) { hello.current = false; call(mode); } first.current?.focus({ preventScroll: true }); }, []);
-  const pick = (m) => { if (m === mode) return walked || m !== "town" ? go() : call(m); setViews([mode, m]); onMode(m); call(m); };
+  useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
+  const pick = (m) => { if (m === mode) return walked || m !== "town" ? go() : undefined; amb.se("click"); setViews([mode, m]); onMode(m); };
   const go = () => { amb.se("click"); onGo(mode); };
-  const side = (name, f) => () => { call(name); f(); };
   return (
     <div className={"rpg menu on-" + mode}>
-      <div className="views" aria-hidden="true">{[...new Set(views)].map((m) => <div key={m}><Backdrop name={look[m][0]} /></div>)}<img key={"w" + mode} className={"who w-" + mode} src={art(look[mode][1])} alt="" /></div>
+      <div className="views" aria-hidden="true">{[...new Set(views)].map((m) => <div key={m}><Backdrop name={look[m][0]} pan={look[m][2]} /></div>)}<img key={"w" + mode} className={"who w-" + mode} src={art(look[mode][1])} alt="" /></div>
       <button className="cover" onClick={onBack}><ArrowLeft size={18} />表紙</button>
       <div className="show">
         <div className="guide" aria-hidden="true"><p key={mode}>{now[3]}</p><img src={art("lolo")} alt="" /></div>
         <div className="about"><h1>{now[1]}</h1><p>{say[mode][0]}</p>
-          {mode === "story" && started && <button type="button" className="eps" onClick={side("eps", onEpisodes)}><List size={17} />話を選ぶ<ChevronRight size={17} /></button>}</div>
+          {mode === "story" && started && <button type="button" className="eps" onClick={onEpisodes}><List size={17} />話を選ぶ<ChevronRight size={17} /></button>}</div>
       </div>
       <form onSubmit={(e) => { e.preventDefault(); if (mode !== "town" || walked) go(); }}>
         <fieldset><legend>遊び方</legend>{MODES.map(([m, name, Icon], i) => (
@@ -39,10 +37,10 @@ export function Menu({ save, step, started, sky, story, walked, mode, hello, onM
         <button className="go" disabled={mode === "town" && !walked}><span>{say[mode][1]}</span></button>
       </form>
       <nav aria-label="そのほか">
-        <button onClick={side("me", onStatus)}><UserRound size={20} />マイページ</button>
-        <button onClick={side("set", onSettings)}><SlidersHorizontal size={20} />設定</button>
-        {sky.state !== "off" && <button onClick={side("login", onLogin)}>{sky.state === "on" ? <Cloud size={20} /> : <LogIn size={20} />}{sky.state === "on" ? "ログイン中" : "ログイン"}</button>}
-        <button onClick={side("talk", onFeedback)}><MessageSquare size={20} />ご意見</button>
+        <button onClick={onStatus}><UserRound size={20} />マイページ</button>
+        <button onClick={onSettings}><SlidersHorizontal size={20} />設定</button>
+        {sky.state !== "off" && <button onClick={onLogin}>{sky.state === "on" ? <Cloud size={20} /> : <LogIn size={20} />}{sky.state === "on" ? "ログイン中" : "ログイン"}</button>}
+        <button onClick={onFeedback}><MessageSquare size={20} />ご意見</button>
       </nav>
       {children}
     </div>

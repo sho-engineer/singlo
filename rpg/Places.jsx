@@ -17,7 +17,6 @@ import { TAPES } from "./townmap";
 import { BOXES, OUT } from "./outside";
 import { palsOf } from "./pals";
 import { changes, drafted, patchOf, suit } from "./draft";
-import { call } from "./call";
 import { Pals } from "./Pals";
 import { ERRANDS, finished } from "./errands";
 import { Backdrop, art } from "./ui";
@@ -136,7 +135,7 @@ export const LoginRow = ({ sky, onAccount }) => (!sky || sky.state === "off" ? n
 export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, onDojo, onFeedback }) {
   const [tab, setTab] = useState("hero"), [draft, setDraft] = useState(null), [ask, setAsk] = useState(null), [saved, setSaved] = useState(false), save = drafted(kept, draft), list = changes(kept, draft), l = levelOf(kept.xp), st = statsOf(kept.xp, save.equip), was = statsOf(kept.xp, kept.equip);
   const edit = (p) => { setSaved(false); setDraft((d) => ({ ...d, ...p, ...(p.equip && { equip: { ...d?.equip, ...p.equip } }) })); };
-  const keep = () => { onSave(patchOf(kept, draft)); setDraft(null); setAsk(null); setSaved(true); call("saved"); };
+  const keep = () => { onSave(patchOf(kept, draft)); setDraft(null); setAsk(null); setSaved(true); };
   const press = () => (list.length ? (list.some((x) => x[0] === "名前") ? setAsk({ kind: "name" }) : keep()) : setDraft(null)); // 名前は、もう一度たしかめてから変える
   const leave = (f) => (...a) => (list.length ? setAsk({ kind: "leave", go: () => f(...a) }) : f(...a)); // 保存していないまま出ようとしたら、聞く
   useEffect(() => { if (!saved) return; const id = setTimeout(() => setSaved(false), 3200); return () => clearTimeout(id); }, [saved]);

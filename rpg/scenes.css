@@ -1273,3 +1273,5 @@ html:has(.rpg) { touch-action: manipulation; overscroll-behavior-y: contain; } h
 @media (max-width: 379px) { .rpg.menu fieldset label { padding-inline: 10px; } } @media (max-width: 350px) { .rpg.menu fieldset label { font-size: 13.5px; gap: 6px; padding-inline: 9px; } .menu label svg { width: 18px; height: 18px; } }
 @media (max-width: 419px) { .town .placard { font-size: min(34px, 8.8vw); padding-inline: 1em; white-space: nowrap; } }
 .rpg .lessons small, .rpg .song small, .rpg .song small .nb { text-wrap: balance; }
+/* 師範の体に、後ろの掛け軸が透けて見えないように、うすくなり始める所を下げる */
+@media (max-aspect-ratio: 9/10) { .menu .w-dojo { mask-image: linear-gradient(#000 66%, transparent 84%), linear-gradient(90deg, transparent, #000 13%); } }
