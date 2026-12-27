@@ -26,6 +26,7 @@ const H = { "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin" 
 const post = (path, body, extra = {}) => realFetch(url + "/api/auth/" + path, { method: "POST", headers: { ...H, ...extra }, body: JSON.stringify(body) });
 try {
   assert.equal((await (await realFetch(url + "/api/auth/config")).json()).google, CLIENT);
+  process.env.GOOGLE_CLIENT_ID = "125808736704-x.apps.googleusercontent.com"; assert.equal((await (await realFetch(url + "/api/auth/config")).json()).google, null, "いまの住所で使えないIDのときは、ボタンを出さない"); process.env.GOOGLE_CLIENT_ID = CLIENT;
   let r = await post("google", { credential: token(good) });
   assert.equal(r.status, 200);
   const first = await r.json(), cookie = r.headers.get("set-cookie").split(";")[0];

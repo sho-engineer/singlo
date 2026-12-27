@@ -9,6 +9,10 @@ import {
   verify as verifySignature,
 } from "node:crypto";
 
+// いまの住所（sabidorobou.vercel.app）が、Google側に登録されていないID。押してもエラーになるので、ボタンを出さない（それ以外の仕組みは、そのまま）
+// GOOGLE_CLIENT_ID が新しいIDに変われば、ボタンは自動で戻る。このIDに住所を足した場合は、UNREADY を空にする。どちらのときも、privacy/index.html の Google ログインの行の hidden を外す
+const UNREADY = ["125808736704-"];
+const shown = (id) => (id && !UNREADY.some((x) => id.startsWith(x)) ? id : null);
 export const DAYS = 30,
   COOKIE = "singlo_session";
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
@@ -67,7 +71,7 @@ export function authHandler(store) {
     },
 
     "GET config": async () => ({
-      json: { google: process.env.GOOGLE_CLIENT_ID?.trim() || null },
+      json: { google: shown(process.env.GOOGLE_CLIENT_ID?.trim()) },
     }),
 
     "POST signup": async (req) => {

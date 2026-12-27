@@ -36,3 +36,4 @@ label { display: block; } textarea { display: block; width: 100%; margin: 8px 0 
 .state { min-height: 1.95em; } .mine > div { background: #ffffff0d; border-radius: 10px; padding: 12px 18px; margin: 10px 0; } .mine p { margin: 4px 0; white-space: pre-wrap; } .re { color: #ffd98a; }
 main { padding-bottom: 96px; }
 h1, h2, h3, p, dd, .short span, .rules li { word-break: keep-all; overflow-wrap: break-word; }
+dl > div[hidden] { display: none; }
