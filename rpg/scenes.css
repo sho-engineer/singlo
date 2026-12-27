@@ -1389,3 +1389,18 @@ html:has(.rpg) { touch-action: manipulation; overscroll-behavior-y: contain; } h
 /* 小さい縦画面の町: ミッションの札と案内を低くして、行き先の札と主人公を見せる */
 @media (max-width: 374px) and (max-height: 620px) { .rpg .town-ui .goal.task { font-size: 14px; line-height: 1.35; border-width: 10px 9px; gap: 0; } .rpg .town-ui .goal.task > b, .rpg .town-ui button.lolotip .walkword { display: none; } .rpg .town-ui .lolotip { top: calc(max(10px, var(--safe-t)) + 183px); } }
 @media (max-aspect-ratio: 9/10) and (max-height: 700px) { .rpg .town-ui button.lolotip { font-size: 14px; line-height: 1.45; padding: 6px 12px 7px 14px; } .rpg .town-ui button.lolotip img { display: none; } }
+
+/* 道場の帯のピラミッド。--k = 上から何番目か。幅は上が48%、一段ごとに13%ずつ広がる */
+.belts { position: relative; z-index: 1; width: min(100%, 420px); display: grid; gap: 10px; }
+.belts ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; justify-items: center; }
+.belts li { --w: calc(48% + 13% * var(--k)); position: relative; width: var(--w); min-height: 31px; display: flex; align-items: center; justify-content: center; gap: 7px; color: #fff; filter: drop-shadow(0 0 0.8px #f0d9a8) drop-shadow(0 0 0.8px #f0d9a8); }
+.belts li::before { content: ""; position: absolute; inset: 0; background: var(--belt); clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%); }
+.belts li:nth-child(n + 3) { color: #14182c; } .belts li:nth-child(2) { color: #fff; }
+.belts li p { position: relative; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 7px; line-height: 1.25; white-space: nowrap; }
+.belts li b { font: 800 16px/1.25 var(--serif); } .belts li small { font-size: 13px; font-weight: 700; }
+.belts li.here { min-height: 54px; filter: drop-shadow(0 0 1.5px #ffd23a) drop-shadow(0 0 1.5px #ffd23a); }
+.belts li.here p { max-width: 96px; }
+.belts li em { grid-column: 1 / -1; justify-self: center; margin-top: 2px; padding: 1px 8px; border-radius: 9px; background: #b3261e; color: #fff; font: 800 13px/1.35 "Noto First", "Noto Sans JP Variable", sans-serif; }
+.belts li i { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #fff; background: #26305c no-repeat 50% 2% / 270% auto; }
+.belts .ahead { margin: 0; font-weight: 800; font-size: 15px; text-align: center; }
+@media (max-width: 480px) { .belts { margin-top: 24px; } .belts li { --w: calc(62% + 9.5% * var(--k)); } .belts .ahead { font-size: 14px; } }

@@ -98,9 +98,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhoneを横
 .sheet h1 svg { width: 1.1em; fill: none; stroke-width: 3.4; stroke-linecap: round; background: var(--ink); border-radius: 8px; padding: 6px; }
 .master { position: absolute; right: -8px; top: 12px; height: 560px; clip-path: inset(0 0 56% 0); pointer-events: none; }
 .saying { font-weight: 800; max-width: 58%; }
-.belt { position: relative; min-height: 96px; max-width: 58%; display: grid; align-content: center; }
-.belt i { display: block; height: 20px; background: var(--belt); border: 1px solid var(--line); border-radius: 3px; }
-.belt b { font: 800 21px var(--serif); margin-right: 12px; }
 .sheet section { position: relative; }
 .sheet section h2 { font-size: 21px; margin: 6px 0 10px; }
 .lessons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
@@ -159,11 +156,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhoneを横
 
 .rpg small { color: inherit; }
 .rpg .acts > button small, .rpg .sign small { color: #ffd68f; } .steps small, .slip > small { color: var(--coral); } .foe small { color: #d6d9ea; }
-.sheet h1, .saying, .belt { z-index: 1; } .sheet h1 { position: relative; }
+.sheet h1, .saying { z-index: 1; } .sheet h1 { position: relative; }
 @media (max-width: 699px) {
   .found { top: max(68px, calc(env(safe-area-inset-top) + 56px)); max-width: calc(100% - 28px); }
   .master { height: 380px; right: -34px; clip-path: inset(0 0 54% 0); top: 44px; }
-  .saying { max-width: 62%; font-size: 14px; } .belt { max-width: 56%; } .belt b { display: block; }
+  .saying { max-width: 62%; font-size: 14px; }
   .maker { flex-wrap: nowrap; gap: 14px; } .maker fieldset button { width: 78px; height: 78px; } .maker input { width: 128px; }
   .rpg-door { padding: 18px; } .rpg-door img:first-child { display: none; } .rpg-door img + img { height: 88%; top: 6%; right: 0; }
 }

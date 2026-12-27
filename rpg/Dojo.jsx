@@ -18,7 +18,6 @@ const VOICES = [["低め", 48], ["ふつう", 55], ["高め", 60]];
 export function Dojo({ save, onPass, onBack, only, start, onNext }) {
   const [id, setId] = useState(only || start || null), belt = beltOf(save.stars);
   if (id) return <Lesson key={id} lesson={lessonOf(id)} save={save} onPass={onPass} onNext={onNext} onBack={() => (only ? onBack() : setId(null))} />;
-  const next = BELTS[belt.i + 1];
   return (
     <div className="rpg dojo">
       <Backdrop name="dojo" />
@@ -27,10 +26,7 @@ export function Dojo({ save, onPass, onBack, only, start, onNext }) {
         <h1>コブシ道場</h1>
         <img className="master" src={art("shihan")} alt="コブシ師範" />
         <p className="saying"><span className="nb">「うまく歌うな。</span><span className="nb">届くように歌え」</span></p>
-        <div className="belt" style={{ "--belt": BELTS[belt.i][2] }}>
-          <i aria-hidden="true" />
-          <p><b>{BELTS[belt.i][0]}</b>{next ? `あと ${next[1] - belt.n} 段で${next[0]}` : "すべての稽古を修めました"}</p>
-        </div>
+        <Belts belt={belt} hero={save.hero} />
         {[["pitch", "音程の稽古"], ["tech", "技の稽古"]].map(([c, name]) => (
           <section key={c}>
             <h2>{name}</h2>
@@ -49,6 +45,24 @@ export function Dojo({ save, onPass, onBack, only, start, onNext }) {
           </section>
         ))}
       </div>
+    </div>
+  );
+}
+
+// 帯のピラミッド: 下が白帯、上が黒帯。いまいる段に、主人公の顔と「あなたはここ」
+function Belts({ belt, hero }) {
+  const next = BELTS[belt.i + 1];
+  return (
+    <div className="belts">
+      <ol reversed aria-label="帯と、必要な段の数">
+        {BELTS.map(([name, need, color], k) => (
+          <li key={name} className={k === belt.i ? "here" : ""} aria-current={k === belt.i ? "step" : undefined} style={{ "--belt": color, "--k": BELTS.length - 1 - k }}>
+            {k === belt.i && <i aria-hidden="true" style={{ backgroundImage: `url(${art(hero)})`, backgroundPositionX: hero === "hero_m" ? "62%" : "50%" }} />}
+            <p><b>{name}</b><small>{need ? `${need}段` : "はじめ"}</small>{k === belt.i && <em>あなたはここ</em>}</p>
+          </li>
+        )).reverse()}
+      </ol>
+      <p className="ahead"><span className="nb">いま、合計{belt.n}段。</span><span className="nb">{next ? `あと${next[1] - belt.n}段で${next[0]}です。` : "すべての稽古を修めました。"}</span></p>
     </div>
   );
 }
