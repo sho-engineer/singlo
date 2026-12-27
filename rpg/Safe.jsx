@@ -12,9 +12,9 @@ export class Safe extends React.Component {
   fresh() { try { localStorage.rpgBroken = localStorage.rpg || ""; localStorage.removeItem("rpg"); sessionStorage.removeItem(AGAIN); } catch { /* 残せない端末 */ } location.reload(); }
   render() {
     if (!this.state.broken) return this.props.children;
-    return <div className="rpg broken" role="alert"><img src={art("lolo")} alt="" /><h1>画面が、止まってしまいました</h1>
-      <p>進んだところまでは、残っています。</p><button className="go" onClick={() => location.reload()}>続きからはじめる</button>
-      {this.state.n > 1 && <button className="quietbtn" onClick={() => this.fresh()}>何度も止まるときは、最初から</button>}
-      <p className="fine">止まった場所だけを、運営に知らせました。</p></div>;
+    return <div className="rpg broken" role="alert"><img src={art("lolo")} alt="" /><h1>エラーが発生しました</h1>
+      <p>ここまでの進行状況は保存されています。</p><button className="go" onClick={() => location.reload()}>続きから始める</button>
+      {this.state.n > 1 && <button className="quietbtn" onClick={() => this.fresh()}>何度も起きるときは、最初から始める</button>}
+      <p className="fine">エラーの内容だけを運営に送信しました。</p></div>;
   }
 }

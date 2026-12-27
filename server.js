@@ -183,6 +183,7 @@ app.post("/api/coach", (req, res) => {
 youtubeSearch(app, { count: memoryCount() });
 app.get("/zero", (req, res) => res.redirect("/" + (req.originalUrl.match(/\?.*/)?.[0] || ""))); // 前のURL
 app.use(express.static("dist"));
+app.use((req, res, next) => (req.method === "GET" && !req.path.startsWith("/api/") ? res.status(404).sendFile("404.html", { root: "dist" }) : next())); // 本番（Vercel）と同じ、見つからないときのページ
 const server = app.listen(process.env.PORT || 3000, "0.0.0.0");
 import { WebSocketServer } from "ws";
 import { randomUUID } from "node:crypto";

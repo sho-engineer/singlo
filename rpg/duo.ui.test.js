@@ -10,7 +10,7 @@ const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] }), errors = [], all = [];
 const run = async (name, f) => {
   const page = await (await browser.newContext({ locale: "ja-JP", viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 || H < 500 })).newPage(); all.push([name, page]); plain(page); page.on("pageerror", (e) => errors.push(name + String(e)));
-  await page.addInitScript(lapWatch); await page.addInitScript(fakeMic); await page.addInitScript((h) => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpgFin = "1"; localStorage.rpg ??= JSON.stringify({ v: 4, name: "みなと", hero: h, at: 5, best: 5, xp: 300, coin: 10 }); }, HERO);
+  await page.addInitScript(lapWatch); await page.addInitScript(fakeMic); await page.addInitScript((h) => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpgPhones ??= "0"; localStorage.rpgFin = "1"; localStorage.rpg ??= JSON.stringify({ v: 4, name: "みなと", hero: h, at: 5, best: 5, xp: 300, coin: 10 }); }, HERO);
   await page.goto(BASE + "/app/#rpg");
   const x = { page, button: (n, exact = true) => page.getByRole("button", { name: n, exact }), shot: (n) => SHOT && page.screenshot({ path: `${SHOT}-${name}-${n}.png` }), read: (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k) };
   x.fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg, .slip, .singing, .leaf, .turn")].every((e) => e.scrollWidth <= e.clientWidth + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX))), name + " 横にはみ出さない: " + n) || assert.equal(await clear(page), "", name + n);
@@ -23,7 +23,7 @@ try {
     run("bar", async ({ page, button, shot, read, fits, turns }) => {
       await page.getByRole("tab", { name: "みんなの歌" }).click(); await page.locator(".songs .song", { hasText: "ロンドン橋" }).click();
       const q = CLASSICS.find((x) => x.title === "ロンドン橋"), qs = 60 / q.bpm, key = keyFor(q.notes, (await read()).voice), pages = pagesOf(q), who = partsOf(pages.map((p) => (p.b - p.a) * qs)); assert.deepEqual(who, [0, 1, 2, 2]);
-      await page.getByText("名前の出た人が歌う。").waitFor(); await shot("ready"); await fits("歌う前");
+      await page.getByText("名前が出た人が歌います。").waitFor(); await shot("ready"); await fits("歌う前");
       await page.evaluate((l) => { window.sing = l; window.withBand = true; }, q.notes.map((n) => [0.12 + n.t * qs, n.len * qs * 0.96, n.p - (who[pages.findIndex((p) => n.t >= p.a && n.t < p.b)] === 1 ? 0 : 12) + key])); await button("歌う").click(); await turns();
       await page.locator(".turn.t0").waitFor({ timeout: 15000 }); await page.waitForTimeout(2500); await shot("a"); await fits("ひとりめ"); await page.locator(".turn.t1").waitFor({ timeout: 15000 }); await page.waitForTimeout(1200); await shot("b"); await page.locator(".turn.t2").waitFor({ timeout: 15000 }); await page.waitForTimeout(1500); await shot("c");
       await page.locator(".pairup").waitFor({ timeout: 40000 }); await page.waitForTimeout(700); await shot("result"); await fits("結果");

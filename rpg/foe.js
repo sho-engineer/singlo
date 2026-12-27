@@ -24,7 +24,7 @@ export const forceOf = ({ bar, boss, gentle, all, sung = 0 }) => (all ? Math.min
 export const KNEEL = 6, STAND = 2.2; // ひざをついてから立ち上がるまでに待つ秒と、そのあいだに要る声の秒
 export const AIDS = 3; // 仲間がかけつけるまでに要る、よく歌えたフレーズの数
 export const DANGER = 0.3; // 残りがここを切ったら、あぶない
-export const WORD = { first: "先制攻撃", hit: "くらった", crit: "急所に、当たった", guard: "声で、防いだ", parry: "はね返した！", evade: "ひらりと、かわした", counter: "カウンター", dodge: "かわされた", flinch: "ひるんだ！", rage: "怒りだした", break: "技を、打ち消した", lead: "先手を、とった", stand: "まだ、歌える", big: "のみこまれた", watch: "ようすを見ている" };
+export const WORD = { first: "先制攻撃", hit: "くらった", crit: "急所に当たった", guard: "声で防いだ", parry: "はね返した！", evade: "ひらりとかわした", counter: "カウンター", dodge: "かわされた", flinch: "ひるんだ！", rage: "怒りだした", break: "技を、打ち消した", lead: "先手をとった", stand: "まだ、歌える", big: "のみこまれた", watch: "様子を見ている" };
 // 必殺技の名前。歌の色で変わる
 export const FINISH = { fire: ["サビ返し・烈火", "#ff8a4a"], wind: ["サビ返し・疾風", "#7fe9c8"], water: ["サビ返し・大潮", "#7fb8ff"], none: ["サビ返し", "#f3cf86"] };
 // 物語の外の敵の技

@@ -6,7 +6,7 @@ import { still } from "./config";
 import { image, needed } from "./queue";
 import { tallScreen, art, Brush } from "./ui";
 
-const Skip = () => <small className="tapon" aria-hidden="true">押すと、とばせます</small>;
+const Skip = () => <small className="tapon" aria-hidden="true">押すと飛ばせます</small>;
 // はじまり: 最後の夜の店 → 今夜の知らせ → テープ → 題。[場面, 長さ（ミリ秒）]
 export const CUTS = [["shop", 2800], ["last", 2000], ["tape", 3000], ["dawn", 3900]];
 export function Opening({ hero, onDone }) {
@@ -23,10 +23,10 @@ export function Opening({ hero, onDone }) {
     return () => { clearTimeout(id); clearTimeout(two); };
   }, [k]);
   return (
-    <button className="rpg opening" onClick={onDone} aria-label="はじまりの映像。押すと、先へ進む">
+    <button className="rpg opening" onClick={onDone} aria-label="はじまりの映像。押すと先へ進む">
       <div className={"op-shop" + on("shop", "last") + (at === "last" ? " dim" : "")}><i />
         <p key={at}>{at === "last" ? "……今夜で、閉店です。" : <><span>港町の、カラオケ店</span><wbr /><span>「夜明け」。</span></>}</p></div>
-      <div className={"op-tape" + on("tape")}><img src={art("tape")} alt="" /><p><b>ご注意</b><span>この物語の歌には、</span><wbr /><span>サビが、ありません。</span><small>物語に出てくる店や人物は、<span>架空のものです。</span></small></p></div>
+      <div className={"op-tape" + on("tape")}><img src={art("tape")} alt="" /><p><b>ご注意</b><span>この物語の歌には、</span><wbr /><span>サビがありません。</span><small>物語に登場する店や人物は、<span>架空のものです。</span></small></p></div>
       <div className={"op-dawn" + on("dawn")}><i style={{ backgroundImage: `url(${art(sky)})` }} /><img src={art(back)} alt="" /><h1>{TITLE}<Brush /></h1></div>
       {k >= 0 && at !== "dawn" && <Skip />}
     </button>

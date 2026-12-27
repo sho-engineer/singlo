@@ -21,7 +21,7 @@ export function Dojo({ save, onPass, onBack, only, start, onNext }) {
     <div className="rpg dojo">
       <Backdrop name="dojo" />
       <div className="sheet">
-        <button className="back" onClick={onBack}><ArrowLeft size={19} />もどる</button>
+        <button className="back" onClick={onBack}><ArrowLeft size={19} />戻る</button>
         <h1>コブシ道場</h1>
         <img className="master" src={art("shihan")} alt="コブシ師範" />
         <p className="saying"><span className="nb">「うまく歌うな。</span><span className="nb">届くように歌え」</span></p>
@@ -188,11 +188,11 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
     <div className="rpg dojo">
       <Backdrop name="dojo" />
       <div className="sheet lesson">
-        <button className="back" onClick={() => { stop.current(); onBack(); }}><ArrowLeft size={19} />もどる</button>
+        <button className="back" onClick={() => { stop.current(); onBack(); }}><ArrowLeft size={19} />戻る</button>
         <h1>{TECH_PATH[l.id] && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TECH_PATH[l.id]} stroke={TECH_COLOR[l.id]} /></svg>}{l.name}</h1>
         <p className="aim">{l.aim}</p>
         <div className="levels" role="group" aria-label="段">
-          {["一段", "二段", "三段"].map((n, k) => <button key={n} disabled={busy || k > have} aria-pressed={level === k} onClick={() => setLevel(k)}>{n}<small>{goalText(l, k).match(/[^で]*で|[^で]+$/g).map((t) => <span key={t} className="nb">{t}</span>)}</small></button>)}
+          {["一段", "二段", "三段"].map((n, k) => <button key={n} disabled={busy || k > have} aria-pressed={level === k} onClick={() => setLevel(k)}>{n}<small>{goalText(l, k).map((t) => <span key={t} className="nb">{t}</span>)}</small></button>)}
         </div>
         <div className="graph">
           <canvas ref={canvas} aria-label="お手本の形と、自分の声の動き" role="img" />
@@ -208,7 +208,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
         )}
         {error && <Oops text={error} />}
         <div className="acts">
-          {busy ? <button className="go" onClick={() => { stop.current(); }}><Square size={17} />止める</button> : <button className="go" onClick={() => start(true)}><Mic size={20} />{res ? "もう一度" : "稽古をはじめる"}</button>}
+          {busy ? <button className="go" onClick={() => { stop.current(); }}><Square size={17} />止める</button> : <button className={res?.passed && onNext ? "" : "go"} onClick={() => start(true)}><Mic size={20} />{res ? "もう一度" : "稽古をはじめる"}</button>}
           <button disabled={busy} onClick={() => start(false)}><Volume2 size={19} />お手本</button>
           {onNext && !busy && (have > 0 || error || res) && <button className={res?.passed ? "go" : ""} onClick={onNext}>物語へ進む</button>}
         </div>

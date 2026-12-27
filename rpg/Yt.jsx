@@ -9,7 +9,7 @@ export function YtPane({ id, player, onState, error, onError, onClose }) {
   useEffect(() => {
     let p, gone = false;
     const fail = (m) => { noTube(); onError(m); };
-    createPlayer(box.current, id, { onState, onError: fail }).then((x) => { p = x; if (gone) x?.destroy?.(); else player.current = x; }).catch(() => !gone && fail("YouTubeに接続できません。通信を確かめるか、「ほかの音」で歌ってください。"));
+    createPlayer(box.current, id, { onState, onError: fail }).then((x) => { p = x; if (gone) x?.destroy?.(); else player.current = x; }).catch(() => !gone && fail("YouTubeに接続できません。通信状況を確認するか、「ほかの音」で歌ってください。"));
     return () => { gone = true; player.current = null; p?.destroy?.(); };
   }, []);
   return (
@@ -35,12 +35,12 @@ export function Finder({ first = "", onPick }) {
     if (code) return onPick(code);
     if (!q.trim()) return;
     if (/^https?:/i.test(q.trim())) return setMsg("動画1本の共有リンクを貼り付けてください。");
-    if (!on) { window.open(web, "_blank", "noopener,noreferrer"); return setMsg("別のタブで検索しました。動画の共有リンクを、ここに貼り付けてください。"); }
+    if (!on) { window.open(web, "_blank", "noopener,noreferrer"); return setMsg("別のタブで検索しました。動画の共有リンクをここに貼り付けてください。"); }
     const key = q.trim(); if (seen.has(key)) return setList(seen.get(key));
     setBusy(true); setMsg(""); setList([]); if (matchMedia("(pointer: coarse)").matches) document.activeElement?.blur(); // スマホの文字入力の板をしまって、結果を見せる
     try {
       const r = await fetch("/api/youtube?q=" + encodeURIComponent(q.trim()));
-      if (r.status === 429) { const why = (await r.json().catch(() => ({}))).error; return setMsg(why === "many" ? "続けてたくさん検索しました。少し待つか、YouTubeの共有リンクを貼り付けてください。" : "今日の検索は、いっぱいになりました。YouTubeの共有リンクを貼り付ければ、いつでも歌えます。"); }
+      if (r.status === 429) { const why = (await r.json().catch(() => ({}))).error; return setMsg(why === "many" ? "検索の回数が多すぎます。少し待つか、YouTubeの共有リンクを貼り付けてください。" : "本日の検索回数の上限に達しました。YouTubeの共有リンクを貼り付けると歌えます。"); }
       if (!r.ok) throw Error();
       const x = await r.json();
       setList(x); if (x.length) seen.set(key, x);
@@ -50,8 +50,8 @@ export function Finder({ first = "", onPick }) {
   return (
     <div className="finder">
       <form onSubmit={go} ref={found}><label htmlFor="ytq">曲名、またはYouTubeの共有リンク</label><div><input id="ytq" type="search" value={q} maxLength={150} onChange={(e) => { setQ(e.target.value); setMsg(""); }} /><button className="go" disabled={busy || !q.trim()}>{code ? <Video size={18} /> : <Search size={18} />}{code ? "開く" : busy ? "検索中" : "検索"}</button></div></form>
-      <p className="tip"><Captions size={20} aria-hidden="true" /><span>歌詞つきのカラオケ動画をえらぶと、見ながら歌えます。</span></p>
-      {(msg || busy) && <p role="status">{msg || "動画をさがしています"}</p>}
+      <p className="tip"><Captions size={20} aria-hidden="true" /><span>歌詞つきのカラオケ動画を選ぶと、見ながら歌えます。</span></p>
+      {(msg || busy) && <p role="status">{msg || "動画を検索しています"}</p>}
       {!!list.length && <ul>{list.map((v) => <li key={v.id}><button onClick={() => onPick(v.id, v.sec)}><img src={v.image} alt="" /><span>{v.title}<small>{v.channel}・YouTube</small></span></button></li>)}</ul>}
       <p className="fine"><span className="nb">動画を開くとYouTubeに接続し、</span><span className="nb">次の規約とポリシーが適用されます。</span></p>
       <p className="fine ytrules"><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube利用規約</a><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleプライバシーポリシー</a></p>

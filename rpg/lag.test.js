@@ -20,7 +20,7 @@ for (const song of CLASSICS) {
     if (late === 0.2) tab.push([r.raw, r.rate]);
   }
   // 有線に戻したら、遅れも戻る
-  const back = run(song, 0, right, 0.25); assert(back.rate >= 0.8, song.title + " もどる " + JSON.stringify(back));
+  const back = run(song, 0, right, 0.25); assert(back.rate >= 0.8, song.title + " 戻る " + JSON.stringify(back));
   // でたらめ・一本調子・いつも1音高い歌・半分だけ合っている歌: 点は上がらない（上がっても、わずか）
   const walk = []; let x = 62; for (let i = 0; i < 4000; i++) walk.push((x += (rnd() - 0.5) * 1.2));
   for (const [name, how] of [["でたらめ", () => 55 + rnd() * 14], ["ふらふら", (n, t) => walk[Math.abs(Math.floor(t * 8)) % 4000]], ["一本調子", () => song.notes[0].p], ["1音高い", (n) => n.p + 1.4], ["半分", (n) => n.p + (song.notes.indexOf(n) % 2 ? 0 : 2)]]) {

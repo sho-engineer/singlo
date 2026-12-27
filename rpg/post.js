@@ -3,10 +3,10 @@ import { letterUrl, nameIn } from "./letter.js";
 export const W = 1200, H = 630, SITE = "https://sabidorobou.vercel.app/";
 const BRUSH = '"Yuji First", "Yuji Boku", serif', SERIF = '"Shippori First", "Shippori Mincho B1", serif', NO = "〇一二三四五六七八九十";
 // kind = level（5レベルごと）/ boss（話のさいごの敵に勝った）/ ep（話を終えた）/ duel（挑戦状。foe = 相手の番号）
-export const headOf = (kind, { lv, ep }) => (kind === "level" ? `レベル ${lv}` : kind === "duel" ? "あなたなら、何を歌う？" : kind === "boss" ? "サビを、取り戻した。" : `第${NO[ep] || ep}話、歌いきった。`);
+export const headOf = (kind, { lv, ep }) => (kind === "level" ? `レベル ${lv}` : kind === "duel" ? "あなたなら、何を歌う？" : kind === "boss" ? "サビを取り戻した。" : `第${NO[ep] || ep}話、歌いきった。`);
 // 端末のことばに合わせて、文と、リンク先の紹介サイトを替える（ゲームの中は日本語だけ）
 const SAY = {
-  ja: { duel: "「{foe}」に、勝った。あなたなら、何を歌う？{song}", level: "レベル{lv}になった。{song}", boss: "町のサビを、ひとつ取り戻した。{song}", ep: "第{ep}話を、歌いきった。{song}", song: "歌ったのは「{t}」。", tag: "#サビどろぼう" },
+  ja: { duel: "「{foe}」に勝った。あなたなら、何を歌う？{song}", level: "レベル{lv}になった。{song}", boss: "町のサビをひとつ取り戻した。{song}", ep: "第{ep}話を歌いきった。{song}", song: "歌ったのは「{t}」。", tag: "#サビどろぼう" },
   en: { level: "I reached Lv.{lv}. {song}", boss: "I won back a stolen chorus. {song}", ep: "I sang my way through episode {ep}. {song}", song: "My song: “{t}”", tag: "#Sabidorobou" },
   tl: { level: "Umabot ako sa Lv.{lv}! {song}", boss: "Nabawi ko ang isang ninakaw na chorus! {song}", ep: "Natapos ko ang Episode {ep} sa pagkanta! {song}", song: "Kinanta ko: “{t}”", tag: "#Sabidorobou" },
   zh: { level: "我升到了{lv}级。{song}", boss: "我夺回了一段被偷走的副歌。{song}", ep: "我唱完了第{ep}话。{song}", song: "我唱的是《{t}》。", tag: "#Sabidorobou" },

@@ -20,13 +20,13 @@ import { amb } from "./amb";
 // r: Fight / Battle が渡す結果。kind = own（自分の歌・正解のメロディなし）/ bar（バーのある歌）
 export function Result({ r, save, children }) {
   const you = nameOf(save), up = r.after.level > r.from, five = milestone(r.from, r.after.level), [kept, all] = r.kept || [0, 0],
-    head = !r.heard ? "声を測れませんでした" : r.lost ? "声を、持っていかれた" : r.won ? "" : r.beaten ? `${"〇一二三四五六七八九十"[r.beaten] ?? r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだ、ほどけない" : "あと少し";
+    head = !r.heard ? "声を測れませんでした" : r.lost ? "声を持っていかれた" : r.won ? "" : r.beaten ? `${"〇一二三四五六七八九十"[r.beaten] ?? r.beaten}体 祓った` : r.left / r.full > 0.35 ? "まだほどけない" : "あと少し";
   const pair = (was, now) => <>{was != null && <>{was}<i>→</i></>}<em>{now}</em></>, pct = (x) => (x == null ? null : Math.round(x * 100) + "%");
   return (
     <>
       <Roll>
       {head && <h2>{head}</h2>}
-      {r.lost && <p className="carry">ロロが、のど飴をくれた。<span className="nb">つぎは、少し打たれ強い。</span></p>}
+      {r.lost && <p className="carry">ロロがのど飴をくれた。<span className="nb">次は少し打たれ強い。</span></p>}
       {r.heard && <>
         <div className="sungcard"><small>うた　{r.duo ? r.duo.team.map((x) => x.name).join(" と ") : you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         {r.word && <Word w={r.word} />}
@@ -38,21 +38,21 @@ export function Result({ r, save, children }) {
           <span>EXP +{r.gain.xp}</span>
         </div>
         <h3 className="orna"><MicVocal size={20} aria-hidden="true" />{r.kind === "own" ? "聴き心地" : "歌の成長"}</h3>
-        {r.kind === "own" && (r.mood ? <p className="mood"><b>{FEELS[r.mood.level]}</b></p> : <p className="fine">歌声が10秒に届かず、1曲の聴き心地は測定不能です。</p>)}
+        {r.kind === "own" && (r.mood ? <p className="mood"><b>{FEELS[r.mood.level]}</b></p> : <p className="fine">歌声が10秒に満たないため、1曲の聴き心地は測定できませんでした。</p>)}
         <dl className="metrics">
           {!!r.phrases?.length && <div><dt><Send aria-hidden="true" />届いたフレーズ</dt><dd><em>{r.phrases.filter((p) => p.acc >= 0.6).length}/{r.phrases.length}</em></dd></div>}
           {r.duo?.passes > 0 && <div><dt><Users aria-hidden="true" />つないだバトン</dt><dd><em>{r.duo.made}/{r.duo.passes}</em></dd></div>}
           {r.best != null && <div><dt><Star aria-hidden="true" />最大コンボ</dt><dd>{pair(r.wasBest, r.best)}</dd></div>}
-          {all > 0 && <div><dt><VolumeX aria-hidden="true" />伴奏なしで、つないだ</dt><dd><em>{kept}/{all}</em></dd></div>}
+          {all > 0 && <div><dt><VolumeX aria-hidden="true" />伴奏なしでつないだ</dt><dd><em>{kept}/{all}</em></dd></div>}
           {r.acc != null && <div><dt><AudioLines aria-hidden="true" />音程</dt><dd>{pair(pct(r.was), pct(r.acc))}</dd></div>}
           {r.same != null && <div><dt><AudioLines aria-hidden="true" />前の自分と重なった</dt><dd><em>{pct(r.same)}</em></dd></div>}
         </dl>
         {r.ep && r.voice && <ToEnd ep={r.ep} take={r.voice} />}
-        {r.bars && <p className="note">いまの歌声を、次に歌うときのバーにしました。</p>}
+        {r.bars && <p className="note">今の歌声を、次に歌うときのバーにしました。</p>}
         <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
-        {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で、予告編をつくる</ClipButton>}
-        {r.won && r.foe && !five && canDare() ? <PostButton kind="duel" foe={r.foe} save={save} lv={r.after.level} ep={r.ep} song={r.title}>この相手への、挑戦状を送る</PostButton>
-          : (r.boss || five > 0) && <PostButton kind={five ? "level" : "boss"} save={save} lv={five || r.after.level} ep={r.ep} song={r.title}>{five ? `レベル${five}を、知らせる` : "この勝ちを、知らせる"}</PostButton>}
+        {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で予告編を作る</ClipButton>}
+        {r.won && r.foe && !five && canDare() ? <PostButton kind="duel" foe={r.foe} save={save} lv={r.after.level} ep={r.ep} song={r.title}>この相手への挑戦状を送る</PostButton>
+          : (r.boss || five > 0) && <PostButton kind={five ? "level" : "boss"} save={save} lv={five || r.after.level} ep={r.ep} song={r.title}>{five ? `レベル${five}になったことを知らせる` : "この勝利を知らせる"}</PostButton>}
       </>}
       <details className="more" open={!r.won}>
         <summary>くわしく</summary>
@@ -62,7 +62,7 @@ export function Result({ r, save, children }) {
         {r.advice && <p className="advice">{r.advice}</p>}
         {r.phrases && <ul>{r.phrases.map((p, i) => <li key={i} className={p.grade || "none"}><span>{p.text}</span><small>{p.techs.map((t) => NAMES[t]).join("・")}</small><b>{p.acc == null ? "測定不能" : Math.round(p.acc * 100) + "%"}</b></li>)}</ul>}
         {!!Object.keys(r.techs || {}).length && <p>出た技　{Object.entries(r.techs).map(([t, c]) => `${NAMES[t]} ${c}`).join("　")}</p>}
-        {r.kind === "own" && <p className="fine">声の響きとつながりを測った結果です。原曲どおりかは測っていません。</p>}
+        {r.kind === "own" && <p className="fine">声の響きとつながりを測った結果です。原曲の音程と合っているかは測っていません。</p>}
       </details>
       </Roll>
       <div className="acts">{children}</div>
@@ -79,13 +79,13 @@ function Word({ w }) {
 // 「この端末に残す」をえらんだ歌声が、ほんとうに残ったか
 function Stored({ p }) {
   const [ok, setOk] = useState(null); useEffect(() => { let on = true; p.then((x) => on && setOk(x), () => on && setOk(false)); return () => { on = false; }; }, [p]);
-  return ok == null ? null : <p className="note" role="status">{ok ? "歌声を、記憶の図書館に残しました。" : "歌声を、この端末に残せませんでした。"}</p>;
+  return ok == null ? null : <p className="note" role="status">{ok ? "歌声を記憶の図書館に残しました。" : "歌声をこの端末に残せませんでした。"}</p>;
 }
 // 話のおわりに、いまの歌声を流すか
 function ToEnd({ ep, take }) {
   const [on, setOn] = useState(true);
   useEffect(() => { if (on) keepVoice(ep, take); else dropVoice(ep, take); }, [on]);
-  return <label className="toend"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /><span>この歌声を、話のおわりに流す<small>どこにも送りません。ゲームを閉じると消えます。</small></span></label>;
+  return <label className="toend"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /><span>この歌声を話の終わりに流す<small>外部には送信しません。ゲームを閉じると消えます。</small></span></label>;
 }
 export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
   const api = useRef(), mood = moodOf(r);
@@ -93,10 +93,10 @@ export function Finale({ step, save, r, onNext, onAgain, onEncore }) {
   return (
     <div className="rpg battle in-result won">
       <div className="enemy"><Stage api={api} names={["joy_" + save.hero.slice(-1)]} read={() => ({ dead: true, joy: true, hero: save.hero, stage: lit(step.stage), chorus: 1, mood })} /></div>
-      <h2 className="victory">{step.wild ? "声が、ほどけた！" : "サビを取り戻した！"}<Brush /></h2>
+      <h2 className="victory">{step.wild ? "声がほどけた！" : "サビを取り戻した！"}<Brush /></h2>
       <section className="slip split result">
         <Result r={{ ...r, ep: step.ep, boss: step.boss, foe: letterId(step) }} save={save}>
-          <button className="go" onClick={onNext}><Compass size={24} />{step.duel ? "つぎへ" : step.wild ? "道へもどる" : "冒険を続ける"}</button>
+          <button className="go" onClick={onNext}><Compass size={24} />{step.duel ? "次へ" : step.wild ? "道へ戻る" : "冒険を続ける"}</button>
           {!step.wild && <><button onClick={onEncore}><Mic size={18} />アンコール<small>1曲まるごと</small></button>
           <button className="quietbtn" onClick={onAgain}><RotateCcw size={17} />もう一度戦う</button></>}
         </Result>

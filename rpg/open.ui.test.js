@@ -1,7 +1,7 @@
 // node rpg/open.ui.test.js（サーバー起動後）: J-POPなど、自分の歌で戦う画面。歌声は合成、YouTubeのプレーヤーと検索は代役
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { clear, enter, fakeMic, laps, lapWatch, plain } from "./check.js";
+import { clear, enter, fakeMic, laps, lapWatch, plain, goSing } from "./check.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, ID = "M7lc1UVf-VE";
 const API = `window.YT = { Player: class { constructor(el, o) { this.o = o; this.t = 0; this.log = []; const f = document.createElement("iframe"); f.src = "https://www.youtube-nocookie.com/embed/" + o.videoId; el.replaceWith(f); this.f = f; window.yt = this; setTimeout(() => { o.events.onReady({}); if (o.videoId === "blockedXXXX") o.events.onError({ data: 150 }); }, 50); }
   getDuration() { return 240; } getCurrentTime() { return this.on ? this.t + (performance.now() - this.at) / 1000 : this.t; } seekTo(t) { this.t = t; this.at = performance.now(); } mute() { this.m = 1; this.log.push("mute"); } unMute() { this.m = 0; this.log.push("unmute"); } isMuted() { return !!this.m; }
@@ -23,7 +23,7 @@ try {
   await page.addInitScript(() => {
     localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify({ v: 2, name: "ソラ", hero: "hero_f", at: 5, best: 5 });
   });
-  const shot = (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name) => button(name).click();
+  const shot = (n) => SHOT && page.screenshot({ path: `${SHOT}-${n}.png` }), button = (name, exact = true) => page.getByRole("button", { name, exact }), press = (name) => (name === "歌う" ? goSing(page, async () => { await fits("イヤホン"); await shot("phones"); }) : button(name).click());
   const fits = async (n) => assert(await page.evaluate(() => [...document.querySelectorAll(".rpg, .arena .slip, .leaf, .singing")].every((e) => e.scrollWidth <= e.clientWidth + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX))), "横にはみ出さない: " + n) || assert.equal(await clear(page), "", n);
   const set = (o) => page.evaluate((x) => Object.assign(window, x), o), read = (k = "rpg") => page.evaluate((k) => JSON.parse(localStorage[k] || "null"), k);
   await page.goto((process.env.BASE || "http://localhost:3000") + "/app/#rpg");
@@ -36,7 +36,7 @@ try {
   // 2) 伴奏が大きすぎる → 測定不能
   await button(/ほかの音/).click(); await set({ room: 0.3, sing: [] }); await press("歌う");
   await page.getByRole("heading", { name: "まだ歌わないで" }).waitFor();
-  await page.getByRole("heading", { name: "測定不能" }).waitFor({ timeout: 15000 });
+  await page.getByRole("heading", { name: "声を測れませんでした" }).waitFor({ timeout: 15000 });
   await shot("open-loud"); await press("やめる");
   // 3) 歌わずに終える → 報酬も記録もない
   await set({ room: 0, sing: [] }); await press("歌う");
@@ -92,9 +92,9 @@ try {
   assert(!s.log?.length, "正解のメロディで測った記録とは混ぜない");
   assert(!JSON.stringify(s).includes("M7lc1UVf") && book.video === ID && ["fire", "wind", "water"].includes(book.hue) && book.n === 1 && book.keep >= 1, "動画の番号は、歌本だけに残す " + JSON.stringify(book));
   // 6) 2回目は、前に歌った自分の声がバーになる
-  await press("もう一度歌う"); await page.getByText("前に歌った声から作ったバーが出ます。").waitFor(); await shot("yt-again");
+  await press("もう一度歌う"); await page.getByText("前に歌った自分の声が、バーになります。").waitFor({ state: "attached" }); await shot("yt-again");
   // 7) サビの場所がわからない動画: 歌いながら、サビで一度押すだけ。次からは、そこへ飛ぶ
-  await page.evaluate(() => { const l = JSON.parse(localStorage.rpgSongs); l[0].hook = null; l[0].end = null; localStorage.rpgSongs = JSON.stringify(l); }); await press("曲をえらび直す"); await page.locator(".songs .song", { hasText: "試験の曲" }).click();
+  await page.evaluate(() => { const l = JSON.parse(localStorage.rpgSongs); l[0].hook = null; l[0].end = null; localStorage.rpgSongs = JSON.stringify(l); }); await press("曲を選び直す"); await page.locator(".songs .song", { hasText: "試験の曲" }).click();
   await button(/^サビだけ/).click(); await page.locator(".sabiat b", { hasText: "0:56" }).waitFor(); await press("歌う"); await button("ここからサビ").waitFor({ timeout: 15000 }); await page.waitForTimeout(4200); await shot("yt-mark"); await press("ここからサビ"); await page.locator(".finishcut").waitFor(); await shot("yt-finish");
   const hook = (await read("rpgSongs"))[0].hook; assert(hook > 31 && hook < 45 && spots.length === 2 && spots[1].at === hook, "押した所を覚える " + hook);
   await page.waitForTimeout(1500); await press("戦いをやめる"); await enter(page, "好きな曲で戦う");

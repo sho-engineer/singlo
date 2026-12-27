@@ -18,7 +18,7 @@ export function Hum({ step, onDone, onExit }) {
     stop();
     const r = (run.current = {});
     setError("");
-    try { r.ctx = new AudioContext(); await r.ctx.resume(); r.stream = await microphone(); } catch { stop(); return setError("マイクを使えません。このまま、声を出さずに進めます。"); }
+    try { r.ctx = new AudioContext(); await r.ctx.resume(); r.stream = await microphone(); } catch { stop(); return setError("マイクを使えません。声を出さずに進めます。"); }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
     const ctx = r.ctx, ear = new Ear(ctx, r.stream, { gate: 0.006 }), trace = [], from = ctx.currentTime;
     setUi({ sec: 0, on: false });
@@ -33,16 +33,16 @@ export function Hum({ step, onDone, onExit }) {
       if (sec >= 1) return wake(rangeOf(trace));
       stop();
       setState("ready");
-      setError("声が、聞こえませんでした。もう少しだけ、マイクの近くで。");
+      setError("声が聞こえませんでした。もう少しマイクに近づいてください。");
     }, 40);
   }
   return (
     <div className={"rpg humming is-" + state}>
       <Backdrop name={step.bg} />
       <div className="eyes" aria-hidden="true"><i /><i /></div>
-      <button className="close" aria-label="えらぶ画面へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
+      <button className="close" aria-label="メニューへ戻る" onClick={() => { stop(); onExit(); }}><X /></button>
       <section>
-        {state === "ready" && <><h2>{told("だれも、聴いていない。")}</h2><p>{told("好きな歌を、鼻歌で。歌詞は、いらない。")}</p></>}
+        {state === "ready" && <><h2>{told("だれも、聴いていない。")}</h2><p>{told("好きな歌を鼻歌で。歌詞はいらない。")}</p></>}
         {state === "run" && <><canvas ref={lane} className="lane" role="img" aria-label="自分の声の高さ" /><p className="near" aria-live="polite">{ui.on ? "……そのまま。" : "……"}</p><i className="fill" style={{ "--w": Math.min(1, ui.sec / NEED) }} /></>}
         {state === "done" && <p className="wake" role="status">暗がりで、なにかの目が、灯った。</p>}
         {error && <p className="error" role="alert">{error}</p>}

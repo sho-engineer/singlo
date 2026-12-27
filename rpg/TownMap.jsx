@@ -2,8 +2,8 @@
 import React from "react";
 import { X, MapPin } from "lucide-react";
 import { PLACES, FIELDS } from "./townmap";
-// 地図の上の位置（左から %、上から %）と、名前を出す側
-const AT = { light: [14, 78, "t"], pier: [31, 74, "r"], ware: [11, 54, "t"], karaoke: [30, 51, "b"], dojo: [14, 36, "r"], street: [54, 56, "b"], craft: [47, 45, "t"], library: [79, 53, "t"], plaza: [60, 73, "r"], bar: [88, 75, "b"], under: [89, 38, "t"], slope: [66, 36, "t"], school: [44, 24, "l"], hall: [68, 15, "r"], cape: [6, 84, "r"], beach: [5, 64, "r"] };
+// 地図の上の位置（左から %、上から %）と、名前を出す側。どの大きさでも名前どうしが重ならない並び（rpg/map.ui.test.js で測る）
+const AT = { light: [13, 75, "r"], pier: [36, 69, "r"], ware: [7, 49, "r"], karaoke: [34, 49, "b"], dojo: [11, 32, "r"], street: [54, 56, "b"], craft: [48, 46, "t"], library: [79, 54, "t"], plaza: [64, 74, "l"], bar: [88, 75, "b"], under: [90, 37, "t"], slope: [66, 36, "t"], school: [46, 24, "l"], hall: [68, 16, "r"], cape: [5, 83, "r"], beach: [5, 62, "r"] };
 const HOME = { counter: "karaoke", store: "karaoke", dojo: "dojo", hall: "hall" }; // 建物の中にいるときの、地図での場所
 const BRANCH = [["karaoke", "dojo"], ["street", "craft"], ["school", "hall"]];
 // 場面のつながりを、手で引いたような、ゆるい曲線にする
@@ -24,9 +24,10 @@ export function TownMap({ at, goal, known, onGo, onClose }) {
           <path className="hill" d="M32 34C36 30 38 28 42 28M72 28C76 25 79 26 82 30" />
           <path className="road" d={ROAD} /><path className="road branch" d={PATH} />
         </svg>
-        {PLACES.map((p) => { const [a, b, s] = AT[p.id], ok = known(p); return <button key={p.id} disabled={!ok} className={"spot to-" + s + (goal === p.id ? " goal" : "") + (now === p.id ? " is-here" : "")} style={{ left: a + "%", top: b + "%" }} onClick={() => onGo(p)}><i aria-hidden="true" /><span>{ok ? p.name : "？？？"}{goal === p.id && <small>目的地</small>}</span></button>; })}
-        <b className="here" role="img" style={{ left: here[0] + "%", top: here[1] + "%" }} aria-label="いまいる所"><MapPin size={26} /></b>
-        <p>これから開く場所　闘技場・ギルドホール・録音スタジオ</p>
+        {PLACES.map((p) => { const [a, b, s] = AT[p.id], ok = known(p); return <button key={p.id} disabled={!ok} className={"spot to-" + s + (goal === p.id ? " goal" : "") + (now === p.id ? " is-here" : "")} style={{ left: a + "%", top: b + "%" }} aria-label={(ok ? p.name : "？？？") + (goal === p.id ? "　目的地" : "")} onClick={() => onGo(p)}><i aria-hidden="true" /><span>{ok ? p.name : "？？？"}</span></button>; })}
+        <b className="here" role="img" style={{ left: here[0] + "%", top: here[1] + "%" }} aria-label="現在地"><MapPin size={26} /></b>
+        <p className="legend" aria-hidden="true">{goal && <span><i />目的地</span>}<span><MapPin size={17} />現在地</span></p>
+        <p>準備中　闘技場・ギルドホール・録音スタジオ</p>
       </section>
     </div>
   );

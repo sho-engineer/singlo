@@ -12,16 +12,16 @@ export function levelOf(xp) {
 export const ITEMS = {
   mic0: { slot: "mic", name: "5番ルームのマイク", text: "ロロが宿っている。手になじむ。", atk: 2 },
   mic1: { slot: "mic", name: "磨いた真鍮マイク", text: "音の芯がまっすぐ飛ぶ。", atk: 6, cost: 90 },
-  mic2: { slot: "mic", name: "想い出の録音機", text: "五本のテープをつないで直した。", atk: 9, mag: 4, from: "町に落ちた五本のテープ" },
+  mic2: { slot: "mic", name: "想い出の録音機", text: "五本のテープをつないで直した。", atk: 9, mag: 4, from: "町のテープを5本集める" },
   wear0: { slot: "wear", name: "学校のジャンパー", text: "胸に波と朝日の紋。", def: 2 },
   wear1: { slot: "wear", name: "夜釣りの防寒着", text: "雨の岸壁でも声が冷えない。", def: 6, cost: 80 },
   wear2: { slot: "wear", name: "道場の稽古着", text: "三段の稽古を修めた証。", def: 5, atk: 3, from: "道場で合計3段" },
   charm1: { slot: "charm", name: "のど飴の缶", text: "息が続きやすい気がする。", hp: 20, cost: 50 },
   charm2: { slot: "charm", name: "灯台のしおり", text: "だれかが歌詞の本にはさんでいた。", mag: 6, spd: 2, cost: 120 },
-  wear3: { slot: "wear", name: "八百屋の前かけ", text: "丈夫で、ポケットが深い。「大根」と書いてある。", def: 4, hp: 10, from: "夜祭りの宝箱" },
-  wear4: { slot: "wear", name: "夜祭りの法被", text: "見つけっこの、一等賞。背中に、波の紋。", def: 7, atk: 3, spd: 3, from: "夜祭りの宝箱をぜんぶ" },
-  charm4: { slot: "charm", name: "坂の家の塩むすび", text: "冷めても、おいしい。", hp: 25, def: 2, from: "夜祭りの宝箱" },
-  charm5: { slot: "charm", name: "ラムネのビー玉", text: "かざすと、月がさかさまに入る。", mag: 8, spd: 3, from: "夜祭りの宝箱" },
+  wear3: { slot: "wear", name: "八百屋の前かけ", text: "丈夫で、ポケットが深い。「大根」と書いてある。", def: 4, hp: 10, from: "夜祭りの宝箱から見つける" },
+  wear4: { slot: "wear", name: "夜祭りの法被", text: "見つけっこの、一等賞。背中に、波の紋。", def: 7, atk: 3, spd: 3, from: "夜祭りの宝箱をすべて開ける" },
+  charm4: { slot: "charm", name: "坂の家の塩むすび", text: "冷めても、おいしい。", hp: 25, def: 2, from: "夜祭りの宝箱から見つける" },
+  charm5: { slot: "charm", name: "ラムネのビー玉", text: "かざすと、月がさかさまに入る。", mag: 8, spd: 3, from: "夜祭りの宝箱から見つける" },
   charm3: { slot: "charm", name: "営業中の札", text: "ひっくり返すだけで、朝の気配。", hp: 15, atk: 4, from: "第1話クリア" },
 };
 export const SLOTS = { mic: "マイク", wear: "衣装", charm: "お守り" };

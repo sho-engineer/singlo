@@ -15,7 +15,7 @@ export const PAINT = {
 export const tallScreen = () => matchMedia("(max-aspect-ratio: 9/10)").matches;
 // pan = 縦長の画面で、絵の左右どこを見せるか（0〜100）
 // 絵が届くまでの画面。すぐ届くときは見せない（0.45秒待ってから出す）
-export const Coming = ({ to }) => <div className="coming" role="status"><img src={art("lolo")} alt="" /><p>{to && <b>{to}</b>}{to ? "へ、向かっています" : "読みこんでいます"}</p></div>;
+export const Coming = ({ to }) => <div className="coming" role="status"><img src={art("lolo")} alt="" /><p>{to && <b>{to}</b>}{to ? "へ向かっています" : "読み込んでいます"}</p></div>;
 export function Backdrop({ name, pan }) {
   const [wide, tall] = PAINT[name] || PAINT.street;
   return (
@@ -41,16 +41,19 @@ export const longest = (t) => Math.max(...halves(t).split("\n").map(widthOf));
 // 二つ以上の文: 文と文の間で折る
 export const told = (t) => bits(t.replace(/([。！？])(?=[^。！？」』）\s])/g, "$1\n"));
 // 曲名と歌手名の並び。押すと、その歌にする
-export const Names = ({ list, onPick }) => (!!list.length && <ul className="names">{list.map((s) => <li key={s.title + s.artist}><button type="button" onClick={() => onPick(s)}><b>{s.title}</b><small>{s.artist}</small></button></li>)}</ul>);
+export const Names = ({ list, onPick }) => (!!list.length && <ul className="names">{list.map((s) => <li key={s.title + s.artist}><button type="button" onClick={() => onPick(s)}><b style={{ "--n": widthOf(s.title) }}>{s.title}</b><small>{s.artist}</small></button></li>)}</ul>);
 // 「漢字(かな)」と書いた歌詞を、ふりがなつきで出す
 export const Ruby = ({ t }) => t.split(/([一-龠々]+\([ぁ-ん]+\))/).map((x, i) => { const m = x.match(/^(.+)\((.+)\)$/); return m ? <ruby key={i}>{m[1]}<rt>{m[2]}</rt></ruby> : x; });
 // 板の中身。ここだけが動く。下につづきがあるときは、ボタンの上に小さな印が出る
-export function Roll({ children }) {
+// fit: 一画面に入りきるまで、板の中を4段階で詰める（飾りの文 → 字の大きさ → 歌詞の続き → 歌詞、の順に省く）。「調整」を開いている間は、そのまま
+export function Roll({ children, fit }) {
   const box = useRef();
   useEffect(() => {
-    const e = box.current, see = () => e.toggleAttribute("data-more", e.scrollHeight - e.clientHeight - e.scrollTop > 16), size = new ResizeObserver(see), look = () => { [e, ...e.children].forEach((c) => size.observe(c)); see(); }, kids = new MutationObserver(look);
+    const e = box.current, over = () => e.scrollHeight - e.clientHeight;
+    const tighten = () => { const d = e.parentElement.dataset; if (!fit || e.querySelector("details[open], .finder")) return; delete d.tight; for (let t = 1; t < 5 && over() > 1; t++) d.tight = "1 2 3 4".slice(0, t * 2 - 1); };
+    const see = () => e.toggleAttribute("data-more", over() - e.scrollTop > 16), size = new ResizeObserver(() => { tighten(); see(); }), look = () => { [e, ...e.children].forEach((c) => size.observe(c)); tighten(); see(); }, kids = new MutationObserver(look);
     look(); kids.observe(e, { childList: true, subtree: true }); e.addEventListener("scroll", see, { passive: true });
     return () => { size.disconnect(); kids.disconnect(); e.removeEventListener("scroll", see); };
-  }, []);
+  }, [fit]);
   return <div className="in" ref={box}>{children}</div>;
 }

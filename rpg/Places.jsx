@@ -25,11 +25,11 @@ import { Backdrop, art } from "./ui";
 const titleOf = (sid) => (classicBy(sid) || Object.values(SONGS).find((s) => s.id === sid))?.title || "曲";
 const NOTE = ["ド", "ド♯", "レ", "レ♯", "ミ", "ファ", "ファ♯", "ソ", "ソ♯", "ラ", "ラ♯", "シ"];
 const noteName = (p) => NOTE[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 1);
-export function Room({ bg, title, onBack, backLabel = "町へもどる", children }) {
+export function Room({ bg, title, onBack, backLabel = "町へ戻る", children }) {
   return (
     <div className="rpg dojo place">
       <Backdrop name={bg} />
-      <div className="sheet"><button className="back" onClick={onBack}><ArrowLeft size={19} />{backLabel}</button><h1>{title}</h1>{children}</div>
+      <div className="sheet"><button className={"back" + (backLabel.length > 3 ? " far" : "")} onClick={onBack}><ArrowLeft size={19} />{backLabel}</button><h1>{title}</h1>{children}</div>
     </div>
   );
 }
@@ -45,12 +45,12 @@ export function Craft({ save, onBack, onBuy, onEquip }) {
 }
 function Items({ save, kept = save, ids, onEquip, onBuy }) {
   return Object.entries(SLOTS).map(([slot, name]) => (
-    <section key={slot}><h2>{name}</h2>{!ids.some((id) => ITEMS[id].slot === slot) && <p>まだ持っていません。町の楽器工房で、手に入ります。</p>}<ul className="lessons items">
+    <section key={slot}><h2>{name}</h2>{!ids.some((id) => ITEMS[id].slot === slot) && <p>まだ持っていません。町の楽器工房で手に入ります。</p>}<ul className="lessons items">
       {ids.filter((id) => ITEMS[id].slot === slot).map((id) => {
         const it = ITEMS[id], have = save.items.includes(id), on = save.equip[slot] === id;
         return (
           <li key={id} className={on ? "on" : ""}><b>{it.name}</b><small>{it.text}</small><Bonus item={it} />
-            {on ? <span className={"worn" + (kept.equip[slot] === id ? "" : " soon")}><Check size={16} />{kept.equip[slot] === id ? "装備中" : "えらんだ"}</span> : have ? <button onClick={() => onEquip(slot, id)}>装備する</button> : it.cost ? <button disabled={save.coin < it.cost} onClick={() => onBuy(id)}>夜光貨 {it.cost} と交換</button> : <span className="worn">{it.from}</span>}
+            {on ? <span className={"worn" + (kept.equip[slot] === id ? "" : " soon")}><Check size={16} />{kept.equip[slot] === id ? "装備中" : "選択中"}</span> : have ? <button onClick={() => onEquip(slot, id)}>装備する</button> : it.cost ? <button disabled={save.coin < it.cost} onClick={() => onBuy(id)}>夜光貨 {it.cost} と交換</button> : <span className="worn get"><small>入手方法</small>{it.from}</span>}
           </li>
         );
       })}
@@ -58,8 +58,11 @@ function Items({ save, kept = save, ids, onEquip, onBuy }) {
   ));
 }
 
+// 見つけたものだけを並べ、のこりは一行にまとめる
+export const Found = ({ all, got, row, rest }) => { const has = all.filter(got), n = all.length - has.length; return <ul>{has.map(row)}{n > 0 && <li className="blank">{rest(n)}</li>}</ul>; };
+export const Clues = ({ save }) => <Found all={Object.entries(CLUES)} got={([id]) => save.clues.includes(id)} row={([id, [t, d]]) => <li key={id}><b>{t}</b>{d.replaceAll("{name}", nameOf(save))}</li>} rest={(n) => `残り${n}個　物語や町の中で見つかります`} />;
 export function Library({ save, onBack, onReplay }) {
-  const [takes, setTakes] = useState({}), name = nameOf(save);
+  const [takes, setTakes] = useState({});
   useEffect(() => { loadTakes().then(setTakes); }, []);
   const seen = new Set(save.foes);
   return (
@@ -67,23 +70,23 @@ export function Library({ save, onBack, onReplay }) {
       <section><h2>残した歌声</h2>
         {takes.first ? <>
           <Take label="はじめての歌声" take={takes.first} />{takes.last && <Take label="いちばん新しい歌声" take={takes.last} />}
-          <button className="quietbtn" onClick={async () => { await dropTakes(); setTakes({}); }}><Trash2 size={16} />この端末から歌声を消す</button>
-        </> : <p>まだありません。話のさいごの戦いで、残すかどうかを選べます。</p>}
+          <button className="quietbtn" onClick={async () => { await dropTakes(); setTakes({}); }}><Trash2 size={16} />この端末から歌声を削除</button>
+        </> : <p><span className="nb">まだありません。</span>各話の最後の戦いで、<wbr /><span className="nb">残すかどうかを選べます。</span></p>}
       </section>
       <section className="notebook"><h2>手帳（{save.clues.length} / {Object.keys(CLUES).length}）</h2>
-        <ul>{Object.entries(CLUES).map(([id, [t, d]]) => save.clues.includes(id) ? <li key={id}><b>{t}</b>{d.replaceAll("{name}", name)}</li> : <li key={id} className="blank">まだ気づいていない</li>)}</ul></section>
+        <Clues save={save} /></section>
       <section className="notebook"><h2>拾ったテープ（{save.tapes.length} / {TAPES.length}）</h2>
-        <ul>{TAPES.map((t, i) => save.tapes.includes(i) ? <li key={i}><b>{t.label}</b>{t.text}</li> : <li key={i} className="blank">町のどこかに落ちている</li>)}</ul></section>
+        <Found all={TAPES} got={(t) => save.tapes.includes(TAPES.indexOf(t))} row={(t) => <li key={t.label}><b>{t.label}</b>{t.text}</li>} rest={(n) => `残り${n}本　町のどこかに落ちています`} /></section>
       <section className="notebook"><h2>夜祭りの宝箱（{save.boxes.length} / {BOXES.length}）</h2>
-        <ul>{BOXES.map((b) => save.boxes.includes(b.id) ? <li key={b.id}><b>{b.by}</b>{b.note.replace("見つけた人へ。", "")}</li> : <li key={b.id} className="blank">まだ、見つけていない</li>)}</ul></section>
+        <Found all={BOXES} got={(b) => save.boxes.includes(b.id)} row={(b) => <li key={b.id}><b>{b.by}</b>{b.note.replace("見つけた人へ。", "")}</li>} rest={(n) => `残り${n}個　町のどこかに隠れています`} /></section>
       <section className="notebook"><h2>聴きとどけた声（{OUT.filter((x) => save.won[x.id]).length} / {OUT.length}）</h2>
-        <ul>{OUT.map((x) => save.won[x.id] ? <li key={x.id}><b>{x.enemy}</b>{x.after.join("")}</li> : <li key={x.id} className="blank">まだ、聴いていない</li>)}</ul></section>
+        <Found all={OUT} got={(x) => save.won[x.id]} row={(x) => <li key={x.id}><b>{x.enemy}</b>{x.after.join("")}</li>} rest={(n) => `残り${n}体　町の外で出会えます`} /></section>
       <section className="notebook"><h2>寄り道（{finished(save).length} / {ERRANDS.length}）</h2>
-        <ul>{ERRANDS.map((e) => finished(save).includes(e) ? <li key={e.id}><b>{e.name}</b>{e.end}</li> : <li key={e.id} className="blank">町のだれかが、困っている</li>)}</ul></section>
+        <Found all={ERRANDS} got={(e) => finished(save).includes(e)} row={(e) => <li key={e.id}><b>{e.name}</b>{e.end}</li>} rest={(n) => `残り${n}件　町のだれかが困っています`} /></section>
       <section className="notebook"><h2>ノイズ図鑑</h2>
-        <ul>{FOES.map((f) => seen.has(f.id) ? <li key={f.id}><b>{f.name}</b>弱点　{f.weak}</li> : <li key={f.id} className="blank">まだ祓っていない</li>)}</ul></section>
-      {STEPS.some((s) => save.guess[s.id]) && <section className="notebook"><h2>予想の封筒</h2><ul>{STEPS.filter((s) => save.guess[s.id]).map((s) => <li key={s.id} className="envelope"><b><MailCheck size={18} aria-hidden="true" />{s.ask}</b>「{save.guess[s.id].text}」<small>{new Date(save.guess[s.id].at).toLocaleDateString("ja-JP")}に封をしました。答えが出る話まで、あけられません。</small></li>)}</ul></section>}
-      <section><h2>回想</h2>{EPISODES.slice(0, MADE).map(([t], e) => save.best > firstOf(e + 1) && <React.Fragment key={t}><h3>第{e + 1}話　{t}</h3><ol className="steps">{STEPS.map((s, i) => s.ep === e + 1 && <li key={s.id}><button disabled={i >= save.best} onClick={() => onReplay(i)}>{i >= save.best ? "？？？" : s.name}</button></li>)}</ol></React.Fragment>)}</section>
+        <Found all={FOES} got={(f) => seen.has(f.id)} row={(f) => <li key={f.id}><b>{f.name}</b>弱点　{f.weak}</li>} rest={(n) => `残り${n}体`} /></section>
+      {STEPS.some((s) => save.guess[s.id]) && <section className="notebook"><h2>予想の封筒</h2><ul>{STEPS.filter((s) => save.guess[s.id]).map((s) => <li key={s.id} className="envelope"><b><MailCheck size={18} aria-hidden="true" />{s.ask}</b>「{save.guess[s.id].text}」<small>{new Date(save.guess[s.id].at).toLocaleDateString("ja-JP")}に封をしました。答えが出る話まで開けられません。</small></li>)}</ul></section>}
+      <section><h2>回想</h2>{EPISODES.slice(0, MADE).map(([t], e) => save.best > firstOf(e + 1) && <React.Fragment key={t}><h3>第{e + 1}話　{t}</h3><ol className="steps">{STEPS.map((s, i) => s.ep === e + 1 && i < save.best && <li key={s.id}><button onClick={() => onReplay(i)}>{s.name}</button></li>)}</ol></React.Fragment>)}</section>
     </Room>
   );
 }
@@ -105,8 +108,8 @@ function SaveBar({ list, saved, onSave, onUndo }) {
   const box = useRef(), hot = list.length > 0;
   useEffect(() => { if (!hot) return; const f = () => { const a = document.activeElement; if (a?.matches("input") && a.getBoundingClientRect().bottom > box.current.getBoundingClientRect().top) a.scrollIntoView({ block: "center" }); }; f(); document.addEventListener("focusin", f); return () => document.removeEventListener("focusin", f); }, [hot]); // 書いている名前の欄が、帯の下にかくれないように
   return <div ref={box} className={"savebar" + (list.length ? " hot" : saved ? " done" : "")}>
-    <p role="status">{list.length ? <><b>{list.length > 2 ? `${list.length}か所` : list.map((x) => x[0]).join("・")}</b>を変えました<small>まだ保存していません</small></> : saved ? <><img src={art("lolo")} alt="" /><b>保存しました</b></> : <>変えたら、<wbr />ここで保存します</>}</p>
-    {list.length > 0 && <button className="undo" onClick={onUndo}><RotateCcw size={18} />もとにもどす</button>}
+    <p role="status">{list.length ? <><b>{list.length > 2 ? `${list.length}か所` : list.map((x) => x[0]).join("・")}</b>を変更しました<small>まだ保存していません</small></> : saved ? <><img src={art("lolo")} alt="" /><b>保存しました</b></> : <>変更したら、<wbr />ここで保存します</>}</p>
+    {list.length > 0 && <button className="undo" onClick={onUndo}><RotateCcw size={18} />元に戻す</button>}
     {!(saved && !list.length) && <button className="go" disabled={!list.length} onClick={onSave}><Save size={19} />保存する</button>}
   </div>;
 }
@@ -116,9 +119,9 @@ function Sure({ kind, list, onYes, onDrop, onNo }) {
   const box = useRef(), name = list.find((x) => x[0] === "名前")?.[2];
   useEffect(() => { const d = box.current; d.showModal(); d.querySelector(".go").focus({ preventScroll: true }); return () => d.open && d.close(); }, []);
   return <dialog ref={box} className="rulebox surebox" aria-labelledby="surebox" onCancel={(e) => { e.preventDefault(); onNo(); }}>
-    <h2 id="surebox">{kind === "name" ? <>「{name}」で、<wbr />いいですか？</> : <>まだ、<wbr />保存していません</>}</h2>
+    <h2 id="surebox">{kind === "name" ? <>「{name}」で<wbr />よろしいですか？</> : <>変更を<wbr />保存していません</>}</h2>
     <Diff list={list} />
-    <div className="acts"><button className="go" onClick={onYes}>{kind === "name" ? "はい、保存する" : "保存して、もどる"}</button>{kind === "leave" && <button className="quietbtn" onClick={onDrop}>保存しないで、もどる</button>}<button className="quietbtn" onClick={onNo}>{kind === "name" ? "書きなおす" : "もう少し、えらぶ"}</button></div>
+    <div className="acts"><button className="go" onClick={onYes}>{kind === "name" ? "はい、保存する" : "保存して戻る"}</button>{kind === "leave" && <button className="quietbtn" onClick={onDrop}>保存せずに戻る</button>}<button className="quietbtn" onClick={onNo}>{kind === "name" ? "書き直す" : "編集を続ける"}</button></div>
   </dialog>;
 }
 function Cast({ save }) {
@@ -129,7 +132,7 @@ function Cast({ save }) {
   </ul></section>;
 }
 // ログインの入口。設定とマイページに、同じ形で置く。使えないとき（off）は出さない
-export const LoginRow = ({ sky, onAccount }) => (!sky || sky.state === "off" ? null : <button className="bigswitch login" onClick={onAccount}>{sky.state === "on" ? <Cloud size={22} /> : <LogIn size={22} />}<b>{sky.state === "on" ? "ログイン中" : "ログイン"}</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "続きをえらぶ" : "続きを残す"}</span><ChevronRight size={20} /></button>);
+export const LoginRow = ({ sky, onAccount }) => (!sky || sky.state === "off" ? null : <button className="bigswitch login" onClick={onAccount}>{sky.state === "on" ? <Cloud size={22} /> : <LogIn size={22} />}<b>{sky.state === "on" ? "ログイン中" : "ログイン"}</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "データを選ぶ" : "続きを残す"}</span><ChevronRight size={20} /></button>);
 export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, onDojo, onFeedback }) {
   const [tab, setTab] = useState("hero"), [draft, setDraft] = useState(null), [ask, setAsk] = useState(null), [saved, setSaved] = useState(false), save = drafted(kept, draft), list = changes(kept, draft), l = levelOf(kept.xp), st = statsOf(kept.xp, save.equip), was = statsOf(kept.xp, kept.equip);
   const edit = (p) => { setSaved(false); setDraft((d) => ({ ...d, ...p, ...(p.equip && { equip: { ...d?.equip, ...p.equip } }) })); };
@@ -162,12 +165,12 @@ export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, 
 // 正解のメロディがない歌の記録。物差しがちがうので、上の「音程」とは混ぜない
 function OpenLog({ list }) {
   if (!list?.length) return null;
-  return <section><h2>好きな曲の記録</h2><ul className="diffs">{list.slice(-8).reverse().map((r) => <li key={r.at}><span>{r.name || "曲名なし"}</span><b>{r.feel != null ? FEELS[r.feel] : r.total != null ? r.total.toFixed(1) + "点" : "測定不能"}</b><em>{r.beaten}体</em></li>)}</ul><p className="fine">端末が測った聴き心地です。原曲どおりかは測っていません。</p></section>;
+  return <section><h2>好きな曲の記録</h2><ul className="diffs">{list.slice(-8).reverse().map((r) => <li key={r.at}><span>{r.name || "曲名なし"}</span><b>{r.feel != null ? FEELS[r.feel] : r.total != null ? r.total.toFixed(1) + "点" : "測定不能"}</b><em>{r.beaten}体</em></li>)}</ul><p className="fine">端末で測った聴き心地です。原曲の音程と合っているかは測っていません。</p></section>;
 }
 function Voice({ save, onDojo }) {
   const c = current(save.log), tip = advise(save.log), sets = useMemo(() => { const m = new Map(); for (const r of save.log) { const k = r.sid + "|" + r.key; m.set(k, [...(m.get(k) || []), r]); } return [...m.entries()].sort((a, b) => b[1].length - a[1].length); }, [save.log]);
   const [pick, setPick] = useState(null), [span, setSpan] = useState(null);
-  if (!c) return <><p>まだ記録がありません。戦いで歌うと、マイクで測れた声だけがここに残ります。</p><OpenLog list={save.open} /></>;
+  if (!c) return <><p>まだ記録がありません。戦いで歌うと、マイクで測った結果がここに残ります。</p><OpenLog list={save.open} /></>;
   const [, runs] = sets.find(([k]) => k === pick) || sets[0], diff = compare(save.log, runs[0].sid, runs[0].key, span), W = 560, H = 150, x = (i) => 34 + (i / Math.max(1, runs.length - 1)) * (W - 50), y = (v) => 12 + (1 - v) * (H - 34);
   return <>
     <p className="fine">マイクで測った値です。レベルや装備では変わりません。</p>

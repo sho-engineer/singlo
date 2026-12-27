@@ -38,7 +38,7 @@ export function Count({ step, onDone, onExit }) {
       if (got == null && d < 1.3) return;
       if (r.shown === round) { if (d > 4.2 * sec) { round++; if (round >= step.rounds) { stop(); setState("done"); setN(null); return; } setFlash(null); begin(now + 0.4); } return; }
       r.shown = round;
-      const e = entryOf(got);
+      const e = got == null ? { ok: false, word: voice ? "声が聞こえなかった" : "間に合わなかった", tag: "入れず" } : entryOf(got);
       setMarks((m) => [...m, e]);
       setFlash(e);
       if (e.ok) fill(ctx, t0 + 17 * sec);
@@ -55,14 +55,14 @@ export function Count({ step, onDone, onExit }) {
     <div className="rpg counting" onPointerDown={() => run.current?.hit?.()}>
       <Backdrop name={step.bg} />
       <img className="actor a-riku" src={art("riku")} alt="" />
-      <button className="close" aria-label="えらぶ画面へもどる" onClick={() => { stop(); onExit(); }}><X /></button>
+      <button className="close" aria-label="メニューへ戻る" onClick={() => { stop(); onExit(); }}><X /></button>
       <section className="slip">
         <h2>{step.name}</h2>
         {state === "ready" && <p className="aim">{told(step.lead)}</p>}
         {state !== "ready" && <div className={"beats" + (silent ? " silent" : "")} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} className={n && n.k % 8 >= i && n.k < 16 ? "on" : ""} />)}</div>}
         {state === "run" && <p className={"bignum" + (n?.k >= 16 ? " now" : "")} aria-live="off">{flash ? <span className={flash.ok ? "ok" : ""} role="status">{flash.word}</span> : <b key={n?.k}>{show}</b>}</p>}
         {state === "done" && <p className="aim" role="status">{good === step.rounds ? "三つとも、頭から入れた。" : good ? `${step.rounds}回のうち、${good}回入れた。` : "きょうは入れなかった。……それでも、数えおわった。"}</p>}
-        <ol className="rounds" aria-label="結果">{Array.from({ length: step.rounds }, (_, i) => <li key={i} className={marks[i] ? (marks[i].ok ? "ok" : "no") : ""}>{marks[i]?.word || i + 1}</li>)}</ol>
+        <ol className="rounds" aria-label="結果">{Array.from({ length: step.rounds }, (_, i) => <li key={i} className={marks[i] ? (marks[i].ok ? "ok" : "no") : ""}>{marks[i]?.tag || marks[i]?.word || i + 1}</li>)}</ol>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="acts">
           {state === "ready" && <><button className="go" onClick={() => start(true)}><Mic size={20} />声で入る</button><button onClick={() => start(false)}><Hand size={19} />手で入る</button></>}

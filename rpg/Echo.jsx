@@ -27,9 +27,9 @@ export function beat(ctx, at, drum, strong) {
 // 声の立ち上がり: 3つ続けて声になった、最初の時刻
 export const onset = (samples, from = -1.2) => { for (let i = 0; i + 2 < samples.length; i++) if (samples[i].t >= from && [0, 1, 2].every((k) => Number.isFinite(samples[i + k].p))) return samples[i].t; return null; };
 const SAY = {
-  plain: ["さいごは、ぼくのまねっこ。きみの声の高さで、だいじょうぶ。", EarMark, "ロロのあとに、同じ形で返す"],
+  plain: ["さいごは、ぼくのまねっこ。きみの声の高さでだいじょうぶ。", EarMark, "ロロのあとに、同じ形で返す"],
   count: ["ロロが歌ったら、太鼓が八つ。そのあとの八つは、心の中で。つぎの「いち」から歌って。", Drum, "八つ数えて、頭から入る"],
-  lamp: ["一度目は、ふつうの声で。二度目は、灯を消さない小さな声で。", Flame, "小さな声で、もう一度"],
+  lamp: ["一度目は、ふつうの声で。二度目は、灯を消さない小さな声で。", Flame, "小さな声でもう一度"],
 };
 export function Echo({ step, save, onDone, onExit }) {
   const song = SONGS[step.echo], last = song.lines.length - 1, first = step.boss ? last - 1 : last, base = song.notes.find((n) => n.i === first).t, sec = 60 / song.bpm,
@@ -88,14 +88,14 @@ export function Echo({ step, save, onDone, onExit }) {
     const n = tries + 1;
     if (ok || n >= 3) {
       setPhase("hit");
-      setSay(ok ? "" : "ぼくも、いっしょに歌うよ。");
-      setUi({ hit: ok ? (small ? "灯が、ともった" : trick === "count" ? "頭から、入れた" : "響きあった") : "ふたりの声が、重なった" });
+      setSay(ok ? "" : "ぼくもいっしょに歌うよ。");
+      setUi({ hit: ok ? (small ? "灯がともった" : trick === "count" ? "頭から入れた" : "響きあった") : "ふたりの声が重なった" });
       scene.current?.play("magic"); scene.current?.hit(220); amb.se(ok ? "finish" : "hit3");
       return void (run.current = { timer: setTimeout(() => { run.current = null; onDone({ ok, tries: n }); }, 2100) });
     }
     setTries(n);
     setPhase("again"); amb.se("bad");
-    setSay(word ? word + "。もう一回。" : heard < 0.35 ? "声が、聞こえなかったよ。もう一回。" : res.dir < 0.5 ? "上がるところと、下がるところ。形を、まねしてみて。" : "おしい！　もう一回。");
+    setSay(word ? word + "。もう一回。" : heard < 0.35 ? "声が聞こえなかったよ。もう一回。" : res.dir < 0.5 ? "上がるところと下がるところ。形をまねしてみて。" : "おしい！　もう一回。");
   }
   const Icon = SAY[trick][1], text = ui.part === "demo" ? "ロロが歌う" : ui.part === "mine" ? (turn ? "小さな声で" : "きみの番") : ui.n ? ui.n : "";
   return (

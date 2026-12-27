@@ -10,7 +10,7 @@ export function card(html, l, at = url(l)) {
 // ビルドのとき、/ と /en/ などのページを作る
 export const cards = () => { let out = true; return { name: "sabi-cards", configResolved(c) { out = c.command === "build"; }, transformIndexHtml: { order: "post", handler: (html, c) => (out ? html : card(html, "ja")) }, enforce: "post", generateBundle: { order: "post", handler(_, b) { const f = b["index.html"]; if (!f) return; const base = String(f.source); f.source = card(base, "ja"); for (const l of LANGS) this.emitFile({ type: "asset", fileName: `${l}/index.html`, source: card(base, l, `${SITE}/${l}/`) }); } } }; };
 // 挑戦状の住所（/duel/?to=相手）。中身はアプリ本体と同じで、LINEやXに出るカードだけを替える。どの相手でも、カードは1枚
-const DARE = { title: "挑戦状が、届いています", desc: "この敵に、あなたなら何を歌う？　声で戦うカラオケRPG「サビどろぼう」" };
+const DARE = { title: "挑戦状が届いています", desc: "この敵に、あなたなら何を歌う？　声で戦うカラオケRPG「サビどろぼう」" };
 export function duelCard(html) {
   const put = (h, re, to) => { if (!re.test(h)) throw Error("カードの場所がない: " + re); return h.replace(re, to); };
   let h = put(html, /<title>[^<]*<\/title>/, `<title>${DARE.title}｜サビどろぼう</title>`);

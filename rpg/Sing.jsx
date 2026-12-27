@@ -14,7 +14,7 @@ import { loadSongs, putSong } from "./songbook";
 export function Sing({ step, save, rain, onEnd, onExit, onNormal, onTry, onPal }) {
   const [pick, setPick] = useState(null), [won, setWon] = useState(null), [stage, setStage] = useState("choose"), [two, setTwo] = useState(false), duo = two && (!step || !!step.wild); // two = ふたりで歌う（物語の戦いでは、えらべない）。choose → fight → echo → finale → encore
   const again = () => { setWon(null); setPick(null); setStage("choose"); };
-  const quiet = step ? () => onEnd({ skipped: true }) : undefined; // 声を出さずに、物語だけ進める
+  const quiet = step ? () => onEnd({ skipped: true }) : undefined; // 声を出さずに物語だけ進める
   if (stage === "choose") return <Choose step={step} save={save} rain={rain} onPick={(p) => { onTry?.(); setPick(p); setStage("fight"); }} onSkip={quiet} onExit={onExit} onNormal={onNormal} onPal={onPal} duo={duo} onDuo={!step || step.wild ? setTwo : null} />;
   if (stage === "echo") return <Echo step={step} save={save} onDone={() => setStage("finale")} onExit={onExit} />;
   if (stage === "finale") return <Finale step={step} save={save} r={won} onNext={() => onEnd({ won: true })} onAgain={again} onEncore={() => setStage("encore")} />;

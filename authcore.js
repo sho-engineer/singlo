@@ -12,7 +12,7 @@ import {
 export const DAYS = 30,
   COOKIE = "singlo_session";
 const NAME = /^[\p{L}\p{N}_.-]{3,20}$/u;
-const WAIT = { error: "しばらく待ってから再度お試しください" };
+const WAIT = { error: "しばらくしてから、もう一度お試しください。" };
 
 const hash = (pw, salt) => scryptSync(pw, salt, 64, { N: 16384, r: 8, p: 1 });
 export const digest = (t) => createHash("sha256").update(t).digest("hex");
@@ -77,7 +77,7 @@ export function authHandler(store) {
         return {
           status: 400,
           json: {
-            error: "ユーザー名は3〜20文字（文字・数字・_ . -）にしてください",
+            error: "ユーザー名は3〜20文字で入力してください。使える記号は _ . - です。",
           },
         };
       if (
@@ -87,7 +87,7 @@ export function authHandler(store) {
       )
         return {
           status: 400,
-          json: { error: "パスワードは8〜128文字にしてください" },
+          json: { error: "パスワードは8〜128文字で入力してください。" },
         };
       const salt = randomBytes(16);
       const id = await store.create({
@@ -99,7 +99,7 @@ export function authHandler(store) {
         await store.failed(req.ip);
         return {
           status: 409,
-          json: { error: "このユーザー名は使われています" },
+          json: { error: "このユーザー名はすでに使われています。別の名前を入力してください。" },
         };
       }
       return {
@@ -121,7 +121,7 @@ export function authHandler(store) {
         await store.failed(req.ip);
         return {
           status: 401,
-          json: { error: "ユーザー名かパスワードが違います" },
+          json: { error: "ユーザー名かパスワードが違います。" },
         };
       }
       return {
@@ -141,7 +141,7 @@ export function authHandler(store) {
         await store.failed(req.ip);
         return {
           status: 401,
-          json: { error: "Googleでのログインを確認できませんでした" },
+          json: { error: "Googleでのログインを確認できませんでした。" },
         };
       }
       const key = digest("google:" + sub);

@@ -23,6 +23,6 @@ for (const id of LETTERS) {
 }
 assert.equal(letterId({ id: "qsong1" }), null, "物語の外の、好きな曲の戦いには、挑戦状がない"); assert.equal(letterId(null), null); assert.equal(duelOf("b99"), null);
 assert(canDare("ja") && !canDare("en"));
-const app = readFileSync("app/index.html", "utf8"), card = duelCard(app); assert(card.includes('property="og:title" content="挑戦状が、届いています"') && card.includes("/og/duel.jpg") && card.includes('name="robots" content="noindex"')); assert(!app.includes("duel.jpg")); assert(existsSync("public/og/duel.jpg"));
+const app = readFileSync("app/index.html", "utf8"), card = duelCard(app); assert(card.includes('property="og:title" content="挑戦状が届いています"') && card.includes("/og/duel.jpg") && card.includes('name="robots" content="noindex"')); assert(!app.includes("duel.jpg")); assert(existsSync("public/og/duel.jpg"));
 assert.throws(() => duelCard("<html></html>"));
 console.log("letter: ok");

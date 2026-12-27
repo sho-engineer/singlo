@@ -104,6 +104,6 @@ export function entryOf(d) {
 export function lampOf(rms, usual, heard) {
   if (!rms.length || !usual) return { ok: false, ratio: null, word: "声が聞こえなかった" };
   const ratio = mid(rms) / usual, long = heard >= 0.5;
-  if (!long) return { ok: false, ratio, word: "灯が、とぎれた" };
-  return ratio <= 0.8 ? { ok: true, ratio, word: "灯が、ともった" } : { ok: false, ratio, word: "声が大きくて、泡になった" };
+  if (!long) return { ok: false, ratio, word: "灯がとぎれた" };
+  return ratio <= 0.8 ? { ok: true, ratio, word: "灯がともった" } : { ok: false, ratio, word: "声が大きくて、泡になった" };
 }

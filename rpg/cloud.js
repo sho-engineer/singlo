@@ -13,7 +13,7 @@ export const blank = (d) => { try { const s = JSON.parse(d?.rpg || "{}"), l = JS
 export function about(d) {
   let s; try { s = JSON.parse(d.rpg); } catch { return null; }
   const over = s.best >= STEPS.length, step = STEPS[Math.min(s.at || 0, STEPS.length - 1)];
-  return { name: s.name || "", hero: s.hero || "hero_m", where: over ? `第${EPISODES.length && step.ep}話まで、おわり` : `第${step.ep}話　${step.name || ""}`, lv: levelOf(s.xp || 0).level, songs: (() => { try { return JSON.parse(d.rpgSongs || "[]").length; } catch { return 0; } })() };
+  return { name: s.name || "", hero: s.hero || "hero_m", where: over ? `第${EPISODES.length && step.ep}話まで完了` : `第${step.ep}話　${step.name || ""}`, lv: levelOf(s.xp || 0).level, songs: (() => { try { return JSON.parse(d.rpgSongs || "[]").length; } catch { return 0; } })() };
 }
 const api = (path, body, method = "POST") => fetch("/api/auth/" + path, { method, headers: body === undefined ? {} : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), keepalive: method === "PUT" && JSON.stringify(body).length < 6e4 });
 class Cloud {
@@ -21,7 +21,7 @@ class Cloud {
   constructor() { this.state = "off"; this.user = null; this.saved = null; this.theirs = null; this.offline = false; this.ears = new Set(); this.taken = () => {}; }
   tell() { this.ears.forEach((f) => f()); }
   on(f) { this.ears.add(f); return () => this.ears.delete(f); }
-  // taken = アカウントの続きに置きかわったとき（画面を作りなおす）
+  // taken = アカウントのデータに置きかわったとき（画面を作りなおす）
   async start(taken) {
     this.taken = taken;
     try { const r = await fetch("/api/auth/me"); if (!r.ok) return; const { user } = await r.json(); this.user = user; this.state = user ? "on" : "out"; this.tell(); if (user) await this.meet(); } catch { /* 通信できないときは、この端末だけで遊ぶ */ }
@@ -29,7 +29,7 @@ class Cloud {
   watch() { clearInterval(this.timer); this.timer = setInterval(() => this.push(), 5000); this.hide ??= () => document.visibilityState === "hidden" && this.push(); document.addEventListener("visibilitychange", this.hide); }
   rest() { clearInterval(this.timer); if (this.hide) document.removeEventListener("visibilitychange", this.hide); }
   note(rev, d) { localStorage[NOTE] = JSON.stringify({ rev, sum: sumOf(d) }); }
-  // アカウントの続きと、この端末の続きを合わせる
+  // アカウントのデータと、この端末の続きを合わせる
   async meet() {
     const r = await fetch("/api/auth/game"); if (!r.ok) return;
     const { game } = await r.json(), mine = snapshot(), note = read(NOTE, null);
@@ -58,8 +58,8 @@ class Cloud {
   }
   // path = login / signup / google。だめなときは、わけを返す
   async enter(path, body) {
-    let r, j; try { r = await api(path, body); j = await r.json().catch(() => ({})); } catch { return "通信できませんでした。電波のよい所で、もう一度。"; }
-    if (!r.ok) return j.error || "うまくいきませんでした。少し待って、もう一度。";
+    let r, j; try { r = await api(path, body); j = await r.json().catch(() => ({})); } catch { return "通信できませんでした。電波のよい場所で、もう一度お試しください。"; }
+    if (!r.ok) return j.error || "エラーが発生しました。しばらくしてから、もう一度お試しください。";
     this.user = j.user; this.state = "on"; /* 続きを合わせ終えてから、画面に知らせる */ await this.meet().catch(() => (this.offline = true)); this.tell(); return null;
   }
   // clean = この端末から、続きを消す

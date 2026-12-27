@@ -56,4 +56,7 @@ for (const x of OUT) {
 { const t = 1000; assert.equal(outAt("cape", {}, t), "x1", "一度に一体だけ"); assert.equal(outAt("cape", { x1: true }, t), "x2"); assert.equal(outAt("cape", { x1: 1, x2: 1, x3: 1 }, t), "x1"); assert.equal(outAt("pier", {}, t), ""); calm("x1", 20, t); assert.equal(outAt("cape", {}, t + 11000), "", "はなれたあとは、しばらくだれも出ない"); assert.equal(outAt("cape", {}, t + 13000), "x2"); assert.equal(outAt("cape", {}, t + 20001), "x1"); assert.equal(outAt("beach", {}, t), "x4"); }
 // 前の版の保存（x = 一本道の位置）も、そのまま続けられる
 { const s = upgrade({ v: 4, at: 20, best: 20, x: 3000, name: "ソラ" }); assert.deepEqual([s.where, s.errands], [[], {}]); assert.deepEqual(upgrade({ v: 4, at: 3, best: 3, where: "x", errands: [1] }).where, []); assert.deepEqual(EMPTY.errands, {}); }
+// 入った所で、手前の主人公に、人がすっぽり隠れない（体の幅の半分より多くは重ならない）
+for (const id of ids) for (const n of NS) { const f = fieldOf(id, n === 4), from = [...f.exits.map((e) => [e.pos[0] + (e.dir === "l" ? 90 : e.dir === "r" ? -90 : 0), e.pos[1] + (e.dir === "u" ? 30 : e.dir === "d" ? -45 : 0)]), ...f.spots.filter((x) => x.go || x.view).map((x) => x.pos)];
+  for (const p of PEOPLE) { const w = whereIs(p, n); if (w?.[0] !== id) continue; const at = f.on(w[1], w[2]); for (const q of from) { const wide = 0.13 * (tall(f.size, q[1]) + tall(f.size, at[1])); assert(at[1] >= q[1] || q[1] - tall(f.size, q[1]) > at[1] || Math.abs(at[0] - q[0]) > wide / 2, `${id} ${n}: 入ると ${p.id} が主人公のうしろに隠れる`); } } }
 console.log("town ok");

@@ -5,10 +5,10 @@ import { PAGE } from "./agree";
 import { byHand, inApp } from "./mic";
 import { Outside } from "./Oops";
 const LINES = [
-  [Mic, "歌声は、送りません", "この端末の中だけで測ります"],
-  [Headphones, "イヤホンが、おすすめ", "伴奏が混ざらず、声だけを測れます"],
-  [Moon, "小さな声で、大丈夫", "声を出さずに、物語だけでも進めます"],
-  [Play, "好きな曲は、YouTubeで", "カラオケ動画に合わせて歌います"],
+  [Mic, "歌声は送信しません", "この端末の中だけで測定します"],
+  [Headphones, "イヤホンがおすすめ", "伴奏が混ざらず、声だけを測れます"],
+  [Moon, "小さな声で大丈夫", "声を出さずに物語だけでも進めます"],
+  [Play, "好きな曲はYouTubeで", "カラオケ動画に合わせて歌います"],
 ];
 export function Before({ onYes, onNo }) {
   const box = useRef(), app = inApp();
@@ -20,7 +20,7 @@ export function Before({ onYes, onNo }) {
       <ul>{LINES.map(([Icon, t, d]) => <li key={t}><Icon size={26} aria-hidden="true" /><b>{t}</b><span>{d}</span></li>)}</ul>
       <p><a href={PAGE} target="_blank" rel="noopener">プライバシーポリシー・利用規約<ExternalLink size={14} aria-hidden="true" /></a><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube利用規約<ExternalLink size={14} aria-hidden="true" /></a></p>
       <p className="young">13歳未満の方は、保護者の方と一緒にご利用ください。</p>
-      <div className="acts"><button className="go" onClick={onYes}>同意して、はじめる</button><button className="quietbtn" onClick={onNo}>もどる</button></div>
+      <div className="acts"><button className="go" onClick={onYes}>同意してはじめる</button><button className="quietbtn" onClick={onNo}>戻る</button></div>
     </dialog>
   );
 }

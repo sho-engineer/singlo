@@ -106,7 +106,7 @@ export async function filmed(blob, doc = document) {
     return got === "slow" ? !v.error && (v.readyState < 1 || v.videoWidth > 0) : got === "ok" && v.videoWidth > 0;
   } finally { v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); }
 }
-// 雨の音。色がもどるにつれて、やんでいく
+// 雨の音。色が戻るにつれて、やんでいく
 function rain(ac, bus, from) {
   const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let p = 0; for (let i = 0; i < d.length; i++) d[i] = p = p * 0.6 + (Math.random() * 2 - 1) * 0.4;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; f.type = "lowpass"; f.frequency.value = 3800; g.gain.setValueAtTime(0, from); g.gain.linearRampToValueAtTime(0.11, from + 0.5); g.gain.setValueAtTime(0.11, from + VOICE); g.gain.linearRampToValueAtTime(0.02, from + 5); g.gain.linearRampToValueAtTime(0, from + FULL); s.connect(f).connect(g).connect(bus); s.start(from); s.stop(from + FULL + 0.1);

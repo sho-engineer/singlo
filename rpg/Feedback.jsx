@@ -5,7 +5,7 @@ import { Room } from "./Places";
 import { STEPS } from "./story";
 import { POLL } from "./poll";
 import { Bars, num, pct } from "./tables";
-export const KIND = { good: "よかった", bug: "おかしい", wish: "ほしい" }, KIND_ALL = { ...KIND, ask: "質問" };
+export const KIND = { good: "よかった", bug: "不具合", wish: "要望" }, KIND_ALL = { ...KIND, ask: "質問" };
 export function Feedback({ step, onBack }) {
   const [kind, setKind] = useState("good"), [text, setText] = useState(""), [on, setOn] = useState(null), [state, setState] = useState("");
   useEffect(() => { fetch("/api/feedback").then((r) => r.json()).then((x) => setOn(x.enabled === true)).catch(() => setOn(false)); }, []);
@@ -19,15 +19,15 @@ export function Feedback({ step, onBack }) {
     } catch { setState("fail"); }
   }
   return (
-    <Room bg="shop" title="ご意見箱" onBack={onBack} backLabel="もどる">
-      {on === false ? <p>いまは受け付けていません。</p> : state === "done" ? <><p role="status"><b>届きました。ありがとう。</b></p><div className="acts"><button onClick={() => setState("")}>もう一通書く</button></div></> :
+    <Room bg="shop" title="ご意見箱" onBack={onBack} backLabel="戻る">
+      {on === false ? <p>いまは受け付けていません。</p> : state === "done" ? <><p role="status"><b>送信しました。<span className="nb">ありがとうございます。</span></b></p><div className="acts"><button onClick={() => setState("")}>もう一通書く</button></div></> :
         <form className="opinion" onSubmit={send}>
           <div className="levels" role="group" aria-label="種類">{Object.entries(KIND).map(([k, n]) => <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{n}</button>)}</div>
           <label>内容<textarea value={text} maxLength={1000} rows={6} required onChange={(e) => setText(e.target.value)} /></label>
-          <p className="fine">匿名で届きます。いま遊んでいる場面も一緒に送ります。名前や連絡先は書かないでください。</p>
-          {state === "many" && <p className="error" role="alert">少し時間をおいてから、送ってください。</p>}
-          {state === "fail" && <p className="error" role="alert">送れませんでした。文章は残っています。</p>}
-          <div className="acts"><button className="go" disabled={!on || !text.trim() || state === "busy"}><Send size={18} />送る</button></div>
+          <p className="fine"><span className="nb">匿名で送信されます。</span>いま遊んでいる場面の情報も<wbr /><span className="nb">一緒に送ります。</span><span className="nb">名前や連絡先は書かないでください。</span></p>
+          {state === "many" && <p className="error" role="alert">送信回数の上限に達しました。しばらくしてから、もう一度お試しください。</p>}
+          {state === "fail" && <p className="error" role="alert">送信できませんでした。入力した内容は残っています。</p>}
+          <div className="acts"><button className="go" disabled={!on || !text.trim() || state === "busy"}><Send size={18} />送信する</button></div>
         </form>}
     </Room>
   );

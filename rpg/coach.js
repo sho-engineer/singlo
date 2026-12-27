@@ -1,7 +1,7 @@
 // 遊び方は、説明の画面を作らず、戦いの中で、そのときが来たらロロが一言で教える。できたら、もう言わない（この端末に覚えておく）
 // hit = 声が攻撃になる、guard = 予告の間、声を切らさなければ防げる、fin = 力が満ちたら必殺技
 const KEY = "rpgTaught", FIN = "rpgFin", TRIES = 4; // TRIES = できなくても、これだけ伝えたら終わりにする
-export const LESSON = { hit: ["ロロ", "届いた！　声が、攻撃になるよ"], warn: "歌いつづけて。声が、盾になるよ", guard: ["ロロ", "それ！　声が、盾になった"], miss: "声が、とぎれた", fin: ["ロロ　「歌の力が、満ちた！」", "必殺技を、押せ"] };
+export const LESSON = { hit: ["ロロ", "届いた！　声が攻撃になるよ"], warn: "歌いつづけて。声が盾になるよ", guard: ["ロロ", "それ！　声が盾になった"], miss: "声がとぎれた", fin: ["ロロ　「歌の力が満ちた！」", "必殺技を押せ"] };
 export class Coach {
   constructor(store = globalThis.localStorage) {
     this.store = store; this.tries = 0;

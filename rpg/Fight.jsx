@@ -1,10 +1,11 @@
-// 自分の歌で戦う。伴奏は、公式プレーヤーのYouTubeか、ほかの音（カラオケアプリ・楽器・伴奏なし）。
+// 自分の歌で戦う。伴奏は、公式プレーヤーのYouTubeか、ほかの音（カラオケアプリ・楽器など）。
 // 戦いは、マイクに入った歌声だけで進む。正解のメロディがないので「原曲どおりか」は測らない（画面にもそう書く）
 import { noMic } from "./tally";
 import { micWhy } from "./mic";
+import { Adjust, AskPhones, usePhones } from "./Phones";
 import { Oops } from "./Oops";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Mic, Headphones, Square, Check, Flag, Video, Speaker, AudioLines, MicVocal } from "lucide-react";
+import { X, Mic, Square, Check, Video, Speaker, AudioLines, MicVocal } from "lucide-react";
 import { Ear } from "./ear";
 import { STEP } from "../freescore";
 import { gradeOf } from "../phrase";
@@ -56,6 +57,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     [find, setFind] = useState(given.src === "yt" && !given.video), [own, setOwn] = useState(false), [ui, setUi] = useState({}), [cut, setCut] = useState(null), [result, setResult] = useState(null), [error, setError] = useState(""), [vErr, setVErr] = useState(""),
     [shared, setShared] = useState(null), [length, setLength] = useState(given.length || 0), [drag, setDrag] = useState(null), [live, setLive] = useState(false), [versus, setVersus] = useState(false); // shared = みんなの印、length = 動画の長さ、live = 動画が鳴っているか
   const st = statsOf(save.xp, save.equip), hero = levelOf(save.xp).level, bg = step?.stage || "rain", mood = useMemo(() => moodOf(song), [song.title, song.by, song.hue]); // mood = 歌の景色。サビで舞台に広がる
+  const ears = usePhones();
   const team = useMemo(() => (duo ? pairOf(save) : null), [duo]); // ふたりで歌うときの、ふたり
   const scene = useRef(), lane = useRef(), view = useRef({}), player = useRef(), run = useRef(null), playing = useRef(false), spent = useRef(false), tick = useRef(null), seen = useRef(null), guide = useRef(null), book = useRef(given), common = useRef(null), moved = useRef(false), air = useRef(mood);
   tick.current ||= new VideoClock();
@@ -183,7 +185,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       scene.current?.play(s.special ? "magic" : "attack");
       se.play(b.crit ? "crit" : b.damage >= 95 ? "hit3" : b.damage >= 50 ? "hit2" : "hit1", { pan: 0.35 });
       const cut = hit(b.damage), saved = hp > 0 && cut < b.damage * 0.4; if (hp && cut > 0 && !saved) clash.landed();
-      show(saved ? { id: ++id, grade: "yellow", power: b.damage, text: "とどめに、ためた" } : { id: ++id, grade: gradeOf(p.score), power: cut, crit: b.crit, text: baton ? "バトンが、つながった" : before ? "声がたまる" : tie.power > 1 && p.score >= 0.45 ? "よく届いた" : weak ? "弱点に響いた" : p.move < 1 ? "もっとメロディを" : p.score >= 0.45 ? PRAISE[p.best] : "まだ遠い" });
+      show(saved ? { id: ++id, grade: "yellow", power: b.damage, text: "とどめの力をためた" } : { id: ++id, grade: gradeOf(p.score), power: cut, crit: b.crit, text: baton ? "バトンがつながった" : before ? "声がたまる" : tie.power > 1 && p.score >= 0.45 ? "よく届いた" : weak ? "弱点に響いた" : p.move < 1 ? "もっとメロディを" : p.score >= 0.45 ? PRAISE[p.best] : "まだ遠い" });
     }
     // 必殺技: 歌の力が満ちたら、いつでも。サビの場所がまだはっきりしない歌では、サビに入った合図にもなる
     r.fire = () => {
@@ -251,7 +253,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       }
       if (p) attack(p);
       // ふたりで歌うとき: 十分に歌ったら、つぎの息つぎで交代。伴奏の消える間と、サビまで数えている間は、かわらない
-      if (relay) { if (on) { relay.sing(STEP); gap = 0; } else gap += STEP; if (relay.due && gap >= 0.4 && hp && !next && !go.over && !hush && !(soon > 0) && count == null && !bout.kneel) { const q = ph.close(); if (q) attack(q); relay.pass(); gap = 0; if (hp) clash.tell(relay.who === JOIN ? "ここからは" : "バトンを、わたした", relay.who === JOIN ? "ふたりで" : label(team, relay.who) + "の番", 1500, "best"); } }
+      if (relay) { if (on) { relay.sing(STEP); gap = 0; } else gap += STEP; if (relay.due && gap >= 0.4 && hp && !next && !go.over && !hush && !(soon > 0) && count == null && !bout.kneel) { const q = ph.close(); if (q) attack(q); relay.pass(); gap = 0; if (hp) clash.tell(relay.who === JOIN ? "ここからは" : "バトンを渡した", relay.who === JOIN ? "ふたりで" : label(team, relay.who) + "の番", 1500, "best"); } }
       if (story && hp && go.tick(STEP, { on, at, run: !yt || playing.current, wait: !!hush || soon > 0, ended: r.ended })) blow();
       // 敵の番。伴奏の消える間・場面の演出の間・長くだまっている間は、動かない
       if (!begun && sung > 0.3) { begun = true; bout.begin(); }
@@ -303,7 +305,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     if (first) gain.xp = Math.round(gain.xp * 1.1); // はじめての歌は、少し多い
     // 歌った自分の声を、次に歌うときのバーにする（この端末の中だけ）
     let bars = false;
-    if (yt && r.voice.length && !team) { const notes = guideFromVoice(r.voice); if (notes.length >= 8 && total(notes) >= 6 && (!guide.current || total(notes) >= total(guide.current.notes) * 0.7)) { bars = !guide.current; guide.current = { source: "self", offset: 0, notes }; saveGuide(song.video, guide.current).catch(() => {}); setOwn(true); } }
+    if (yt && r.voice.length && !team) { const notes = guideFromVoice(r.voice); if (notes.length >= 8 && total(notes) >= 6 && (!guide.current || total(notes) >= total(guide.current.notes) * 0.7)) { bars = !guide.current; guide.current = { source: "self", offset: 0, notes }; setOwn(true); saveGuide(song.video, guide.current).catch(() => {}); } }
     player.current?.pauseVideo?.();
     spent.current = true;
     const same = team ? null : r.match?.result(STEP) ?? null; // ふたりの声は、本人の記録（聴き心地・声の高さ・バー）には混ぜない
@@ -334,12 +336,12 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
             {ui.until != null && <p className="until" key={"until" + ui.until}>サビまで<b>{ui.until}</b></p>}
             <Danger v={ui.clash} />
             <Band v={ui.clash} hide={!down && (ui.soon || ui.hush != null || !!ui.truth || !!cut)} />
-            {!down && (ui.soon || ui.hush != null) && <div className="keepon" role="status"><b>{ui.hush == null ? (yt && MUTE ? "伴奏が、消える" : "声を、のみこみに来る") : "歌いつづけて"}</b>{ui.hush != null && <i><u style={{ width: ui.hush * 100 + "%" }} /></i>}</div>}
+            {!down && (ui.soon || ui.hush != null) && <div className="keepon" role="status"><b>{ui.hush == null ? (yt && MUTE ? "伴奏が消える" : "声をのみこみに来る") : "歌いつづけて"}</b>{ui.hush != null && <i><u style={{ width: ui.hush * 100 + "%" }} /></i>}</div>}
             {ui.truth && !down && !cut?.finish && !cut?.sabi && !ui.soon && ui.hush == null && <Truth feel={ui.truth} />}
             {!ui.near && <Say x={ui.said} foe={foe.name} />}
-            {ui.near && !banded && !cut && !ui.truth && !ui.soon && ui.hush == null && !ui.clear && <div className="keepon loose" role="status"><b>{ui.near === "loose" ? "ほどけはじめた" : "あと少し"}</b><small>{ui.near === "loose" ? "さいごまで、歌いきれ" : "つづきも、歌おう"}</small></div>}
+            {ui.near && !banded && !cut && !ui.truth && !ui.soon && ui.hush == null && !ui.clear && <div className="keepon loose" role="status"><b>{ui.near === "loose" ? "ほどけはじめた" : "あと少し"}</b><small>{ui.near === "loose" ? "最後まで歌いきれ" : "続きも歌おう"}</small></div>}
             {n && !cut?.sabi && <p key={"note" + n.id} className={"strike " + n.grade + (n.keep ? " big" : "")} role="status">{n.crit ? "クリティカル" : n.text}{n.power != null && <b>{n.power}</b>}</p>}
-            {ui.deaf && !cut && !banded && ui.until == null && <div className="keepon deafband" role="status"><b>声が、届いていません</b><small>口元を、マイクに近づけて</small></div>}
+            {ui.deaf && !cut && !banded && ui.until == null && <div className="keepon deafband" role="status"><b>声が届いていません</b><small>口元をマイクに近づけて</small></div>}
             {ui.telop && !ui.deaf && !banded && ui.until == null && !ui.soon && ui.hush == null && !ui.truth && !ui.near && <p className="telop" key={"telop" + ui.chorus}><b>{song.title}</b>{song.by && <small>{song.by}</small>}<small>うた　{team ? "ふたり" : name}</small><small><Hue k={song.hue} />{reach(song.hue, (ui.heart || {}).hue).word}</small></p>}
             <Vital hero={lead?.hero || save.hero} name={team ? "ふたり" : me} lv={hero} st={st} v={ui.clash} hue={song.hue} mark={ui.mark} onFire={() => run.current?.fire?.()} />
           </>}
@@ -351,16 +353,17 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
           {team && ui.turn && <Turn team={team} {...ui.turn} />}
           <canvas ref={lane} className="voicelane" role="img" aria-label="自分の声の高さ" />
           <div className="lanefoot"><span className={ui.on ? "on" : ""}><i style={{ width: (ui.meter || 0) * 100 + "%" }} />{ui.on ? "声が届いています" : "声を待っています"}</span>
-            {ui.clear ? <button className="go" onClick={finish}><MicVocal size={20} />さいごの、まねっこへ</button> : <button className={ui.whole ? "" : "early"} onClick={finish}>{ui.whole ? <Check size={18} /> : <Square size={16} />}{ui.whole ? (whole ? "歌いきった" : "サビを歌いきった") : "歌い終わった"}</button>}
+            {ui.clear ? <button className="go" onClick={finish}><MicVocal size={20} />最後のまねっこへ</button> : <button className={ui.whole ? "" : "early"} onClick={finish}>{ui.whole ? <Check size={18} /> : <Square size={16} />}{ui.whole ? (whole ? "歌いきった" : "サビを歌いきった") : "歌い終わった"}</button>}
           </div>
         </div>}
-        {phase === "ready" && <section className="slip split">
+        {phase === "ready" && ears.ask && <AskPhones ask={ears.ask} />}
+        {phase === "ready" && !ears.ask && <section className="slip split">
           <div className="hd"><small>{story ? step.enemy + "との戦い" : "好きな曲で戦う"}</small><h2 className="songname" style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{song.by && <p className="singer">{song.by}</p>}</div>
-          <Roll>
+          <Roll fit>
           {startHp < full && <p className="carry">前に歌った分は残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
           {!yt && <div className="levels" role="group" aria-label="伴奏">
             <button aria-pressed={song.src === "yt"} onClick={() => { change({ src: "yt" }); setFind(!song.video); }}><Video size={20} />YouTube<small>この画面で流す</small></button>
-            <button aria-pressed={song.src === "out"} onClick={() => { change({ src: "out" }); setFind(false); }}><Speaker size={20} />ほかの音<small>アプリ・楽器・伴奏なし</small></button>
+            <button aria-pressed={song.src === "out"} onClick={() => { change({ src: "out" }); setFind(false); }}><Speaker size={20} />ほかの音<small>アプリ・楽器など</small></button>
           </div>}
           {song.src === "yt" && !song.video && find && <Finder first={[song.title, song.by].filter(Boolean).join(" ")} onPick={(id, sec) => { setVErr(""); setFind(false); setLength(sec || 0); change({ video: id, length: sec || null, src: "yt", hook: null, end: null, near: null }); }} />}
           {(yt || song.src === "out") && <div className={"levels span" + (story ? " three" : "")} role="group" aria-label="歌う長さ">
@@ -368,31 +371,30 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
             {story && <button aria-pressed={size === "one"} onClick={() => long("one")}>1番だけ<small>はじめから</small></button>}
             <button aria-pressed={size === "all"} onClick={() => long("all")}>1曲ぜんぶ<small>{length > 60 && yt ? `約${Math.round(length / 60)}分` : "はじめから"}</small></button>
           </div>}
-          {yt && !whole && <details className="sabiat"><summary><Flag size={17} aria-hidden="true" />サビは <b>{clock(drag ?? spot.at)}</b>{spot.sure ? "" : " ごろ"}<span>ちがうとき</span></summary>
-            <input type="range" min="0" max={most} step="1" value={Math.min(most, Math.round(drag ?? spot.at))} aria-label="サビの始まり" aria-valuetext={clock(drag ?? spot.at)} onChange={(e) => setDrag(+e.target.value)} onPointerUp={() => drag != null && move(drag)} onKeyUp={() => drag != null && move(drag)} />
-            <small>動かすと、そこから流れます。サビの場所は、歌う人みんなで覚えます。<span className="nb">送るのは、動画の番号と秒だけ。</span></small>
-          </details>}
-          {story && (yt || song.src === "out") && <p className="till">{all ? "1曲を歌いきると、ほどける。" : whole ? "1番を歌いきると、ほどける。" : "サビを歌いきると、ほどける。"}</p>}
-          {song.src === "out" && <p>伴奏と歌詞は、カラオケアプリの画面で。<wbr />覚えている歌なら、なしでも歌えます。</p>}
+          {story && (yt || song.src === "out") && <p className="till">{all ? "1曲を歌いきると、敵がほどけます。" : whole ? "1番を歌いきると、敵がほどけます。" : "サビを歌いきると、敵がほどけます。"}</p>}
+          {song.src === "out" && <p className="till bring">伴奏と歌詞は、カラオケアプリなどで<wbr />ご用意ください。なくても歌えます。</p>}
           {(yt || song.src === "out") && <>
             {team && <DuoTip long={whole} />}
-            <p className="tip"><Headphones size={20} /><span>伴奏は、イヤホンで聴くのがいちばん。<wbr />スピーカーなら小さめに。</span></p>
-            {yt && !team && <p className="tip barsay"><AudioLines size={20} aria-hidden="true" /><span>{own ? "前に歌った声から作ったバーが出ます。" : "一度歌うと、次からは自分の歌がバーになって出ます。"}</span></p>}
+            {yt && !team && own && <p className="till">前に歌った自分の声が、バーになります。</p>}
+            <Adjust phones={ears} note={ears.on ? "" : "使わない場合は、伴奏の音を小さめにしてください"} line={yt && !whole ? <>サビは <b>{clock(drag ?? spot.at)}</b>{spot.sure ? "" : " ごろ"}</> : ""}>
+              {yt && !whole && <><label className="spotbar">サビの始まり<input type="range" min="0" max={most} step="1" value={Math.min(most, Math.round(drag ?? spot.at))} aria-valuetext={clock(drag ?? spot.at)} onChange={(e) => setDrag(+e.target.value)} onPointerUp={() => drag != null && move(drag)} onKeyUp={() => drag != null && move(drag)} /></label>
+                <small>動かした位置から再生します。サビの位置は、ほかの利用者にも共有されます。<span className="nb">送信するのは、動画のIDと秒数だけです。</span></small></>}
+            </Adjust>
           </>}
           </Roll>
           {(yt || song.src === "out") && error && <Oops text={error} onSkip={onSkip} />}
           <div className="acts">
-            {(yt || song.src === "out") && (vErr ? <button className="go" onClick={() => { setVErr(""); change({ src: "out" }); }}><Speaker size={20} />ほかの音で歌う</button> : <button className="go" onClick={start}><Mic size={20} />歌う</button>)}
-            {yt && !vErr && <button className="quietbtn" onClick={() => change({ src: "out" })}>YouTubeを使わずに歌う</button>}
-            <button className="quietbtn" onClick={() => leave(onBack)}>曲をえらび直す</button>
+            {(yt || song.src === "out") && (vErr ? <button className="go" onClick={() => { setVErr(""); change({ src: "out" }); }}><Speaker size={20} />ほかの音で歌う</button> : <button className="go" onClick={() => ears.before(start)}><Mic size={20} />歌う</button>)}
+            {yt && !vErr && <button className="quietbtn" onClick={() => change({ src: "out" })}>動画なしで歌う</button>}
+            <button className="quietbtn" onClick={() => leave(onBack)}>曲を選び直す</button>
           </div>
         </section>}
-        {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないで</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : <>伴奏だけを流して。<wbr />まわりの音を測っています。</>}</p><strong>{ui.left}</strong></section>}
-        {phase === "loud" && <section className="slip" role="alert"><h2>測定不能</h2><p>まわりの音が大きく、声と区別できません。イヤホンにするか、伴奏の音を下げて、<span className="nb">もう一度測ってください。</span></p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); run.current.cued = false; } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
+        {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないで</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : "伴奏だけを流してください。まわりの音を測ります。"}</p><strong>{ui.left}</strong></section>}
+        {phase === "loud" && <section className="slip loud" role="alert"><h2>声を測れませんでした</h2><p>まわりの音が大きく、声と区別できません。イヤホンを使うか、伴奏の音を下げて、<span className="nb">もう一度お試しください。</span></p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); run.current.cued = false; } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
         {result && <section className="slip split result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setPhase("ready"); }}>もう一度歌う</button>
-          <button onClick={() => leave(onBack)}>曲をえらび直す</button>
-          {!story && <button onClick={() => leave(onExit)}>おわる</button>}
+          <button onClick={() => leave(onBack)}>曲を選び直す</button>
+          {!story && <button onClick={() => leave(onExit)}>終わる</button>}
         </Result></section>}
         {!result && <button className="close" aria-label="戦いをやめる" onClick={() => leave(onExit)}><X /></button>}
       </div>

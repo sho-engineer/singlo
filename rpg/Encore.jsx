@@ -93,16 +93,16 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
         {phase === "sing" && <div className="singing">
           {row && <><p className="songline" style={{ "--n": widthOf(row.map((q) => q.x).join("")) }}>{row.map((q, k) => <span key={k} className={ui.pos >= q.t ? "sung" : ""}>{q.x}</span>)}</p><p className="nextline" style={{ "--n": widthOf(soon) }}>{soon || "　"}</p></>}
           <canvas ref={lane} className="voicelane" role="img" aria-label="自分の声の高さ" />
-          <div className="lanefoot"><span className={ui.on ? "on" : ""}><i style={{ width: (ui.meter || 0) * 100 + "%" }} />{ui.on ? "声が届いています" : "声を待っています"}</span><button onClick={finish}><Square size={16} />歌い終わった</button></div>
+          <div className="lanefoot"><span className={ui.on ? "on" : ""}><i style={{ width: (ui.meter || 0) * 100 + "%" }} />{ui.on ? "声が届いています" : "声を待っています"}</span><button className="early" onClick={finish}><Square size={16} />歌い終わった</button></div>
         </div>}
         {phase === "ready" && <section className="slip split">
           <div className="hd"><small>アンコール</small><h2 className="songname" style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{by && <p className="singer">{by}</p>}</div>
-          <Roll>
-            <p className="lead"><span className="nb">はじめから、終わりまで。</span><span className="nb">敵も、点数も、ありません。</span></p>
-            <p className="tip"><Headphones size={20} /><span>{own && !yt ? "伴奏と歌詞は、いつもの画面で。なしでも歌えます。" : "伴奏は、イヤホンで聴くのがいちばん。"}</span></p>
+          <Roll fit>
+            <p className="lead"><span className="nb">最初から最後まで。</span><span className="nb">敵も点数もありません。</span></p>
+            <p className="tip"><Headphones size={20} /><span>{own && !yt ? "伴奏と歌詞は、カラオケアプリなどでご用意ください。なくても歌えます。" : "伴奏はイヤホンで聴くのがおすすめです。"}</span></p>
           </Roll>
           {error && <Oops text={error} />}
-          <div className="acts"><button className="go" onClick={start}><Mic size={20} />歌う</button><button className="quietbtn" onClick={() => leave(onBack)}>もどる</button></div>
+          <div className="acts"><button className="go" onClick={start}><Mic size={20} />歌う</button><button className="quietbtn" onClick={() => leave(onBack)}>戻る</button></div>
         </section>}
         {phase === "result" && end && <section className="slip split result">
           <Roll>

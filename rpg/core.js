@@ -45,10 +45,10 @@ export const LESSONS = [
   { id: "vibrato", course: "tech", name: "ビブラート", aim: "のばす音を、一定の速さで揺らす", need: [0.6, 1.5, 3], unit: "秒" },
 ];
 export const TOLERANCE = [80, 50, 35];
-const RATIO = [0.6, 0.7, 0.75], NEAR = ["だいたい", "近い音", "ぴったり"];
+const RATIO = [0.6, 0.7, 0.75], NEAR = ["判定ゆるめ", "判定ふつう", "判定きびしめ"];
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id);
 export const listenSec = (l, level) => (l.notes ? l.notes.at(-1)[0] + l.notes.at(-1)[1] : l.hold ? l.hold[level] + 4 : 7 + level * 2);
-export const goalText = (l, level) => l.notes ? `${NEAR[level]}で${RATIO[level] * 100}%以上` : l.hold ? `${NEAR[level]}で${l.hold[level]}秒` : `${l.need[level]}${l.unit}`;
+export const goalText = (l, level) => l.notes ? [NEAR[level], `${RATIO[level] * 100}%以上`] : l.hold ? [NEAR[level], `${l.hold[level]}秒`] : [`${l.need[level]}${l.unit}`]; // 言葉の切れ目で分けて返す
 
 // お手本の音の動き（基準の音からの半音。声を出さない所は NaN）。同じ形を画面にも音にも使う
 export function modelAt(l, t, level = 0) {
@@ -98,7 +98,7 @@ export function judge(l, level, samples, base) {
     }
     const c = voiced.map((s) => fold((s.p - base) * 100)), m = mean(c);
     return { measured: true, passed: best >= l.hold[level], value: +best.toFixed(1), unit: "秒", label: "いちばん長く保てた時間",
-      advice: Math.abs(m) > tol ? `お手本より、${semi(m)}ほど${m < 0 ? "低い" : "高い"}です。お手本をもう一度聴いて、高さを合わせてから。` : "最初に息を使いすぎないように。細く、長く。" };
+      advice: Math.abs(m) > tol ? `お手本より、${semi(m)}ほど${m < 0 ? "低い" : "高い"}です。お手本をもう一度聴いて、高さを合わせましょう。` : "最初に息を使いすぎないように。細く、長く。" };
   }
   const events = detect(samples).filter((e) => e.type === l.id),
     value = l.id === "vibrato" ? events.reduce((s, e) => s + e.dur, 0) : events.length;

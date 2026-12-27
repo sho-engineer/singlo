@@ -12,10 +12,13 @@ const DONE = { word: "読めた", program: "わかった", lips: "読めた", cr
 export function Puzzle({ step, onSolve, onExit }) {
   const [seen, setSeen] = useState(null), [hint, setHint] = useState(0), [miss, setMiss] = useState(""), [open, setOpen] = useState(false);
   const Kind = { code: Code, voice: Voice, word: Word, knock: Knock, program: Program, lips: Lips, crowd: Crowd }[step.kind];
+  // 手がかりやヒントを開いたとき、その文が画面の外に出ていたら、見える所まで動かす
+  const side = useRef(), show = (q) => { const e = side.current?.querySelector(q); e?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  useEffect(() => { if (seen != null || hint) show(".hint"); }, [seen, hint]); useEffect(() => { if (miss) show(".miss"); }, [miss]);
   return (
     <div className={"rpg puzzle k-" + step.kind}>
       <Backdrop name={step.bg} />
-      <button className="close" aria-label="えらぶ画面へもどる" onClick={onExit}><X /></button>
+      <button className="close" aria-label="メニューへ戻る" onClick={onExit}><X /></button>
       <div className={"sheet" + (open ? " solved" : "")}>
         <div className="pz-main">
           <h1>{step.name}</h1>
@@ -28,7 +31,7 @@ export function Puzzle({ step, onSolve, onExit }) {
           ) : <Kind step={step} onRight={() => setOpen(true)} onWrong={setMiss} />}
         </div>
         {!open && (
-          <div className="pz-side">
+          <div className="pz-side" ref={side}>
             {miss && <p className="miss" role="status" key={miss + Math.random()}>{miss}</p>}
             <div className="looks">
               {step.look.map(([t], k) => <button key={t} aria-pressed={seen === k} onClick={() => setSeen(k)}><Search size={16} />{t}</button>)}
@@ -113,7 +116,7 @@ function Voice({ step, onRight, onWrong }) {
       if (takes.length < 3 && ctx.currentTime - t0 < 15) return;
       end();
       const r = voiceLock(takes.length < 3 ? [...takes, ...Array(3 - takes.length).fill([])] : takes, step.answer);
-      r.open ? onRight() : onWrong(r.measured ? "扉は聞いている。でも、形がちがう。" : `${takes.length}つしか聞こえなかった。1音ずつ、区切ってのばそう。`);
+      r.open ? onRight() : onWrong(r.measured ? "扉は聞いている。でも、形がちがう。" : `${takes.length}つしか聞こえなかった。1音ずつ区切ってのばそう。`);
     }, 45);
   }
   const lo = Math.min(...mids), hi = Math.max(...mids, lo + 4);
@@ -180,7 +183,7 @@ function Program({ step, onRight, onWrong }) {
     <div className="program">
       <h2>{step.board.title}</h2>
       <ol>{step.board.rows.map(([t, name], i) => <li key={i}><button aria-pressed={pick === i} onClick={() => setPick(i)}><span>{t}</span>{name ? <b>{name}</b> : <b className="blot" aria-label="黒くぬられた名前" />}</button></li>)}</ol>
-      <button className="go" disabled={pick == null} onClick={() => (pick === step.answer ? onRight() : onWrong("時間が、合わない。"))}>この人だ</button>
+      <button className="go" disabled={pick == null} onClick={() => (pick === step.answer ? onRight() : onWrong("時間が合わない。"))}>この人だ</button>
     </div>
   );
 }
@@ -216,14 +219,14 @@ function Lips({ step, onRight, onWrong }) {
     <div className="lips">
       <div className="bigmouth" role="img" aria-label={"口の動き　" + step.mouths.map((v) => ({ あ: "大きく開く", い: "横に引く", う: "小さく丸く", え: "横に広く", お: "丸く開く" })[v]).join("、")}>{k < n ? <Mouth key={k} v={step.mouths[k]} /> : <Mouth />}</div>
       <ol aria-hidden="true">{step.mouths.map((v, i) => <li key={i} className={k === i ? "now" : ""}><Mouth v={v} /></li>)}</ol>
-      <div className="picks">{step.words.map((w, i) => <button key={w} onClick={() => (i === step.answer ? onRight() : onWrong("口の形が、合わない。"))}>{w}</button>)}</div>
+      <div className="picks">{step.words.map((w, i) => <button key={w} onClick={() => (i === step.answer ? onRight() : onWrong("口の形が合わない。"))}>{w}</button>)}</div>
     </div>
   );
 }
 // 満員の客席。笑っている口は光り、ひとりだけ、光っていない
 const ROWS = 6, QUIET = [1, 3]; // うしろから2列目、左から4番目
 function Crowd({ onRight, onWrong }) {
-  const [cols] = useState(() => (tallScreen() ? 7 : 9)); // 縦の画面では、指で押せる大きさにする
+  const [cols] = useState(() => (tallScreen() || innerHeight < 421 ? 7 : 9)); // 小さい画面では、指で押せる大きさにする
   return (
     <div className="crowd" style={{ "--n": cols }} role="group" aria-label="客席">
       {Array.from({ length: ROWS }, (_, r) => <div key={r} style={{ "--r": r }}>{Array.from({ length: cols }, (_, c) => { const odd = r === QUIET[0] && c === QUIET[1], v = (r * 7 + c * 5) % 4; return (

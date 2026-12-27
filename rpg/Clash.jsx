@@ -10,10 +10,10 @@ import { Face, art, named, widthOf } from "./ui";
 const LATE = { aid: 200, counter: 640, flinch: 440, kneel: 520, lose: 520, rage: 760, ready: 260 };
 // [上の小さな文, 大きな文, 見せる長さ, 種類]。{foe} = 敵の名前、{move} = 技の名前
 const SAY = {
-  first: ["{foe}の、先制攻撃", "{move}", 1500, "bad"], hit: ["{move}", "くらった", 1100, "bad"], crit: ["{move}", "急所に、当たった", 1300, "bad"], guard: ["{move}", "声で、防いだ", 1100, "good"],
-  parry: ["{move}", "はね返した！", 1200, "best"], evade: ["{move}", "ひらりと、かわした", 1100, "good"], counter: ["{foe}の", "カウンター", 1100, "bad"], dodge: ["{foe}に", "かわされた", 900, "calm"],
-  flinch: ["{foe}が", "ひるんだ！", 1000, "best"], rage: ["{foe}が", "怒りだした", 1400, "bad"], break: ["{foe}の技を", "打ち消した！", 1000, "best"], lead: ["歌の力が、たまった", "先手を、とった", 1300, "best"],
-  stand: ["もういちど", "声が、出る", 1300, "best"], big: ["{move}", "のみこまれた", 1500, "bad"], watch: ["{foe}は", "ようすを見ている", 1000, "calm"],
+  first: ["{foe}の先制攻撃", "{move}", 1500, "bad"], hit: ["{move}", "くらった", 1100, "bad"], crit: ["{move}", "急所に当たった", 1300, "bad"], guard: ["{move}", "声で防いだ", 1100, "good"],
+  parry: ["{move}", "はね返した！", 1200, "best"], evade: ["{move}", "ひらりとかわした", 1100, "good"], counter: ["{foe}の", "カウンター", 1100, "bad"], dodge: ["{foe}に", "かわされた", 900, "calm"],
+  flinch: ["{foe}が", "ひるんだ！", 1000, "best"], rage: ["{foe}が", "怒りだした", 1400, "bad"], break: ["{foe}の技を", "打ち消した！", 1000, "best"], lead: ["歌の力がたまった", "先手をとった", 1300, "best"],
+  stand: ["もう一度", "声が出る", 1300, "best"], big: ["{move}", "のみこまれた", 1500, "bad"], watch: ["{foe}は", "様子を見ている", 1000, "calm"],
 };
 const RIGHT = 0.35, LEFT = -0.35; // 音の左右。敵は右、主人公は左
 
@@ -71,7 +71,7 @@ export class Clash {
       const ok = e.kind === "guard" || e.kind === "parry";
       say = ok ? [...LESSON.guard, 2200, "good mate"] : [LESSON.miss, say[1], 1700, "bad"]; ok ? this.coach.done("guard") : this.coach.tried("guard"); this.bout.slow = this.coach.needs("guard");
     }
-    if (e.kind === "aid") { const p = PALS[e.by]; this.say = { id: ++this.id, text: [p.name + "の", p.big], n: 0, till: now + 1700, tone: "best", by: e.by, after: { lolo: "歌の力が、たまった", riku: `${e.move || "技"}を、止めた`, ai: "声が、もどった" }[e.by] }; }
+    if (e.kind === "aid") { const p = PALS[e.by]; this.say = { id: ++this.id, text: [p.name + "の", p.big], n: 0, till: now + 1700, tone: "best", by: e.by, after: { lolo: "歌の力がたまった", riku: `${e.move || "技"}を止めた`, ai: "声が戻った" }[e.by] }; }
     if (say) this.say = { id: ++this.id, text: say.slice(0, 2).map((x) => x.replace("{foe}", this.foe).replace("{move}", e.move || "")), n: e.n || 0, till: now + say[2], tone: say[3] };
   }
   // いそがない知らせ。ほかの知らせが終わって、帯があいてから出す
@@ -95,7 +95,7 @@ export class Clash {
 export function Band({ v, hide }) {
   if (!v || hide) return null;
   const { kneel, say, warn } = v;
-  if (kneel) return <div className="keepon clash kneel" role="alert"><small>まだ、終わっていない</small><b>声を出して、立て</b><i><u style={{ width: kneel.voice * 100 + "%" }} /></i></div>;
+  if (kneel) return <div className="keepon clash kneel" role="alert"><small>まだ終わっていない</small><b>声を出して立て</b><i><u style={{ width: kneel.voice * 100 + "%" }} /></i></div>;
   if (say) return <div key={say.id} className={"keepon clash said " + say.tone + (say.by ? " aid" : "")} role="status">{say.by && <img src={art(say.by)} alt="" className={say.by} />}<div className="row"><small>{say.text[0]}</small><b>{say.text[1]}{!!say.n && <em>−{say.n}</em>}</b>{say.after && <span>{say.after}</span>}</div></div>;
   if (warn) return <div className={"keepon clash warn" + (warn.voice >= 1 ? " safe" : "")} style={{ "--left": warn.left }}><div className="row"><small>{v.foe}の</small><b>{warn.move}</b></div><i><u style={{ width: warn.voice * 100 + "%" }} /></i><p>{warn.voice >= 1 ? <><ShieldCheck size={18} aria-hidden="true" />防げる</> : warn.lesson ? <><em className="coach">ロロ</em>{LESSON.warn}</> : "声を切らすな"}</p></div>;
   return null;
@@ -108,7 +108,7 @@ export function Vital({ hero, name, lv, st, v, hue, mark, onFire }) {
   return (
     <div className={"vital" + (v?.peril ? " down" : "")}>
       <Face hero={hero} />
-      <div className="who"><b>{name}<small>Lv.{lv}</small></b><em>HP {me}<small>/{max}</small></em><i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={max} aria-valuenow={me}><s style={{ width: w }} /><u style={{ width: w }} /></i></div>
+      <div className="who" style={{ "--n": Math.max(1, widthOf(name)) }}><b><span>{name}</span><small>Lv.{lv}</small></b><em>HP {me}<small>/{max}</small></em><i role="meter" aria-label="自分のHP" aria-valuemin="0" aria-valuemax={max} aria-valuenow={me}><s style={{ width: w }} /><u style={{ width: w }} /></i></div>
       <button type="button" className={"fin" + (ready ? " ready" : "") + (mark ? " mark" : "") + (v?.point && !mark ? " point" : "")} style={{ "--c": (FINISH[hue] || FINISH.none)[1], "--p": mark ? 1 : power / 100 }} aria-disabled={!ready} aria-label={mark ? "ここからサビ" : `必殺技（歌の力 ${Math.round(power)}%）`} onClick={() => ready && onFire?.()}>
         {mark ? <Flag size={18} aria-hidden="true" /> : <Flame size={18} aria-hidden="true" />}<span>{mark ? "サビで押す" : "必殺技"}</span>
       </button>
@@ -130,4 +130,4 @@ export const Danger = ({ v }) => (v?.peril || v?.kneel ? <div className={"danger
 // 戦いの前の、向かい合う一枚
 export const Versus = ({ hero, name, foe, art: img }) => <div className="versus" role="status" aria-label={`${name} 対 ${foe}`}><div className="you"><img src={art("sing_" + hero.slice(-1))} alt="" /><b style={{ "--n": widthOf(name) }}>{name}</b></div><div className="it"><img src={art(img)} alt="" /><b style={{ "--n": widthOf(foe) }}>{foe}</b></div><strong aria-hidden="true">いざ</strong></div>;
 // 負けたとき
-export const Fell = () => <div className="fell" role="alert"><b>声を、持っていかれた</b></div>;
+export const Fell = () => <div className="fell" role="alert"><b>声を持っていかれた</b></div>;

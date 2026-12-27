@@ -9,7 +9,7 @@ import { calm } from "./rpg/later";
 import "./style.css";
 const Singlo = lazy(() => import("./main"));
 watch();
-import("./rpg/breaks").then((m) => m.start()).catch(() => {}); // 言葉の途中で折れないように（Chrome の auto-phrase は「な／ぜか」のように折ることがあるので、どのブラウザーでも同じ折り方にする）
+import("./rpg/breaks").then((m) => { m.start(); return import("./rpg/apart"); }).then((m) => m.start()).catch(() => {}); // 言葉の途中で折れないように（Chrome の auto-phrase は「な／ぜか」のように折ることがあるので、どのブラウザーでも同じ折り方にする）
 createRoot(document.getElementById("root")).render(<Safe>{/^#(singlo|remote=)/.test(location.hash) ? <Suspense fallback={null}><Singlo /></Suspense> : <main style={{ display: "contents" }}><Rpg /></main>}</Safe>);
 setTimeout(() => { try { sessionStorage.removeItem("rpgReload"); } catch { /* 数えられない端末 */ } }, 8000); // 無事に始まったら、読み直した回数を忘れる（app/index.html）
 if ("serviceWorker" in navigator) calm(() => {

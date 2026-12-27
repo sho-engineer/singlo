@@ -11,7 +11,7 @@ export function PostButton({ children, ...x }) {
   return <><button className="clipgo" onClick={() => setOn(true)}><Megaphone size={21} aria-hidden="true" />{children}</button>{on && <PostBox {...x} onClose={() => setOn(false)} />}</>;
 }
 export function PostBox({ kind, save, lv = levelOf(save.xp).level, ep = 1, song, foe, onClose }) {
-  const box = useRef(), pic = useRef(), art = useRef(null), [who, setWho] = useState(true), [out, setOut] = useState(null), [bad, setBad] = useState(false), [copied, setCopied] = useState(null), name = nameOf(save), dare = kind === "duel", sub = dare ? `「${nameIn(foe)}」に、勝った。` : "", head = headOf(kind, { lv, ep }), say = wordsOf(kind, { lv, ep, song, foe }), to = linksOf(say);
+  const box = useRef(), pic = useRef(), art = useRef(null), [who, setWho] = useState(true), [out, setOut] = useState(null), [bad, setBad] = useState(false), [copied, setCopied] = useState(null), name = nameOf(save), dare = kind === "duel", sub = dare ? `「${nameIn(foe)}」に勝った。` : "", head = headOf(kind, { lv, ep }), say = wordsOf(kind, { lv, ep, song, foe }), to = linksOf(say);
   useEffect(() => { const d = box.current; d.showModal(); hit("post"); dare && hit("duel:send"); return () => { d.open && d.close(); }; }, []);
   useEffect(() => {
     let on = true, url = "";
@@ -33,20 +33,20 @@ export function PostBox({ kind, save, lv = levelOf(save.xp).level, ep = 1, song,
       {!bad && <div className="film"><canvas ref={pic} width={W} height={H} hidden={!!out} aria-hidden="true" />{out && <img src={out.url} width={W} height={H} alt={`${sub}${head}${song ? "　うた「" + song + "」" : ""}　${who ? name + "　" : ""}レベル${lv}`} />}</div>}
       <div className="side">
         <h2 id="postbox">{dare ? "挑戦状を送る" : "みんなに知らせる"}</h2>
-        {dare && <p className="darenote">受け取った人は、リンクを開くと、<span className="nb">すぐ同じ相手と戦えます。</span></p>}
-        {!bad && <label className="toend"><input type="checkbox" checked={who} onChange={(e) => setWho(e.target.checked)} /><span>名前を、絵にのせる</span></label>}
+        {dare && <p className="darenote">リンクを開いた人は、<span className="nb">すぐに同じ相手と戦えます。</span></p>}
+        {!bad && <label className="toend"><input type="checkbox" checked={who} onChange={(e) => setWho(e.target.checked)} /><span>画像に名前を入れる</span></label>}
         <div className="acts">
-          {out?.share && <button className="go" onClick={send}><Share2 size={20} />アプリをえらんで送る</button>}
+          {out?.share && <button className="go" onClick={send}><Share2 size={20} />アプリを選んで送る</button>}
           <div className="pair">
-            <a className="plainbtn" href={to.x} target="_blank" rel="noopener noreferrer" onClick={() => hit("post:x")}><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3 3h4.6l4.7 6.5L17.9 3h2.6l-7 8.2L21 21h-4.6l-5-6.9L5.4 21H2.8l7.4-8.6zM6.8 5l9.7 14h1.7L8.5 5z" fill="currentColor" /></svg>X に書く</a>
+            <a className="plainbtn" href={to.x} target="_blank" rel="noopener noreferrer" onClick={() => hit("post:x")}><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3 3h4.6l4.7 6.5L17.9 3h2.6l-7 8.2L21 21h-4.6l-5-6.9L5.4 21H2.8l7.4-8.6zM6.8 5l9.7 14h1.7L8.5 5z" fill="currentColor" /></svg>X に投稿</a>
             {dare ? <a className="plainbtn" href={to.line} target="_blank" rel="noopener noreferrer" onClick={() => hit("post:line")}><MessageCircle size={20} />LINE</a>
             : <a className="plainbtn" href={to.fb} target="_blank" rel="noopener noreferrer" onClick={() => hit("post:fb")}><b className="f" aria-hidden="true">f</b>Facebook</a>}
           </div>
           {dare && <button className="plainbtn" onClick={copy} aria-live="polite">{copied ? <Check size={20} /> : <Link size={20} />}{copied ? "コピーしました" : "リンクをコピー"}</button>}
           {copied === false && <p className="rawlink">{say.url}</p>}
-          {out && <a className="plainbtn" href={out.url} download="sabidorobou.jpg" onClick={() => hit("post:save")}><Download size={20} />絵を保存する</a>}
+          {out && <a className="plainbtn" href={out.url} download="sabidorobou.jpg" onClick={() => hit("post:save")}><Download size={20} />画像を保存</a>}
         </div>
-        {dare ? <p className="fine">送る画面が開くだけです。<span className="nb">勝手には送りません。</span></p> : <p className="fine">投稿する画面が開くだけです。<span className="nb">勝手に投稿はしません。</span><br />X と Facebook で絵もつけるときは、<span className="nb">先に絵を保存してください。</span></p>}
+        {dare ? <p className="fine">送信画面が開くだけで、<span className="nb">自動では送信されません。</span></p> : <p className="fine">投稿画面が開くだけで、<span className="nb">自動では投稿されません。</span><br /><span className="nb">画像を付けるには、</span><span className="nb">先に画像を保存してください。</span></p>}
       </div>
     </dialog>
   );

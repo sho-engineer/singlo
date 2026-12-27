@@ -14,9 +14,9 @@ export function outside(href, u = ua()) {
 export const byHand = (u = ua()) => `画面のすみの「…」から、「${ios(u) ? "Safari" : "ブラウザ"}で開く」を選んでください。`;
 export function micWhy(e, u = ua()) {
   const app = inApp(u), name = e?.name || "";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "マイクが、見つかりません。マイクかイヤホンをつないで、もう一度押してください。";
-  if (name === "NotReadableError" || name === "AbortError") return "ほかのアプリが、マイクを使っているようです。通話や録音を閉じて、もう一度押してください。";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "マイクが見つかりません。マイクかイヤホンを接続して、もう一度押してください。";
+  if (name === "NotReadableError" || name === "AbortError") return "ほかのアプリがマイクを使っているようです。通話や録音を終了して、もう一度押してください。";
   if (app) return `${app === "アプリ" ? "アプリ" : app}の中では、マイクを使えないことがあります。${byHand(u)}`;
-  if (name === "NotAllowedError" || name === "SecurityError") return `マイクが、止められています。アドレスの左の印を押して、${ios(u) ? "「Webサイトの設定」で、" : droid(u) ? "「権限」で、" : ""}マイクを「許可」にしてください。`;
+  if (name === "NotAllowedError" || name === "SecurityError") return `マイクの使用が許可されていません。アドレスの左にあるアイコンを押して、${ios(u) ? "「Webサイトの設定」で、" : droid(u) ? "「権限」で、" : ""}マイクを「許可」にしてください。`;
   return "マイクを使えません。ブラウザのマイク許可を確認してください。";
 }

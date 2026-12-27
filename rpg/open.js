@@ -48,7 +48,7 @@ export class Phraser {
 // 敵は倒すたびに次が来る。弱点を突くと1.25倍
 export const WAVES = [
   { id: "plain", name: "はぐれノイズ", weak: "落ち着いた、なめらかな声", hit: (r) => r.steady },
-  { id: "guard", name: "殻のノイズ", weak: "のばす音で、殻が割れる", hit: (r) => r.long },
+  { id: "guard", name: "殻のノイズ", weak: "のばす音で殻が割れる", hit: (r) => r.long },
   { id: "swift", name: "早口のノイズ", weak: "音を切らさず、いくつもつなぐ", hit: (r) => r.notes >= 6 },
   { id: "wide", name: "うねりのノイズ", weak: "高い音と低い音を行き来する", hit: (r) => r.span >= 7 },
 ];

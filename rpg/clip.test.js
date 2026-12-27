@@ -4,8 +4,8 @@ import { SEC, VOICE, TYPES, colorAt, loudAt, typeOf } from "./clip.js";
 const m = { sec: 13, wave: Array.from({ length: 64 }, (_, i) => (i > 20 && i < 30 ? 0 : 0.7)) };
 assert.equal(VOICE + m.sec, SEC, "歌声は、動画の終わりまで入る");
 for (const x of [m, null, { sec: 4, wave: Array(64).fill(0) }]) {
-  let was = 0; for (let t = 0; t <= SEC; t += 0.05) { const c = colorAt(t, x); assert(c >= was - 1e-9 && c >= 0 && c <= 1, "色は、もどる一方で、消えない"); was = c; }
-  assert.equal(colorAt(VOICE, x), 0, "歌う前は、色がない"); assert.equal(colorAt(SEC, x), 1, "おわりには、ぜんぶもどる");
+  let was = 0; for (let t = 0; t <= SEC; t += 0.05) { const c = colorAt(t, x); assert(c >= was - 1e-9 && c >= 0 && c <= 1, "色は、戻る一方で、消えない"); was = c; }
+  assert.equal(colorAt(VOICE, x), 0, "歌う前は、色がない"); assert.equal(colorAt(SEC, x), 1, "おわりには、ぜんぶ戻る");
 }
 const at = (i) => VOICE + (i / 64) * m.sec, gain = (a, b) => colorAt(at(b), m) - colorAt(at(a), m);
 assert(gain(12, 18) > gain(22, 28) * 3, "声の出ているところで、色がひろがる");

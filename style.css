@@ -1,3 +1,4 @@
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhoneを横にしたとき、文字が勝手に大きくならない */
 * {
   box-sizing: border-box;
 }
@@ -56,10 +57,12 @@ button {
   border-radius: 14px;
   font-weight: 700;
 }
-button:hover {
-  transform: translateY(-2px);
-  filter: brightness(0.94);
-  background-color: #9283ef16;
+@media (hover: hover) {
+  button:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.94);
+    background-color: #9283ef16;
+  }
 }
 svg {
   flex: none;

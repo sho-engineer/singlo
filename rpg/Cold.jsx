@@ -77,12 +77,12 @@ export function Cold({ hero, onDone }) {
       {at === "wait" ? <Coming /> : <Stage read={() => view.current} api={scene} names={["noise", "stage-shop", "sing_" + hero.slice(-1)]} />}
       {asks && <div className="cry" key={at}>
         <h2>{at === "call" ? "声を出して" : "もう一度"}</h2>
-        {ear === "on" ? <i className="fill" style={{ "--w": fill }} role="img" aria-label="声が、たまっている" /> : null}
-        <p role={error ? "alert" : undefined}>{told(error || (ear === "on" ? "「あー」だけで、届く。" : at === "call" ? "小さな声で、だいじょうぶ。録音はしません。" : ""))}</p>
-        <div className="acts">{ear !== "on" && !error && at === "call" && <button className="go" disabled={ear === "ask"} onClick={listen}><Mic size={20} />声を出す</button>}<button className={ear === "on" || (at === "call" && !error) ? "quietbtn" : "go"} onClick={land}>{at === "call" ? "声を出さずに、立ち向かう" : "力をこめる"}</button></div>
+        {ear === "on" ? <i className="fill" style={{ "--w": fill }} role="img" aria-label="声がたまっている" /> : null}
+        <p role={error ? "alert" : undefined}>{told(error || (ear === "on" ? "「あー」だけで届く。" : at === "call" ? "小さな声で大丈夫です。録音はしません。" : ""))}</p>
+        <div className="acts">{ear !== "on" && !error && at === "call" && <button className="go" disabled={ear === "ask"} onClick={listen}><Mic size={20} />声を出す</button>}<button className={ear === "on" || (at === "call" && !error) ? "quietbtn" : "go"} onClick={land}>{at === "call" ? "声を出さずに立ち向かう" : "力をこめる"}</button></div>
       </div>}
-      {at === "white" ? <button className="after" onClick={() => leave("end")} aria-label="すこし、前のこと。押すと、先へ進む"><span>すこし、前のこと。</span></button>
-        : at !== "wait" && at !== "rise" && <button className="skipall" onClick={() => leave("skip")}><FastForward size={17} aria-hidden="true" />とばす</button>}
+      {at === "white" ? <button className="after" onClick={() => leave("end")} aria-label="すこし、前のこと。押すと先へ進む"><span>すこし、前のこと。</span></button>
+        : at !== "wait" && at !== "rise" && <button className="skipall" onClick={() => leave("skip")}><FastForward size={17} aria-hidden="true" />飛ばす</button>}
     </div>
   );
 }

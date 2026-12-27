@@ -1,4 +1,4 @@
-// ふたりで歌う: スマホ1台を、交代で使う。どちらが上手いかは比べず、声をつないで、いっしょに倒す
+// ふたりで歌う: スマホ1台を交代で使う使う。どちらが上手いかは比べず、声をつないで、いっしょに倒す
 // だれの声かは、聞き分けていない。画面に出た人が歌う、というふたりの約束で進む（画面にも、そう書く）
 import { nameOf } from "./hero.js";
 export const FRIEND = "ともだち", JOIN = 2, BATON = 1.25; // JOIN = ふたりで歌うところ、BATON = 交代したすぐあとの声が、よく届く分
@@ -15,7 +15,7 @@ export function partsOf(secs) {
 }
 export const passesOf = (who) => who.filter((w, i) => i && w !== who[i - 1]).length;
 
-// 自分の歌: 歌った秒を数えて、息つぎの切れ目で交代する。サビだけなら、ひとりずつ歌ってから、ふたりで。はじめから歌うなら、サビでふたりになり、また交代にもどる
+// 自分の歌: 歌った秒を数えて、息つぎの切れ目で交代する。サビだけなら、ひとりずつ歌ってから、ふたりで。はじめから歌うなら、サビでふたりになり、また交代に戻る
 export class Relay {
   constructor({ long = false } = {}) { Object.assign(this, { long, who: 0, last: 0, sang: 0, passes: 0, made: 0, fresh: false }); }
   get need() { return this.who === JOIN ? (this.long ? 16 : Infinity) : this.long ? 14 : 8; }

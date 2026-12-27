@@ -26,6 +26,7 @@ export function actorAt(lines, i, end) {
   if (INSIDE[bg]?.includes(who)) return null;
   return who === "mio" && end && bg === "roof" ? "mio2" : who;
 }
+const toEnd = (e) => { if (e) e.scrollTop = e.scrollHeight; }; // 読んだ文は、いちばん新しいところから見せる
 export function Story({ step, name, named = true, hero, song, clues, rain, tune, onName, onClue, onDone, onExit }) {
   const [i, setI] = useState(0), [calling, setCalling] = useState(named ? name : ""), [sure, setSure] = useState(""), /* 名乗った名前。もう一度たしかめている間だけ入る */ [typed, setTyped] = useState({ n: 0 }), [reply, setReply] = useState(null), [fresh, setFresh] = useState(null), [log, setLog] = useState(false), [sound, setSound] = useState(amb.on);
   const lines = step.lines, line = lines[i], [who, , act = {}] = line, info = { name, hero, song }, text = sure ? act.name.replaceAll("{name}", sure) : reply ? reply.replaceAll("{name}", name) : textOf(line, info), gone = useRef(false);
@@ -68,7 +69,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
     return () => removeEventListener("keydown", k);
   });
   // 名前を聞かれる行（name）。まだ名乗っていない人が場面を飛ばしたら、そこまで進んで止まる。もう一度飛ばせば、はじめの名前のまま進む
-  // 名乗ったあと、聞き返される。「はい」で決まり、「書きなおす」で、書いた名前のままもどる
+  // 名乗ったあと、聞き返される。「はい」で決まり、「書き直す」で、書いた名前のまま戻る
   const answer = (e) => { e.preventDefault(); setSure(calling.trim() || HERO_NAME[hero]); }, settle = () => { onName(sure); setSure(""); setI(i + 1); };
   function skip() {
     if (sure) onName(sure);
@@ -90,7 +91,7 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
         <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet, music); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
         <button aria-label="読んだ文を見る" onClick={() => setLog(!log)}><ScrollText size={19} /></button>
         <button aria-label="場面を飛ばす" onClick={skip}><FastForward size={18} /><span>場面を飛ばす</span></button>
-        <button aria-label="えらぶ画面へもどる" onClick={onExit}><X size={20} /></button>
+        <button aria-label="メニューへ戻る" onClick={onExit}><X size={20} /></button>
       </div>
       {fresh && <p className="found" role="status"><NotebookPen size={17} />手帳に書きとめた「{CLUES[fresh][0]}」</p>}
       {ask && <div className="asks">{act.ask.map(([a, b, m]) => <button key={a} onClick={() => setReply(b)}>{(hero === "hero_m" && m) || a}</button>)}</div>}
@@ -98,13 +99,13 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
         <label><span>名前</span><input value={calling} maxLength={8} placeholder={HERO_NAME[hero]} autoComplete="off" enterKeyHint="done" onChange={(e) => setCalling(e.target.value)} /></label>
         <button>「{calling.trim() || HERO_NAME[hero]}です」</button>
       </form>}
-      {checking && <div className="asks sure"><button onClick={settle}>「はい」</button><button onClick={() => setSure("")}>書きなおす</button></div>}
+      {checking && <div className="asks sure"><button onClick={settle}>「はい」</button><button onClick={() => setSure("")}>書き直す</button></div>}
       <div className={"talkbox" + (speaker ? " by-" + speaker : " narr")} onClick={tap}>
         {label && <b className={"nm " + speaker}>{label}</b>}
         <p aria-live="polite" aria-label={text}>{quiet ? text : <><span>{text.slice(0, shown)}</span><span className="rest" aria-hidden="true">{text.slice(shown)}</span></>}</p>
         {full && !ask && !naming && !checking && !act.cut && <ChevronDown className="more" size={22} />}
       </div>
-      {log && <div className="veil" onClick={tap}><section className="slip backlog" role="dialog" aria-label="読んだ文">{lines.slice(0, i + 1).filter((l) => l[1]).map((l, k) => <p key={k}><b>{l[0] === "me" ? name : WHO[l[0]] || ""}</b><span>{textOf(l, info)}</span></p>)}</section></div>}
+      {log && <div className="veil" onClick={tap}><section className="slip backlog" role="dialog" aria-label="読んだ文" ref={toEnd}>{lines.slice(0, i + 1).filter((l) => l[1]).map((l, k) => <p key={k}><b>{l[0] === "me" ? name : WHO[l[0]] || ""}</b><span>{textOf(l, info)}</span></p>)}</section><small className="tapclose">押すと閉じます</small></div>}
     </div>
   );
 }

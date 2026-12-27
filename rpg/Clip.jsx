@@ -1,4 +1,4 @@
-// 15秒の予告編をつくる画面。歌声と町の絵から、この端末の中で動画を組み立てる。保存するかどうかは、本人が決める
+// 15秒の予告編を作る画面。歌声と町の絵から、この端末の中で動画を組み立てる。保存するかどうかは、本人が決める
 import React, { useEffect, useRef, useState } from "react";
 import { Clapperboard, Download, RotateCcw, Share2, X } from "lucide-react";
 import { SEC, W, H, canShoot, chime, draw, filmed, shoot, stock } from "./clip";
@@ -8,7 +8,7 @@ import { amb } from "./amb";
 import { hit, once } from "./tally";
 import { STEPS } from "./story";
 
-const WHY = { hidden: "画面が隠れたので、止めました。15秒のあいだ、このまま開いておいてください。", fail: "動画を、つくれませんでした。もう一度ためしてください。", never: "この端末では、うまくつくれないようです。スマホの画面録画なら、残せます。" };
+const WHY = { hidden: "画面が切り替わったため、作成を中止しました。完成するまでの15秒間は、この画面を開いたままにしてください。", fail: "動画を作成できませんでした。もう一度お試しください。", never: "この端末では動画を作成できないようです。スマートフォンの画面録画をご利用ください。" };
 // take = 歌声（ないときは、ゲームの曲でつくる）
 export function ClipButton({ take, save, ep, children }) {
   const [on, setOn] = useState(false);
@@ -43,19 +43,19 @@ export function ClipBox({ take, save, ep = 1, onClose }) {
       <button className="shut" aria-label="閉じる" onClick={onClose}><X size={24} /></button>
       <div className="film">
         <canvas ref={pic} width={W} height={H} hidden={step === "done"} aria-hidden="true" />
-        {step === "done" && <video src={film.url} poster={film.face} controls playsInline loop aria-label="できあがった予告編" />}
+        {step === "done" && <video src={film.url} poster={film.face} controls playsInline loop aria-label="完成した予告編" />}
         {step === "roll" && <i aria-hidden="true"><u ref={bar} /></i>}
       </div>
       <div className="side">
-        <h2 id="clipbox">{step === "done" ? "予告編が、できました" : step === "roll" ? "撮影中" : "十五秒の予告編"}</h2>
-        {step === "roll" ? <p role="status">{SEC}秒、このまま待ってください。</p> : step === "done" ? <p>{mine ? "あなたの歌声で、町に色がもどりました。" : "ゲームの曲で、つくりました。"}</p>
-          : <p>{take ? "あなたの歌声で、町に色がもどっていく動画をつくります。" : "ゲームの曲で、町に色がもどっていく動画をつくります。"}</p>}
+        <h2 id="clipbox">{step === "done" ? "予告編が完成しました" : step === "roll" ? "撮影中" : "15秒の予告編"}</h2>
+        {step === "roll" ? <p role="status">{SEC}秒ほど、このままお待ちください。</p> : step === "done" ? <p>{mine ? "あなたの歌声で、町に色が戻りました。" : "ゲームの曲で作りました。"}</p>
+          : <p>{take ? "あなたの歌声で、町に色が戻っていく動画を作ります。" : "ゲームの曲で、町に色が戻っていく動画を作ります。"}</p>}
         {why && <p className="why" role="alert">{why}</p>}
         <div className="acts">
-          {(step === "load" || step === "ready") && <button className="go" disabled={step === "load"} onClick={go}><Clapperboard size={22} />つくる</button>}
-          {step === "done" && <>{film.share && <button className="go" onClick={send}><Share2 size={20} />送る・保存する</button>}<a className={film.share ? "plainbtn" : "go"} href={film.url} download={film.file.name} onClick={() => hit("clip:out")}><Download size={20} />この端末に保存</a><button className="quietbtn" onClick={go}><RotateCcw size={17} />撮りなおす</button></>}
+          {(step === "load" || step === "ready") && <button className="go" disabled={step === "load"} onClick={go}><Clapperboard size={22} />作る</button>}
+          {step === "done" && <>{film.share && <button className="go" onClick={send}><Share2 size={20} />共有・保存する</button>}<a className={film.share ? "plainbtn" : "go"} href={film.url} download={film.file.name} onClick={() => hit("clip:out")}><Download size={20} />この端末に保存</a><button className="quietbtn" onClick={go}><RotateCcw size={17} />作り直す</button></>}
         </div>
-        {step !== "roll" && <p className="fine">動画は、この端末の中だけでつくります。<span className="nb">どこにも送りません。</span>{take && <><br />ネットに出すときは、<span className="nb">歌った曲の権利と、</span><span className="nb">投稿先のきまりを</span><span className="nb">確かめてください。</span></>}</p>}
+        {step !== "roll" && <p className="fine">動画はこの端末の中で作ります。<span className="nb">外部には送信しません。</span>{take && <><br />インターネットに投稿するときは、<span className="nb">曲の権利と</span><span className="nb">投稿先の規約を</span><span className="nb">ご確認ください。</span></>}</p>}
       </div>
     </dialog>
   );
