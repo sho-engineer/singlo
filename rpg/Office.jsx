@@ -8,6 +8,12 @@ const LANG = { ja: "日本語", en: "英語", zh: "中国語", tl: "タガログ
 const ITEM = { deck: "カセットデッキ（登場人物）", clock: "止まった時計", tv: "モニター（遊び方）", lolo: "ロロと話す", note: "ノートを開く", photo: "仲間の写真", window: "窓の外", remote: "各話のあらすじ", dojo: "歌の道場", tag: "店の札" };
 const STEPS = [["view", "開いた"], ["move", "歩き出した"], ["town", "町に着いた"], ["room", "店に入った"], ["voice", "声を貸す場面"], ["end", "最後の題名まで"]], STAY = [["stay:s10", "10秒未満"], ["stay:s30", "10〜30秒"], ["stay:s60", "30秒〜1分"], ["stay:s180", "1〜3分"], ["stay:s999", "3分以上"]];
 const GOALS = [["end", "最後まで見た"], ["lit", "声を届けた"], ["note", "ノートに書いた"]];
+const ask = (body) => fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json", "x-office": "1" }, body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// 応援してくれた人の名前: 読んでから、のせる
+function Cheers() {
+  const [names, setNames] = useState(null), [bad, setBad] = useState(false), go = async (b) => { const x = await ask(b); setBad(!x); if (x) setNames(x.names); }; useEffect(() => { go({ do: "names" }); }, []);
+  return <section><h2>応援してくれた人の名前</h2><p className="sub">「のせる」を押すと、ゲームのエンディングと応援のページに出ます。だれかの本名、いやな言葉、宣伝は外してください。</p>{bad && <p className="error" role="alert">読めませんでした。</p>}{names && !names.length && <p>まだありません。</p>}<ul className="mails">{(names || []).map((x) => <li key={x.id}><div><b>{x.name}</b>{x.big && <em>とくべつ応援</em>}<br /><small>{x.ok ? "のせています" : "まだのせていません"}</small></div>{!x.ok && <button onClick={() => go({ do: "judge", id: x.id, ok: true })}>のせる</button>}<button onClick={() => confirm(`「${x.name}」を外しますか？`) && go({ do: "judge", id: x.id, ok: false })}>外す</button></li>)}</ul></section>;
+}
 const MSG = { 401: "鍵がちがいます。", 429: "しばらくしてから試してください。" };
 
 function Days({ days }) {
@@ -41,7 +47,7 @@ function Stats({ all, game, errs, span, setSpan }) {
       <Split title="どこから来たか" dim="src" names={SRC} n={n} note="リンクの最後に ?from=好きな名前 を付けると、その名前で分かれます（半角英数字）。" />
       <Split title="言葉" dim="lang" names={LANG} n={n} />
       <Split title="端末" dim="dev" names={DEV} n={n} />
-      <Split title="はじめてか、もう一度か" dim="seen" names={SEEN} n={n} />
+      <Split title="はじめてか、2回目以降か" dim="seen" names={SEEN} n={n} />
       <Bars title="見ていた時間" note="開いてから、最初に画面を離れるまで。" rows={STAY.map(([k, t]) => [t, v(k), ""])} />
       <Bars title="そのほか" rows={[["声・ハミングで届けた", v("lit:mic"), ""], ["長押しで届けた", v("lit:hold"), ""], ["1タップで届けた", v("lit:tap"), ""], ["感想を書いた", v("note:say"), ""], ["質問した", v("note:ask"), ""], ["赤ペンを送った", v("note:words"), ""], ["言葉を変えた", v("tune"), ""], ["音を消した", v("mute"), ""], ["スキップした", v("skip"), ""]]} />
     </div>
@@ -52,7 +58,7 @@ const post = (body) => fetch("/api/office", { method: "POST", headers: { "Conten
 const device = () => (/iPhone/.test(navigator.userAgent) ? "iPhone" : /iPad/.test(navigator.userAgent) ? "iPad" : /Android/.test(navigator.userAgent) ? "Android" : /Mac/.test(navigator.userAgent) ? "Mac" : /Windows/.test(navigator.userAgent) ? "Windows" : "端末"), when = (t) => new Date(t).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 // 入口の管理: 登録した端末、追加の受付、最近入った記録
 function Doors({ onOut }) {
-  const [d, setD] = useState(null), [msg, setMsg] = useState(""), ask = async (b) => { const r = await post(b).catch(() => null); if (r?.ok) { setD(await r.json()); setMsg(""); } else setMsg("できませんでした。もう一度入り直してください。"); };
+  const [d, setD] = useState(null), [msg, setMsg] = useState(""), ask = async (b) => { const r = await post(b).catch(() => null); if (r?.ok) { setD(await r.json()); setMsg(""); } else setMsg("操作できませんでした。もう一度入り直してください。"); };
   useEffect(() => { ask({ do: "devices" }); }, []);
   return <div className="doors">{msg && <p className="error" role="alert">{msg}</p>}{d && <><section><h2>入れる端末</h2><ul className="mails">{d.devices.map((x) => <li key={x.id}><div><b>{x.name}</b>{x.me && <em>この端末</em>}<br /><small>最後に入った {when(x.last || x.at)}</small></div>{!x.me && <button onClick={() => confirm(`${x.name} を外しますか？　すぐに入れなくなります。`) && ask({ do: "remove", id: x.id })}>外す</button>}</li>)}</ul>
       {d.until ? <p role="status"><b>受付中</b>（{when(d.until)} まで）。追加する端末でこのページを開き、鍵を入れて登録してください。1台登録すると閉まります。</p> : <><p className="sub">ふだんは、鍵を知っていても新しい端末は登録できません。</p><button onClick={() => ask({ do: "allow" })}>端末を追加できるようにする（10分だけ）</button></>}</section>
@@ -69,11 +75,11 @@ export function Office({ start }) {
     else { const k = await navigator.credentials.get({ publicKey: { challenge, rpId: rp, allowCredentials: ids.map((id) => ({ type: "public-key", id: IN(id) })), userVerification: "required", timeout: 120000 } }); r = await post({ do: "enter", id: OUT(k.rawId), client: OUT(k.response.clientDataJSON), auth: OUT(k.response.authenticatorData), sig: OUT(k.response.signature) }); if (r.status === 401) return setMsg("この端末は登録されていません。"); }
     if (!r.ok) return setMsg(MSG[r.status] || "登録できませんでした。もう一度試してください。"); setKey(""); setFirst(false); await load();
   } catch (e) { setMsg(e?.name === "NotAllowedError" ? "取り消されたか、時間切れです。もう一度試してください。" : "このブラウザでは使えません。Safari か Chrome の新しい版で開いてください。"); } finally { setBusy(false); } };
-  const TABS = [["stats", "集計"], ["feedback", `届いた声 ${box.items.length + box.words.length + box.polls.length}`], ["doors", "入口"]];
+  const TABS = [["stats", "集計"], ["feedback", `届いた声 ${box.items.length + box.words.length + box.polls.length}`], ["cheers", "応援"], ["doors", "入口"]];
   return <div className="office"><header><h1>運営の部屋</h1>{open && <button onClick={load}>更新</button>}</header>
     {!open ? <main className="gate"><form onSubmit={(e) => { e.preventDefault(); pass(true); }}>{msg && <p className="error" role="alert">{msg}</p>}
       {ready === "off" ? <p>まだ使えません。Vercel に FEEDBACK_KEY（16文字以上）と、保存先の Redis を設定してください。</p> : ready && <>{!first && <button type="button" className="go" disabled={busy} onClick={() => pass(false)}>Face ID・指紋で入る</button>}
         <details open={first}><summary>{first ? "最初の端末を登録する" : "この端末をはじめて使う"}</summary><p className="sub">鍵を入れると、この端末の Face ID・指紋・暗証番号で入れるようになります。{first && "最初に登録した端末が、この部屋の持ち主になります。"}</p><label>運営の鍵<input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} /></label><button className={first ? "go" : ""} disabled={!key || busy}>この端末を登録する</button></details></>}</form></main> :
-      <main><nav aria-label="表示">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} game={game} errs={errs} span={span} setSpan={setSpan} /> : tab === "doors" ? <Doors onOut={() => { setOpen(false); go("stats"); }} /> : <Inbox box={box} />}</main>}
+      <main><nav aria-label="表示">{TABS.map(([k, t]) => <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{t}</button>)}</nav>{msg && <p className="error" role="alert">{msg}</p>}{tab === "stats" ? <Stats all={days} game={game} errs={errs} span={span} setSpan={setSpan} /> : tab === "doors" ? <Doors onOut={() => { setOpen(false); go("stats"); }} /> : tab === "cheers" ? <Cheers /> : <Inbox box={box} />}</main>}
   </div>;
 }

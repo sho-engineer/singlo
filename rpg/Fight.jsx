@@ -46,7 +46,7 @@ import { Roll, art, named, widthOf, heldOf } from "./ui";
 const MUTE = true; // 伴奏が消える時間に、公式プレーヤーの消音（mute / unMute）を使う。false にすると、動画には触れず「声を切らさない」戦いだけになる
 const LAG = 0.12; // マイクの遅れの見当（秒）
 const RANK = { easy: 1, normal: 2, hard: 3 };
-const WEAK = { noise: "plain", "foe-pair": "wide", "foe-horn": "guard", "foe-rope": "swift", "foe-cymbal": "guard", "foe-eight": "swift", "foe-jelly": "plain", "foe-hand": "wide", "foe-lips": "plain" };
+const WEAK = { noise: "plain", "foe-thirty": "plain", "foe-pair": "wide", "foe-horn": "guard", "foe-rope": "swift", "foe-cymbal": "guard", "foe-eight": "swift", "foe-jelly": "plain", "foe-hand": "wide", "foe-lips": "plain" };
 const total = (notes) => notes.reduce((s, n) => s + n.len, 0), avg = (a) => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : 0.5);
 
 export function Fight({ step, duo, level = "normal", save, song: given, onEnd, onWon, onExit, onBack, onSkip }) {
@@ -137,6 +137,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     if (!whole) go.before = true;
     let wave = 0, foe = foeOf(0), hp = story ? startHp : foe.hp, note = null, next = 0, id = 0, last = 0, begun = false, fell = 0,
       chorus = false, rose = -1e5, charge = 0, hush = null, soon = 0, sung = 0, rest = 0, hushes = 0, kept = 0, held = false, clear = false, near = null, nearAt = 0, count = null, dumb = 0, telop = performance.now(), heart = feelOf(foe, hp / foe.hp), truth = null, seenAt = 0, cutEnd = 0;
+    if (pal !== "lolo") new Image().src = art(pal + "_aid"); // かけつける絵を、先に読む
     const bout = new Bout({ st, attack: foe.attack, moves: step?.moves || TRICKS[foe.id], big: step?.big, rank, boss: !!step?.boss, help: save.help?.[step?.id], endless: !story, gentle: step?.gentle, loose: true, pal, pace: paceOf({ long: whole, all, free: !story }), force: forceOf({ all, sung: total }) }),
       clash = new Clash({ bout, se, scene: () => scene.current, foe: foe.name }), shown = {};
     clash.hint = () => !(asks && !chorus);
@@ -194,7 +195,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       scene.current?.play(s.special ? "magic" : "attack");
       se.play(b.crit ? "crit" : b.damage >= 95 ? "hit3" : b.damage >= 50 ? "hit2" : "hit1", { pan: 0.35 });
       const cut = hit(b.damage), saved = hp > 0 && cut < b.damage * 0.4; if (hp && cut > 0 && !saved) clash.landed();
-      show(saved ? { id: ++id, grade: "yellow", power: b.damage, text: "とどめの力をためた" } : { id: ++id, grade: gradeOf(p.score), power: cut, crit: b.crit, text: baton ? "バトンがつながった" : before ? "声がたまる" : tie.power > 1 && p.score >= 0.45 ? "よく届いた" : weak ? "弱点に響いた" : p.move < 1 ? "もっとメロディを" : p.score >= 0.45 ? PRAISE[p.best] : "まだ遠い" });
+      show(saved ? { id: ++id, grade: "yellow", power: b.damage, text: "とどめの力をためた" } : { id: ++id, grade: gradeOf(p.score), power: cut, crit: b.crit, text: baton ? "バトンがつながった" : before ? "声がたまった" : tie.power > 1 && p.score >= 0.45 ? "よく届いた" : weak ? "弱点に響いた" : p.move < 1 ? "メロディをつけて" : p.score >= 0.45 ? PRAISE[p.best] : "まだ遠い" });
     }
     // 必殺技: 歌の力が満ちたら、いつでも。サビの場所がまだはっきりしない歌では、サビに入った合図にもなる
     r.fire = () => {
@@ -369,7 +370,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
         {phase === "ready" && !ears.ask && <section className="slip split">
           <div className="hd"><small>{story ? step.enemy + "との戦い" : "好きな曲で戦う"}</small><h2 className={widthOf(song.title) > 10 ? "songname long" : "songname"} style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{song.by && <p className="singer">{song.by}</p>}</div>
           <Roll fit>
-          {startHp < full && <p className="carry">前に歌った分は残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
+          {startHp < full && <p className="carry">前回与えたダメージは残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
           {!yt && <div className="levels" role="group" aria-label="伴奏">
             <button aria-pressed={song.src === "yt"} onClick={() => { change({ src: "yt" }); setFind(!song.video); }}><Video size={20} />YouTube<small>この画面で流す</small></button>
             <button aria-pressed={song.src === "out"} onClick={() => { change({ src: "out" }); setFind(false); }}><Speaker size={20} />ほかの音<small>アプリ・楽器など</small></button>
@@ -378,13 +379,13 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
           {(yt || song.src === "out") && <div className={"levels span" + (story ? " three" : "")} role="group" aria-label="歌う長さ">
             <button aria-pressed={!whole} onClick={() => long("sabi")}>サビだけ<small>{yt ? (length || spot.sure || shared || song.near ? clock(Math.max(0, spot.at - spot.lead)) + "から流れる" : "サビの少し前から") : "サビから歌う"}</small></button>
             {story && <button aria-pressed={size === "one"} onClick={() => long("one")}>1番だけ<small>はじめから</small></button>}
-            <button aria-pressed={size === "all"} onClick={() => long("all")}>1曲ぜんぶ<small>{length > 60 && yt ? `約${Math.round(length / 60)}分` : "はじめから"}</small></button>
+            <button aria-pressed={size === "all"} onClick={() => long("all")}><span className="long1">1曲<wbr />まるごと</span><small>{length > 60 && yt ? `約${Math.round(length / 60)}分` : "はじめから"}</small></button>
           </div>}
-          {story && (yt || song.src === "out") && <p className="till">{all ? "1曲を歌いきると、敵がほどけます。" : whole ? "1番を歌いきると、敵がほどけます。" : "サビを歌いきると、敵がほどけます。"}</p>}
+          {story && (yt || song.src === "out") && <p className="till">{all ? "1曲を歌いきると、敵を倒せます。" : whole ? "1番を歌いきると、敵を倒せます。" : "サビを歌いきると、敵を倒せます。"}</p>}
           {song.src === "out" && <p className="till bring">伴奏と歌詞は、カラオケアプリなどで<wbr />ご用意ください。なくても歌えます。</p>}
           {(yt || song.src === "out") && <>
             {team && <DuoTip long={whole} />}
-            {yt && !team && own && <p className="till">前に歌った自分の声が、バーになります。</p>}
+            {yt && !team && own && <p className="till">前に歌った自分の歌声が、お手本のバーになります。</p>}
             <Adjust phones={ears} note={ears.on ? "" : "使わない場合は、伴奏の音を小さめにしてください"} line={yt && !whole ? <>サビは <b>{clock(drag ?? spot.at)}</b>{spot.sure ? "" : " ごろ"}</> : ""}>
               {yt && !whole && <><label className="spotbar">サビの始まり<input type="range" min="0" max={most} step="1" value={Math.min(most, Math.round(drag ?? spot.at))} aria-valuetext={clock(drag ?? spot.at)} onChange={(e) => setDrag(+e.target.value)} onPointerUp={() => drag != null && move(drag)} onKeyUp={() => drag != null && move(drag)} /></label>
                 <small>動かした位置から再生します。サビの位置は、ほかの利用者にも共有されます。<span className="nb">送信するのは、動画のIDと秒数だけです。</span></small></>}
@@ -398,7 +399,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
             <button className="quietbtn" onClick={() => leave(onBack)}>曲を選び直す</button>
           </div>
         </section>}
-        {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないで</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : "伴奏だけを流してください。まわりの音を測ります。"}</p><strong>{ui.left}</strong></section>}
+        {phase === "tune" && <section className="slip tuning" role="status"><h2>まだ歌わないでください</h2><p>{yt ? "動画が流れたら、伴奏の聞こえ方を測ります。" : "伴奏だけを流してください。まわりの音を測ります。"}</p><strong>{ui.left}</strong></section>}
         {phase === "loud" && <section className="slip loud" role="alert"><h2>声を測れませんでした</h2><p>まわりの音が大きく、声と区別できません。イヤホンを使うか、伴奏の音を下げて、<span className="nb">もう一度お試しください。</span></p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); run.current.cued = false; } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
         {result && <section className="slip split result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setPhase("ready"); }}>もう一度歌う</button>

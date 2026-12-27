@@ -45,9 +45,9 @@ export function Hum({ step, onDone, onExit }) {
       <div className="eyes" aria-hidden="true"><i /><i /></div>
       <button className="close" aria-label="メニューへ戻る" onClick={() => { stop(); onExit(); }}><X /></button>
       <section>
-        {state === "ready" && <><h2>{told("だれも、聴いていない。")}</h2><p>{told("好きな歌を鼻歌で。歌詞はいらない。")}</p></>}
+        {state === "ready" && <><h2>{told("だれも聴いていない。")}</h2><p>{told("好きな歌を、鼻歌で歌おう。歌詞はいらない。")}</p></>}
         {state === "run" && <><canvas ref={lane} className="lane" role="img" aria-label="自分の声の高さ" /><p className="near" aria-live="polite">{ui.on ? "……そのまま。" : "……"}</p><i className="fill" style={{ "--w": Math.min(1, ui.sec / NEED) }} /></>}
-        {state === "done" && <p className="wake" role="status">暗がりで、なにかの目が、灯った。</p>}
+        {state === "done" && <p className="wake" role="status">暗がりで、なにかの目が灯った。</p>}
         {error && <p className="error" role="alert">{error}</p>}
         {state === "ready" && <div className="acts"><button className="go" onClick={start}><Mic size={20} />口ずさむ</button><button className="quietbtn" onClick={() => wake(null)}>声を出さずに進む</button></div>}
         {state === "ready" && <small>点数はつきません。録音も残しません。</small>}

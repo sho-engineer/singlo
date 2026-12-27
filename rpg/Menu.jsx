@@ -1,21 +1,22 @@
-// えらぶ画面: 表紙の「はじめる」の先。えらぶと絵が変わり、ロロが名前を言う。大きなボタンか、えらんだものをもう一度押すと、入る
+// えらぶ画面: 表紙の「はじめる」の先。えらぶと、絵とロロのふきだしが変わる。大きなボタンか、えらんだものをもう一度押すと、入る
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Cloud, Footprints, List, Lock, LogIn, MessageSquare, MicVocal, NotebookPen, SlidersHorizontal, Swords, UserRound } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Cloud, Footprints, Heart, List, Lock, LogIn, MessageSquare, MicVocal, NotebookPen, Save, SlidersHorizontal, Swords, UserRound } from "lucide-react";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story";
 import { BELTS, beltOf } from "./core";
 import { FREE } from "./poll";
 import { amb } from "./amb";
+import { useShop } from "./shop";
 import { Backdrop, PAINT, art } from "./ui";
 import { Clues, Room } from "./Places";
 
 // [番号, 名前, 印, ロロのひとこと]
-export const MODES = [["story", "ストーリー", BookOpen, "ストーリー！"], ["dojo", "コブシ道場", Swords, "道場！"], ["song", "好きな曲で戦う", MicVocal, "好きな曲で、戦う！"], ["town", "町を歩く", Footprints, "町を、歩く！"]];
+export const MODES = [["story", "ストーリー", BookOpen, "ストーリー！"], ["dojo", "コブシ道場", Swords, "道場！"], ["song", "好きな曲で戦う", MicVocal, "好きな曲で戦う！"], ["town", "町を歩く", Footprints, "町を歩く！"]];
 const KIND = { story: "物語", dojo: "稽古", puzzle: "謎", book: "歌本", hum: "歌", count: "拍", guess: "予想" };
 const VIEW = (step) => { const n = step.stage || step.bg; return PAINT[n] && !/^(cg|m|seat)[-_]/.test(n) ? n : ["street", "under", "deep"][step.ep - 1] || "street"; };
 
 // story = { go: ボタンの文, line: いまの場面 }、walked = 町を歩けるか
-export function Menu({ save, step, started, sky, story, walked, mode, onMode, onGo, onEpisodes, onStatus, onSettings, onLogin, onFeedback, onBack, children }) {
-  const suit = save.hero.slice(-1), now = MODES.find((m) => m[0] === mode), [views, setViews] = useState([mode]), first = useRef(null);
+export function Menu({ save, step, started, sky, story, walked, mode, onMode, onGo, onEpisodes, onStatus, onSave, onSettings, onLogin, onFeedback, onShop, onBack, children }) {
+  const shop = useShop(), suit = save.hero.slice(-1), now = MODES.find((m) => m[0] === mode), [views, setViews] = useState([mode]), first = useRef(null);
   const look = { story: [VIEW(step), save.hero], dojo: ["dojo", "shihan", 8], song: ["roof", "sing_" + suit], town: ["dawn", "stroll_" + suit] };
   const say = { story: [story.line, story.go], dojo: [`いまは${BELTS[beltOf(save.stars).i][0]}。声の技をひとつずつ覚えます。`, "道場へ行く"], song: ["知っている歌なら何でも歌えます。ふたりでも遊べます。", "曲を選ぶ"], town: [walked ? "人と話したり、宝箱を探したり、町の外へ出たりできます。" : "第1話を進めると歩けるようになります。", "町を歩く"] };
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
@@ -25,6 +26,7 @@ export function Menu({ save, step, started, sky, story, walked, mode, onMode, on
     <div className={"rpg menu on-" + mode}>
       <div className="views" aria-hidden="true">{[...new Set(views)].map((m) => <div key={m}><Backdrop name={look[m][0]} pan={look[m][2]} /></div>)}<img key={"w" + mode} className={"who w-" + mode} src={art(look[mode][1])} alt="" /></div>
       <button className="cover" onClick={onBack}><ArrowLeft size={18} />表紙</button>
+      {shop.open && <button className="cover cheer" onClick={onShop}><Heart size={17} />応援する</button>}
       <div className="show">
         <div className="guide" aria-hidden="true"><p key={mode}>{now[3]}</p><img src={art("lolo")} alt="" /></div>
         <div className="about"><h1>{now[1]}</h1><p>{say[mode][0]}</p>
@@ -38,6 +40,7 @@ export function Menu({ save, step, started, sky, story, walked, mode, onMode, on
       </form>
       <nav aria-label="そのほか">
         <button onClick={onStatus}><UserRound size={20} />マイページ</button>
+        <button onClick={onSave}><Save size={20} />セーブ</button>
         <button onClick={onSettings}><SlidersHorizontal size={20} />設定</button>
         {sky.state !== "off" && <button onClick={onLogin}>{sky.state === "on" ? <Cloud size={20} /> : <LogIn size={20} />}{sky.state === "on" ? "ログイン中" : "ログイン"}</button>}
         <button onClick={onFeedback}><MessageSquare size={20} />ご意見</button>

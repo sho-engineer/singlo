@@ -1,5 +1,5 @@
 // 曲えらび: 曲を決めるのは、いつも歌う人。相手が出すのは「お題」だけ
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Palette, Plus, Trash2, Star, RefreshCw, PenLine, ChevronDown, AudioLines, VolumeX, MicVocal, Mic, Check, Flame, ShieldCheck } from "lucide-react";
 import { generateBattle } from "../engine/songbattle";
 import { levelOf } from "./hero";
@@ -28,7 +28,7 @@ export function Rules() {
         <li><Flame aria-hidden="true" /><span><b>歌の力がたまったら、必殺技</b>右下のボタンで使えます。サビに入ると一気にたまります。</span></li>
         <li><VolumeX aria-hidden="true" /><span><b>伴奏が消えても歌いつづける</b>声がつながると、大きく届きます。</span></li>
         <li><AudioLines aria-hidden="true" /><span><b>サビを歌いきってとどめ</b>各話の最後の戦いでは、1番を歌いきります。</span></li>
-        <li><MicVocal aria-hidden="true" /><span><b>最後はロロのまねっこ</b>短いフレーズを、自分の高さで返します。</span></li>
+        <li><MicVocal aria-hidden="true" /><span><b>最後はロロのまねっこ</b>短いメロディーを聴いて、自分の声の高さでまねします。</span></li>
       </ol>
       <p>大きな声や高い声を出しても、有利にはなりません。</p>
     </details>
@@ -39,6 +39,9 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
   const learned = (save.learned || []).filter((k, _, all) => SONGS[k] && !all.some((x) => SONGS[x]?.sabi === k)), // 1番まで覚えた歌は、サビだけの版を並べない
     fav = list.find((s) => s.id === save.fav) || list[0], black = step?.steals && !back && fav?.id, bar = classicOf(title);
   useEffect(() => { amb.scene(step?.bg || "room", rain, step ? foeTune(step) : "dojo"); amb.warm(step ? ["win"] : []); return () => amb.leave(); }, []);
+  // 曲が決まらずに手が止まったら（25秒さわらない、または80秒たっても選ばない）、ロロがおすすめを言う
+  const [lost, setLost] = useState(false), hand = useRef(0), touch = () => { hand.current = performance.now(); };
+  useEffect(() => { let from = performance.now(); touch(); const id = setInterval(() => { const now = performance.now(); if (document.hidden) { from += 1000; touch(); } else if (now - hand.current > 25000 || now - from > 80000) { clearInterval(id); setLost(true); } }, 1000); return () => clearInterval(id); }, []);
   const hints = useMemo(() => hintsFor(step?.tags), []), [page, setPage] = useState(0), fresh = hints.filter((h) => !list.some((s) => s.title === h.title)), few = Math.min(5, fresh.length);
   const [ai, setAi] = useState(false); // 一覧にない歌の色を、AIにたずねる仕組みが動いているか
   const add = (x) => { const s = newSong(x); setList(putSong(s)); setTitle(""); pick(s); }, write = (e, bar = null) => { e.preventDefault(); if (title.trim()) add({ title, bar }); };
@@ -53,7 +56,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
   // 物語の外では、曲ごとに相手が決まる
   const foes = useMemo(() => (step ? {} : Object.fromEntries(CLASSICS.map((s) => [s.id, generateBattle(s, level)]))), [level]), me = levelOf(save.xp).level;
   return (
-    <div className={"rpg choose" + (step ? " st-" + step.stage : "")}>
+    <div className={"rpg choose" + (step ? " st-" + step.stage : "")} onPointerDown={touch} onKeyDown={touch}>
       <Backdrop name={step?.bg || "shop"} />
       <button className="close" aria-label={step?.wild ? "戦わずに離れる" : step ? "メニューへ戻る" : "やめる"} onClick={onExit}><X /></button>
       <div className="column">
@@ -63,7 +66,8 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
         </header> : <header className="odai plain"><div><small>カラオケ夜明け</small><h1>好きな曲で戦う</h1></div></header>}
         <section className="songbook">
           <h2><PenLine size={19} aria-hidden="true" />歌う曲を選ぶ</h2>
-          {step && !step.wild && !step.duel && !Object.keys(save.won).length && <p className="lolosay"><img src={art("lolo")} alt="ロロ" /><span>知ってる歌なら、なんでもいいよ。ひとつえらんで。</span></p>}
+          {lost && tab !== "all" ? <p className="lolosay advise" role="status"><img src={art("lolo")} alt="ロロ" /><span>迷ったら「みんなの歌」がおすすめ。歌詞と音程のバーを見ながら歌えるよ。<button type="button" onClick={() => setTab("all")}>みんなの歌を見る</button></span></p>
+            : step && !step.wild && !step.duel && !Object.keys(save.won).length && <p className="lolosay"><img src={art("lolo")} alt="ロロ" /><span>知ってる歌なら、なんでもいいよ。ひとつえらんで。</span></p>}
           {!step && <div className="levels" role="group" aria-label="難易度">{Object.entries(LEVELS).map(([k, [t]]) => <button key={k} aria-pressed={level === k} onClick={() => { setLevel(k); localStorage.rpgLevel = k; }}>{t}</button>)}</div>}
           {onDuo && <DuoPick on={duo} onPick={onDuo} />}
           {(!step || step.wild) && !duo && <Pals save={save} onPal={onPal} title="となりで戦う仲間" />}
@@ -73,7 +77,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
           <div className="leaf" role="tabpanel">
             {tab === "mine" && <>
               {black && <p className="scrawl" role="status">いちばん大事なページが、黒くぬられている。</p>}
-              {back && <p className="scrawl" role="status">忘れるわけ、ない。</p>}
+              {back && <p className="scrawl" role="status">忘れるわけがない。</p>}
               <ul className="songs">
                 {list.map((s) => (
                   <li key={s.id} className={black === s.id ? "black" : ""}>
@@ -86,7 +90,7 @@ export function Choose({ step, save, rain, onPick, onSkip, onExit, onNormal, onP
                 ))}
               </ul>
               <form className="write" onSubmit={write}>
-                <label htmlFor="newsong">{list.length ? "新しく書く" : "歌える曲をひとつ書こう"}</label>
+                <label htmlFor="newsong">{list.length ? "新しく書く" : "歌える曲を1曲書こう"}</label>
                 <div><input id="newsong" value={title} maxLength={40} placeholder="曲名" autoComplete="off" onChange={(e) => setTitle(e.target.value)} /><button disabled={!title.trim()}><Plus size={18} />書いて歌う</button></div>
                 {ai && <p className="fine">歌の色は、曲名と歌手名だけをAIに送って決めます。一度決まった色は、全員に共通です。</p>}
                 {bar && <button type="button" className="near" onClick={(e) => write(e, bar.id)}><AudioLines size={20} /><span>{bar.artist}の「{bar.title}」のこと？<small>その曲なら、バーと歌詞つきで歌えます</small></span></button>}

@@ -28,5 +28,11 @@ for (const id of ["wipe", "wipe-en"]) { const box = $("#" + id), first = box.fir
   y.onclick = async () => { try { localStorage.clear(); sessionStorage.clear(); for (const d of (await indexedDB.databases?.()) || [{ name: "singlo-rpg" }, { name: "keyval-store" }]) indexedDB.deleteDatabase(d.name); } catch { /* 残せない端末には、もともと何もない */ } const m = document.createElement("p"); m.textContent = w.done; m.setAttribute("role", "status"); box.replaceChildren(m); mine(); };
 }; }
 show(); answers();
+// 応援パックを売っているときだけ、無料の説明を差しかえ、支払いと販売者の説明を出す
+fetch("/api/pay").then((r) => (r.ok ? r.json() : {})).then(async (x) => {
+  if (!x.enabled || x.test) return; const { LAW } = await import("../rpg/plans.js");
+  document.querySelector("dl.law").replaceChildren(...LAW(x).map(([k, v]) => { const d = document.createElement("div"), a = document.createElement("dt"), b = document.createElement("dd"); a.textContent = k; b.textContent = v; d.append(a, b); return d; }));
+  for (const e of document.querySelectorAll(".sold")) e.hidden = false; for (const e of document.querySelectorAll(".free")) e.hidden = true; if (location.hash === "#shop") $("#shop").scrollIntoView();
+}).catch(() => {});
 import("../rpg/breaks").then((m) => m.start()).catch(() => {});
 import { steady } from "../rpg/tz.js"; steady();

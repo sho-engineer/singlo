@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { enter, fakeMic, menu } from "./check.js";
 const W = +(process.env.W || 390), H = +(process.env.H || 844), BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT;
-const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" }), errors = [], ago = "すこし、前のこと。";
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium" }), errors = [], ago = "少し前のこと。";
 const open = async ({ save, init = [], ...o } = {}) => {
   const c = await browser.newContext({ viewport: { width: W, height: H }, serviceWorkers: "block", locale: "ja-JP", ...o }), p = await c.newPage(); p.setDefaultTimeout(20000); p.on("pageerror", (e) => errors.push(e.message));
   await p.addInitScript((s) => { sessionStorage.rpgMaker = 1; localStorage.rpgAgreed = "2026-12-25"; if (s) localStorage.rpg ??= JSON.stringify(s); }, save); for (const f of init) await p.addInitScript(f);
@@ -18,7 +18,7 @@ const jobs = {
     await p.getByText(ago).waitFor(); assert.equal(await p.locator("canvas").evaluate((e) => getComputedStyle(e.parentElement, "::after").opacity > 0), true); await film.waitFor(); await film.click(); await p.locator(".epcard").waitFor(); assert.equal(await p.evaluate(() => JSON.parse(localStorage.rpg).best), 0);
     await p.reload(); await enter(p); await film.waitFor(); assert.equal(await p.locator(".coldopen").count(), 0); await c.close(); },
   async voice() { // 声で。小さな声でも届く。だまっている間は進まない
-    const [c, p, button, , film] = await open({ init: [fakeMic, () => { window.sing = [[2.6, 0.7, 60, 0.05], [9.5, 1.1, 62, 0.05]]; }] }); await enter(p); await button("声を出す").click(); await p.getByText("「あー」だけで届く。").waitFor(); assert.equal(await tidy(p), ""); await p.waitForTimeout(1200); assert(await p.locator(".is-call").count(), "だまっていたら、進まない"); await p.locator(".is-burst").waitFor(); await p.locator(".is-again").waitFor(); await shot(p, "voice"); await p.locator(".is-white").waitFor(); await film.waitFor(); await c.close(); },
+    const [c, p, button, , film] = await open({ init: [fakeMic, () => { window.sing = [[2.6, 0.7, 60, 0.05], [9.5, 1.1, 62, 0.05]]; }] }); await enter(p); await button("声を出す").click(); await p.getByText("「あー」と声を出すだけで届きます。").waitFor(); assert.equal(await tidy(p), ""); await p.waitForTimeout(1200); assert(await p.locator(".is-call").count(), "だまっていたら、進まない"); await p.locator(".is-burst").waitFor(); await p.locator(".is-again").waitFor(); await shot(p, "voice"); await p.locator(".is-white").waitFor(); await film.waitFor(); await c.close(); },
   async skip() { // とばす・マイクを断る・動きをひかえる設定
     { const [c, p, button, , film] = await open(); await enter(p); await button("飛ばす").click(); await film.waitFor(); await c.close(); }
     { const [c, p, button, , film] = await open({ init: [() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError")); }] }); await enter(p); await button("声を出す").click(); await p.getByRole("alert").waitFor(); assert.equal(await tidy(p), ""); await shot(p, "deny"); await button("声を出さずに").click(); await p.locator(".is-again").waitFor(); await button("飛ばす").click(); await film.waitFor(); await c.close(); }

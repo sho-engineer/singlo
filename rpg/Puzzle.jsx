@@ -9,18 +9,31 @@ import { beat } from "./Echo";
 import { Backdrop, art, tallScreen, told } from "./ui";
 import { LEFT, useAway } from "./Rest";
 
+// しばらく手が止まるか、二度まちがえると、ロロのほうから声をかける（ミリ秒）。IDLE = 何もさわっていない、LONG = さわっていても解けていない
+const IDLE = 20000, LONG = 75000, WRONG = 2;
 const DONE = { word: "読めた", program: "わかった", lips: "読めた", crowd: "見つけた" };
 export function Puzzle({ step, onSolve, onExit }) {
   const [seen, setSeen] = useState(null), [hint, setHint] = useState(0), [miss, setMiss] = useState(""), [open, setOpen] = useState(false);
   const Kind = { code: Code, voice: Voice, word: Word, knock: Knock, program: Program, lips: Lips, crowd: Crowd }[step.kind];
   // 手がかりやヒントを開いたとき、その文が画面の外に出ていたら、見える所まで動かす
-  const side = useRef(), show = (q) => { const e = side.current?.querySelector(q); e?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  const side = useRef(), show = (q) => requestAnimationFrame(() => { const e = side.current?.querySelector(q); e?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }); // 折り目（breaks.js）が入って、行の数が決まってから
+  // いまのヒントを見てから、どれだけ考えているか。次のヒントを開けたら、また数えなおす
+  const [stuck, setStuck] = useState(false), t = useRef({}), touch = () => { t.current.hand = performance.now(); }, wrong = (m) => { if (m) t.current.bad++; setMiss(m); };
+  useEffect(() => {
+    if (open) return; t.current = { from: performance.now(), hand: performance.now(), bad: 0 }; setStuck(false);
+    const id = setInterval(() => {
+      const c = t.current, now = performance.now(); if (document.hidden) { c.from += 500; c.hand = now; return; }
+      if (now - c.hand < IDLE && now - c.from < LONG && c.bad < WRONG) return;
+      clearInterval(id); setStuck(true); if (document.activeElement?.tagName !== "INPUT") show(".hint");
+    }, 500);
+    return () => clearInterval(id);
+  }, [hint, open]);
   useEffect(() => { if (seen != null || hint) show(".hint"); }, [seen, hint]); useEffect(() => { if (miss) show(".miss"); }, [miss]);
   return (
     <div className={"rpg puzzle k-" + step.kind}>
       <Backdrop name={step.bg} />
       <button className="close" aria-label="メニューへ戻る" onClick={onExit}><X /></button>
-      <div className={"sheet" + (open ? " solved" : "")}>
+      <div className={"sheet" + (open ? " solved" : "")} onPointerDown={touch} onKeyDown={touch}>
         <div className="pz-main">
           <h1>{step.name}</h1>
           <p className="aim">{told(step.ask)}</p>
@@ -29,7 +42,7 @@ export function Puzzle({ step, onSolve, onExit }) {
               <h2>{DONE[step.kind] || "開いた"}</h2>
               <button className="go" onClick={onSolve}>先へ進む</button>
             </div>
-          ) : <Kind step={step} onRight={() => setOpen(true)} onWrong={setMiss} />}
+          ) : <Kind step={step} onRight={() => setOpen(true)} onWrong={wrong} />}
         </div>
         {!open && (
           <div className="pz-side" ref={side}>
@@ -38,10 +51,11 @@ export function Puzzle({ step, onSolve, onExit }) {
               {step.look.map(([t], k) => <button key={t} aria-pressed={seen === k} onClick={() => setSeen(k)}><Search size={16} />{t}</button>)}
             </div>
             {seen != null && <p className="seen" role="status">{told(step.look[seen][1])}</p>}
-            <div className="hint">
+            <div className={"hint" + (stuck ? " stuck" : "")}>
               <img src={art("lolo")} alt="" />
               <div>
                 {step.hints.slice(0, hint).map((h) => <p key={h}>{h}</p>)}
+                {stuck && <p className="ask" role="status">{hint >= step.hints.length ? "ぼくが解こうか？" : hint === step.hints.length - 1 ? "答え、言おうか？" : hint ? "もうひとつ、ヒントがあるよ。" : "迷ってる？　ヒントなら出せるよ。"}</p>}
                 {hint < step.hints.length ? <button onClick={() => setHint(hint + 1)}><Lightbulb size={17} />{hint === step.hints.length - 1 ? "ロロに答えを聞く" : hint ? "もうひとつヒント" : "ロロにヒントを聞く"}</button> : <button onClick={() => setOpen(true)}>ロロに解いてもらう</button>}
               </div>
             </div>
@@ -157,7 +171,7 @@ function Knock({ step, onRight, onWrong }) {
       stop();
       setState("idle");
       setAt(-9);
-      got.every((x, i) => x === !!step.answer[i]) ? onRight() : onWrong(got.some(Boolean) ? "戸は動かない。叩かない丸も、あるのかもしれない。" : "光る丸に合わせて、戸を叩こう。");
+      got.every((x, i) => x === !!step.answer[i]) ? onRight() : onWrong(got.some(Boolean) ? "戸は動かない。叩かない丸もあるのかもしれない。" : "光る丸に合わせて、戸を叩こう。");
     }, 25);
   }
   function knock() {

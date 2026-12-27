@@ -1,6 +1,6 @@
 // 読む順番の係。いま画面に要る絵を先に読み、先読みは、それがそろってから2つずつ
 // 絵の場所。同じ名前のまま描き直した絵は、ここに足す（前の絵が、スマホに残っているため）
-const NEW = new Set("chest chest2 tape sing_f sing_m walk_f walk_m bg-beach bg-beach-dry bg-cape bg-cape-dry".split(" "));
+const NEW = new Set("chest chest2 tape sing_f sing_m walk_f walk_m bg-beach bg-beach-dry bg-cape bg-cape-dry bg-rain bg-rain-dry bg-dawn bg-street bg-street-dry foe-pair foe-horn foe-rope foe-cymbal foe-eight foe-jelly foe-hand foe-lips cg-seat_f cg-seat_m bg-bath".split(" "));
 export const file = (name) => `/rpg/${name}.webp${NEW.has(name) ? "?2" : ""}`;
 const line = [], have = new Set(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let urgent = 0, run = 0;

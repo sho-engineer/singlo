@@ -12,6 +12,7 @@ import { TECH_PATH, TECH_COLOR } from "../fx";
 import { LESSONS, BELTS, beltOf, goalText, judge, listenSec, modelAt, modelSec, lessonOf, TOLERANCE, SPECIAL } from "./core";
 import { Backdrop, art } from "./ui";
 import { LEFT, useAway } from "./Rest";
+import { fetchMaster, openMaster, teach } from "./master";
 
 const VOICES = [["低め", 48], ["ふつう", 55], ["高め", 60]];
 export function Dojo({ save, onPass, onBack, only, start, onNext }) {
@@ -63,6 +64,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
   const canvas = useRef(), stop = useRef(() => {}), base = VOICES[voice][1];
   const data = useRef({ samples: [], t: null });
   useEffect(() => () => stop.current(), []);
+  useEffect(() => { fetchMaster(base); }, [base]);
   const halt = () => { stop.current(); setError(LEFT); }; useAway(() => state !== "idle" && halt());
   useEffect(() => { data.current = { samples: [], t: null }; setRes(null); paint(); }, [level, voice]);
   useEffect(() => { const f = () => paint(); addEventListener("resize", f); return () => removeEventListener("resize", f); });
@@ -126,7 +128,9 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
     if (t != null) { g.fillStyle = "#fff"; g.fillRect(x(Math.min(dur, t)) - 1, 8, 2, h - 16); }
   }
 
-  function model(ctx, at) {
+  // お手本: 歌声で聴かせる。声のファイルが届いていないときだけ、音で鳴らす
+  function model(ctx, at, voice) {
+    if (voice) { teach(ctx, ctx.destination, voice, l.id, { at, len: modelSec(l, level) }); return modelSec(l, level); }
     const o = ctx.createOscillator(), g = ctx.createGain(), end = modelSec(l, level);
     o.type = "triangle";
     g.gain.setValueAtTime(0, at);
@@ -146,13 +150,14 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
     setRes(null);
     setError("");
     data.current = { samples: [], t: 0 };
-    let ctx, stream, timer, dead = false;
+    let ctx, stream, timer, voice, dead = false;
     const end = () => { dead = true; clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); if (ctx?.state !== "closed") ctx?.close(); stop.current = () => {}; };
     stop.current = () => { end(); setState("idle"); };
     try {
       ctx = new AudioContext();
       await ctx.resume();
       if (withMic) stream = await microphone();
+      voice = await Promise.race([openMaster(ctx, base), new Promise((r) => setTimeout(r, 2500))]);
     } catch (e) {
       end();
       setState("idle");
@@ -161,7 +166,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
     if (dead) return stream?.getTracks().forEach((t) => t.stop());
     if (document.hidden) return halt();
     // お手本 → 3つ数える → 自分の番（この間は何も鳴らさないので、スピーカーの音は入らない）
-    const m = ctx.currentTime + 0.1, len = model(ctx, m), t0 = m + len + 0.3, sing0 = t0 + 1.8, total = listenSec(l, level);
+    const m = ctx.currentTime + 0.1, len = model(ctx, m, voice), t0 = m + len + 0.3, sing0 = t0 + 1.8, total = listenSec(l, level);
     setState("model");
     let ear, phase = "model";
     if (withMic) ear = new Ear(ctx, stream);

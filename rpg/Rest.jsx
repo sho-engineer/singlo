@@ -1,7 +1,7 @@
 // ひと休み: 歌っている途中で止めたとき・画面を離れて戻ったとき・マイクが切れたときの板
 import React, { useEffect, useRef } from "react";
 import { Mic, Play } from "lucide-react";
-export const LEFT = "画面を離れたので、止めました。";
+export const LEFT = "画面を離れたため、一時停止しました。";
 // 画面を離れたとき（電話、別のアプリ、画面を消したとき）。聞くのも鳴らすのも、そこで止める
 export function useAway(f) {
   const now = useRef(f); now.current = f;

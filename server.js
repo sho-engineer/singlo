@@ -4,6 +4,7 @@ import { auth } from "./auth.js";
 import { rankHandler, sqliteRank } from "./rank.js";
 import { feedbackHandler, sqliteBox } from "./feedback.js";
 import { officeGate, sqliteGate } from "./office.js";
+import { payHandler, sqlitePay } from "./pay.js";
 import { statsHandler, sqliteStats } from "./stats.js";
 import { listenHandler, memoryCount, MAX } from "./listen.js";
 import { spotHandler, memorySpots } from "./spots.js";
@@ -50,6 +51,17 @@ const feedback = feedbackHandler(sqliteBox(db), memoryCount(), office.owner);
 app.all("/api/feedback", express.json({ limit: "8kb" }), async (req, res, next) => {
   try {
     const out = await feedback({ method: req.method, headers: req.headers, ip: req.ip, body: req.body, query: req.query });
+    res.set("Cache-Control", "no-store").status(out.status);
+    out.json ? res.json(out.json) : res.end();
+  } catch (e) {
+    next(e);
+  }
+});
+const pay = payHandler(sqlitePay(db), memoryCount(), office.owner);
+app.all("/api/pay", express.text({ type: () => true, limit: "256kb" }), async (req, res, next) => {
+  try {
+    let body; if (req.method === "POST" && !req.headers["stripe-signature"]) try { body = JSON.parse(req.body); } catch { return res.status(400).end(); }
+    const out = await pay({ method: req.method, headers: req.headers, ip: req.ip, body, raw: typeof req.body === "string" ? req.body : "", query: req.query });
     res.set("Cache-Control", "no-store").status(out.status);
     out.json ? res.json(out.json) : res.end();
   } catch (e) {

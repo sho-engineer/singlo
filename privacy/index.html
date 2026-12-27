@@ -16,7 +16,8 @@
     <li><b>歌声は送信しません</b><span>音程や声の大きさは、お使いの端末の中だけで測定します。</span></li>
     <li><b>氏名や連絡先は収集しません</b><span>アカウントを作らなくても、すべて遊べます。</span></li>
     <li><b>広告はありません</b><span>行動を追跡するためのCookieも使用しません。</span></li>
-    <li><b>現在はすべて無料です</b><span>料金をお支払いいただく機能はありません。</span></li>
+    <li class="free"><b>現在はすべて無料です</b><span>料金をお支払いいただく機能はありません。</span></li>
+    <li class="sold" hidden><b>物語はすべて無料です</b><span>制作を応援したい方だけが買える「応援パック」があります。</span></li>
   </ul>
 
   <h2>お使いの端末に保存する情報</h2>
@@ -34,6 +35,7 @@
     <div><dt>ご意見やご質問を送信したとき</dt><dd>入力した内容と、そのとき開いていた場面を受け取ります。氏名や連絡先は入力しないでください。<small>保存件数：最新の1,000件</small></dd></div>
     <div><dt>翻訳の確認にご協力いただいたとき</dt><dd>確認した箇所と、修正案を受け取ります。<small>保存件数：最新の3,000件</small></dd></div>
     <div><dt>ログインしたとき（任意）</dt><dd>ユーザー名、パスワード、主人公の名前、物語の進行状況、歌本、歌の測定結果を保存します。パスワードは、元に戻せない形に変換（ハッシュ化）して保存します。Googleでログインした場合は、アカウントを識別する番号だけをハッシュ化して保存し、氏名、メールアドレス、プロフィール写真は保存しません。ログインした状態を保つために、Cookieを使用します。<small>アカウントを削除すると、すべて削除されます</small></dd></div>
+    <div class="sold" hidden><dt>応援パックを買ったとき（任意）</dt><dd>応援コード（元に戻せない形に変換したもの）、支払いの番号と金額、入力した名前を保存します。名前は、内容を確かめてからエンディングにのせます。いつでもゲームの「応援する」の画面で消せます。カードの番号、氏名、メールアドレスは、決済会社のStripeが受け取り、このゲームには保存しません。<small>ログインしている場合は、ほかの端末でも使えるように、応援コードをアカウントにも保存します</small></dd></div>
   </dl>
   <p>迷惑行為や大量の送信を防ぐため、IPアドレスを、そのままでは読み取れない形に変換したうえで、最長2日間使用します。</p>
   <p>歌声や文章をAIに送信する機能は、現在提供していません。提供を始める場合は、送信する前に画面で確認します。</p>
@@ -42,6 +44,7 @@
   <dl>
     <div><dt>YouTube</dt><dd>曲の検索と動画の再生に、YouTube API サービスを利用しています。動画を表示すると、視聴の記録やCookieなどの情報が、YouTubeによって取り扱われます。<span class="links"><a href="https://www.youtube.com/t/terms" rel="noopener" target="_blank">YouTube利用規約</a><a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Googleプライバシーポリシー</a><a href="https://security.google.com/settings/security/permissions" rel="noopener" target="_blank">Googleのセキュリティ設定</a></span></dd></div>
     <div hidden><dt>Google ログイン</dt><dd>ログイン画面を開いたときにだけ、Googleのログインボタンを読み込みます。</dd></div>
+    <div class="sold" hidden><dt>Stripe</dt><dd>応援パックの支払いに利用しています。支払いの画面で入力した情報は、Stripeによって取り扱われます。<span class="links"><a href="https://stripe.com/jp/privacy" rel="noopener" target="_blank">Stripeのプライバシーポリシー</a></span></dd></div>
     <div><dt>Vercel・Upstash</dt><dd>サイトの公開と、上記の情報の保存に利用しています。Vercelには、IPアドレスを含むアクセス記録が一定期間保存されます。</dd></div>
   </dl>
 
@@ -57,6 +60,18 @@
   </ul>
   <p>内容を変更した場合は、このページの最終更新日を改めます。重要な変更がある場合は、ゲームを始める前に、あらためて同意をお願いします。</p>
 
+  <div class="sold" hidden>
+    <h2 id="shop">応援パック</h2>
+    <ul class="rules">
+      <li>応援パックは1回払いです。毎月の料金はかかりません。買っても、点数や強さは変わりません。</li>
+      <li>18歳未満の方は、保護者の同意をもらってから買ってください。同意なしに買った場合は、全額をお返しします。</li>
+      <li>お客さまの都合による返品は、お受けできません。使えないときや、説明と違うときは、直すか、全額をお返しします。下の連絡先にお知らせください。7日以内にお返事し、お返しする場合は14日以内に手続きをします。</li>
+      <li>曲と画集は、個人で楽しむために使ってください。配ったり、売ったりすることはできません。</li>
+    </ul>
+    <h3>特定商取引法に基づく表記</h3>
+    <dl class="law"></dl>
+  </div>
+
   <h2 id="ask">お問い合わせ</h2>
   <p>氏名や連絡先を入力せずに質問できます。回答は、質問を送信した端末でこのページを開くと表示されます。</p>
   <form><label>質問の内容<textarea rows="4" maxlength="1000" required></textarea></label><button class="go">送信する</button><p class="state" role="status"></p></form>
@@ -64,17 +79,19 @@
 
   <h2>クレジット</h2>
   <p>ロロの声：<span class="nb">VOICEVOX:満別花丸</span></p>
+  <p>道場のお手本の声：<span class="nb">VOICEVOX:雀松朱司</span></p>
   <p><a href="/licenses.txt">使用しているフォントとソフトウェアのライセンス</a></p>
 </main>
 <main id="en" lang="en" hidden>
   <h1>Privacy Policy and Terms of Use</h1>
-  <p class="by"><span class="nb">The Chorus Thief (サビどろぼう) team</span><span class="nb">Effective 25 December 2026</span><span class="nb">Last updated 27 December 2026</span></p>
+  <p class="by"><span class="nb">Chorus Thief (サビどろぼう) team</span><span class="nb">Effective 25 December 2026</span><span class="nb">Last updated 27 December 2026</span></p>
   <p>This page explains what information the Chorus Thief website and game handle, and the terms for using them.</p>
   <ul class="short">
     <li><b>We never receive your singing</b><span>Pitch and volume are measured entirely on your device.</span></li>
     <li><b>We don’t collect names or contact details</b><span>You can play everything without an account.</span></li>
     <li><b>No ads</b><span>We don’t use tracking cookies either.</span></li>
-    <li><b>Everything is currently free</b><span>There is nothing to buy.</span></li>
+    <li class="free"><b>Everything is currently free</b><span>There is nothing to buy.</span></li>
+    <li class="sold" hidden><b>The whole story is free</b><span>An optional support pack is available if you’d like to help us make more.</span></li>
   </ul>
 
   <h2>Information stored on your device</h2>
@@ -115,6 +132,12 @@
   </ul>
   <p>If we change this page, we’ll revise the “last updated” date above. If a change is significant, we’ll ask for your agreement again before you play.</p>
 
+  <div class="sold" hidden>
+    <h2>Support packs</h2>
+    <p>A support pack is a one-time payment and doesn’t change your scores or strength. Payment is handled by Stripe; your card number, name and email address go to Stripe and are not stored by this game. We store your support code in a form that can’t be reversed, the payment number and amount, and the name you choose for the credits, if any. Names appear only after we’ve checked them, and you can remove yours at any time. If you’re signed in, your support code is also saved to your account so it works on your other devices.</p>
+    <p>If you’re under 18, get a parent or guardian’s permission first; purchases made without it are refunded in full. We can’t accept returns for a change of mind. If something doesn’t work or isn’t as described, we’ll fix it or refund you in full. The game’s text and the shop are in Japanese. The seller’s details are in the Japanese version of this page.</p>
+  </div>
+
   <h2>Contact</h2>
   <p>You can send a question without giving your name or contact details. To see the reply, open this page on the device you used to send it.</p>
   <form><label>Your question<textarea rows="4" maxlength="1000" required></textarea></label><button class="go">Send</button><p class="state" role="status"></p></form>
@@ -122,6 +145,7 @@
 
   <h2>Credits</h2>
   <p>Lolo’s voice: <span class="nb">VOICEVOX:満別花丸</span></p>
+  <p>Dojo demonstration voice: <span class="nb">VOICEVOX:雀松朱司</span></p>
   <p><a href="/licenses.txt">Licences for the fonts and software we use</a></p>
 </main>
 <script type="module" src="./main.js"></script>

@@ -58,7 +58,7 @@ const jobs = {
     await press("はじめから歌う"); await at(".in-ready"); await back(); await at(".choose, .rpg.menu"); await c.close(); },
   async small() { // 稽古・まねっこなど: 離れたら、聞くのをやめて、はじめに戻る
     const { c, p, press, away, at, shot } = await open({ at: 5, best: 5 });
-    await enter(p, "コブシ道場"); await p.locator(".rpg.dojo button", { hasText: "一音" }).first().click(); await press("稽古をはじめる"); await p.waitForTimeout(900); await away(true); await away(false); await p.getByText("画面を離れたので、止めました。").waitFor(); await p.getByRole("button", { name: "稽古をはじめる" }).waitFor(); await shot("dojo");
+    await enter(p, "コブシ道場"); await p.locator(".rpg.dojo button", { hasText: "一音" }).first().click(); await press("稽古をはじめる"); await p.waitForTimeout(900); await away(true); await away(false); await p.getByText("画面を離れたため、一時停止しました。").waitFor(); await p.getByRole("button", { name: "稽古をはじめる" }).waitFor(); await shot("dojo");
     assert(await p.evaluate(() => window.voices.every(([, d]) => d.stream.getTracks().every((t) => t.readyState === "ended"))), "マイクも離す"); await c.close(); },
 };
 const only = process.env.ONLY?.split(" ");

@@ -39,3 +39,5 @@ h1, h2, h3, p, dd, .short span, .rules li { word-break: keep-all; overflow-wrap:
 /* 端末の文字の大きさが何倍で効いているかを、測るためのもの（rpg/tz.js） */
 .tzprobe { position: fixed; left: 0; top: 0; visibility: hidden; font-size: 100px; line-height: 1; font-style: normal; }
 dl > div[hidden] { display: none; }
+
+[hidden] { display: none !important; }

@@ -14,7 +14,7 @@ const got = new Set(), take = (n) => { if (!n || got.has(n)) return; got.add(n);
 const picked = (bg) => { const p = PAINT[bg]; return p && ((tallScreen() && p[1]) || p[0]); };
 export const paint = (bg) => take(picked(bg));
 // 第1話の前: 冒頭の戦いと、はじまりの映像で使う絵。戦いを見終えた端末では、映像の分だけ
-export const night = (hero) => ["stage-shop", "noise", "sing_" + hero.slice(-1), "lolo", "spark"];
+export const night = (hero) => ["stage-shop", "foe-thirty", "sing_" + hero.slice(-1), "lolo", "spark"];
 const COLD = "rpgCold";
 export const fought = (done) => { try { if (done) localStorage[COLD] = "1"; return !!localStorage[COLD]; } catch { return false; } };
 export const reel = (hero) => [...(fought() ? [] : [...night(hero), "kneel_" + hero.slice(-1), "power_" + hero.slice(-1)]), "bg-street", "tape", "back_" + hero.slice(-1)].forEach(take);
@@ -24,7 +24,7 @@ export function ahead(step, hero = "hero_m") {
   if (!step) return;
   paint(step.bg);
   if (step.type === "battle") ["spark", "noise", step.foeArt, step.stage && "stage-" + step.stage, ...["sing_", "joy_"].map((x) => x + hero.slice(-1))].forEach(take);
-  for (const [who, , a = {}] of step.lines || []) { for (const n of [a.show, who]) if (n && !NOBODY.includes(n)) take(n); paint(a.bg); }
+  for (const [who, , a = {}] of step.lines || []) { for (const n of [a.show, who]) if (n && !NOBODY.includes(n)) { take(n); if (a.look) take(n + "_" + a.look); } if (a.look && who === "me") take(hero + "_" + a.look); paint(a.bg); }
 }
 // その場面で、はじめに見える絵（背景と、ひとりめ）
 export function faces(step, hero) {

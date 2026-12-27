@@ -13,7 +13,7 @@ import { night } from "./later";
 import { Coming, tallScreen, told } from "./ui";
 
 const NEED = [0.45, 0.7]; // 声が合わせて何秒たまったら届くか（1回目・2回目）。大きさは問わない
-const LOOK = { hp: 1, boss: true, foe: "noise", stage: "shop", pale: 1, down: false, voice: 0, menace: 0, rage: false, eat: 0, chorus: 0 };
+const LOOK = { hp: 1, boss: true, foe: "foe-thirty", stage: "shop", pale: 1, down: false, voice: 0, menace: 0, rage: false, eat: 0, chorus: 0 };
 export function Cold({ hero, onDone }) {
   const [at, setAt] = useState("wait"), [ear, setEar] = useState("off"), [fill, setFill] = useState(0), [error, setError] = useState(""); // at: wait → open → call → burst → again → rise → white。ear: off → ask → on
   const view = useRef({ ...LOOK, hero }), scene = useRef(), run = useRef(null), now = useRef("wait"), timers = useRef([]), gone = useRef(false);
@@ -74,14 +74,14 @@ export function Cold({ hero, onDone }) {
   const asks = at === "call" || at === "again";
   return (
     <div className={"rpg coldopen is-" + at}>
-      {at === "wait" ? <Coming /> : <Stage read={() => view.current} api={scene} names={["noise", "stage-shop", "sing_" + hero.slice(-1)]} />}
+      {at === "wait" ? <Coming /> : <Stage read={() => view.current} api={scene} names={["foe-thirty", "stage-shop", "sing_" + hero.slice(-1)]} />}
       {asks && <div className="cry" key={at}>
         <h2>{at === "call" ? "声を出して" : "もう一度"}</h2>
-        {ear === "on" ? <i className="fill" style={{ "--w": fill }} role="img" aria-label="声がたまっている" /> : null}
-        <p role={error ? "alert" : undefined}>{told(error || (ear === "on" ? "「あー」だけで届く。" : at === "call" ? "小さな声で大丈夫です。録音はしません。" : ""))}</p>
+        {ear === "on" ? <i className="fill" style={{ "--w": fill }} role="img" aria-label="声のたまり具合" /> : null}
+        <p role={error ? "alert" : undefined}>{told(error || (ear === "on" ? "「あー」と声を出すだけで届きます。" : at === "call" ? "小さな声で大丈夫です。録音はしません。" : ""))}</p>
         <div className="acts">{ear !== "on" && !error && at === "call" && <button className="go" disabled={ear === "ask"} onClick={listen}><Mic size={20} />声を出す</button>}<button className={ear === "on" || (at === "call" && !error) ? "quietbtn" : "go"} onClick={land}>{at === "call" ? "声を出さずに立ち向かう" : "力をこめる"}</button></div>
       </div>}
-      {at === "white" ? <button className="after" onClick={() => leave("end")} aria-label="すこし、前のこと。押すと先へ進む"><span>すこし、前のこと。</span></button>
+      {at === "white" ? <button className="after" onClick={() => leave("end")} aria-label="少し前のこと。押すと先へ進む"><span>少し前のこと。</span></button>
         : at !== "wait" && at !== "rise" && <button className="skipall" onClick={() => leave("skip")}><FastForward size={17} aria-hidden="true" />飛ばす</button>}
     </div>
   );

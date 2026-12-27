@@ -95,7 +95,7 @@ export function matchEcho(samples, notes, sec) {
 export function entryOf(d) {
   if (d == null) return { ok: false, word: "声が聞こえなかった" };
   if (Math.abs(d) <= 0.16) return { ok: true, word: "ぴったり" };
-  if (d >= -0.28 && d <= 0.48) return { ok: true, word: "入れた" };
+  if (d >= -0.28 && d <= 0.48) return { ok: true, word: "いい感じ" };
   return { ok: false, word: d < 0 ? "少し早い" : "少し遅い" };
 }
 

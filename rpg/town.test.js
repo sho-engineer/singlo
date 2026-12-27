@@ -50,7 +50,7 @@ for (const [id, f] of Object.entries(FIELDS)) if (f.wild) { assert(OUT.some((x) 
 for (const a of ids) if (!FIELDS[a].wild) for (const b of ids) if (!FIELDS[b].wild) { let at = a; while (at !== b) { at = toward(roads, at, b); assert(at && !FIELDS[at].wild, "案内は、町の外を通らない"); } }
 for (const x of OUT) {
   assert(FIELDS[x.at[0]].wild && x.after.length === 2 && x.moves.every((m) => m.length <= 12) && x.big && !STEPS.some((s) => s.id === x.id), x.id); assert(hintsFor(x.tags).length >= 10, x.id + " お題に合う歌");
-  assert.equal(outOf(x.id, { won: {} }).foeArt, "noise", "まだ会っていない姿は、出さない"); const full = { won: Object.fromEntries(flags.map((k) => [k, true])) }; assert.equal(outOf(x.id, full).foeArt, x.foeArt); assert.equal(outOf(x.id, full).enemy, x.enemy);
+  assert.equal(outOf(x.id, { won: {} }).foeArt, x.foeArt, "ひとりずつ、ちがう姿"); assert(existsSync(`public/rpg/${x.foeArt}.webp`) && OUT.filter((o) => o.foeArt === x.foeArt).length === 1, x.foeArt); const full = { won: Object.fromEntries(flags.map((k) => [k, true])) }; assert.equal(outOf(x.id, full).foeArt, x.foeArt); assert.equal(outOf(x.id, full).enemy, x.enemy);
   const again = outOf(x.id, { won: { ...full.won, [x.id]: true } }); assert.equal(again.enemy, "はぐれノイズ", "ほどけた声は、もどってこない"); assert(again.xp < x.xp && again.after[0] !== x.after[0]);
 }
 { const t = 1000; assert.equal(outAt("cape", {}, t), "x1", "一度に一体だけ"); assert.equal(outAt("cape", { x1: true }, t), "x2"); assert.equal(outAt("cape", { x1: 1, x2: 1, x3: 1 }, t), "x1"); assert.equal(outAt("pier", {}, t), ""); calm("x1", 20, t); assert.equal(outAt("cape", {}, t + 11000), "", "はなれたあとは、しばらくだれも出ない"); assert.equal(outAt("cape", {}, t + 13000), "x2"); assert.equal(outAt("cape", {}, t + 20001), "x1"); assert.equal(outAt("beach", {}, t), "x4"); }

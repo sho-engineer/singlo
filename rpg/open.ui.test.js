@@ -35,7 +35,7 @@ try {
   await shot("open-setup"); await fits("setup");
   // 2) 伴奏が大きすぎる → 測定不能
   await button(/ほかの音/).click(); await set({ room: 0.3, sing: [] }); await press("歌う");
-  await page.getByRole("heading", { name: "まだ歌わないで" }).waitFor();
+  await page.getByRole("heading", { name: "まだ歌わないでください" }).waitFor();
   await page.getByRole("heading", { name: "声を測れませんでした" }).waitFor({ timeout: 15000 });
   await shot("open-loud"); await press("やめる");
   // 3) 歌わずに終える → 報酬も記録もない
@@ -63,7 +63,7 @@ try {
     return null;
   });
   const wail = []; for (let i = 0, t = 7.3; i < 220; i++) { wail.push([t, 0.44, [57, 60, 62, 64, 62, 60, 59, 57][i % 8]]); t += i % 8 === 7 ? 1 : 0.5; }
-  await set({ sing: wail }); await press("歌う"); await page.getByRole("heading", { name: "まだ歌わないで" }).waitFor(); assert.equal(await covered(), null);
+  await set({ sing: wail }); await press("歌う"); await page.getByRole("heading", { name: "まだ歌わないでください" }).waitFor(); assert.equal(await covered(), null);
   await page.locator(".voicelane").waitFor({ timeout: 15000 }); assert.equal(await covered(), null);
   assert.deepEqual(spots, [{ v: ID, at: 18 }], "サビの場所は、動画の番号と秒だけを送る"); assert(await page.evaluate(() => Math.abs(window.yt.getCurrentTime() - 12) < 4), "サビの少し前から始まる");
   await page.locator(".until").waitFor({ timeout: 9000 }); await page.locator(".sabicut").waitFor({ timeout: 20000 }); await shot("yt-sabi");
@@ -78,7 +78,7 @@ try {
   assert(!(await page.evaluate(() => window.yt.on)) && !(await page.evaluate(() => window.yt.m)), "終わったら動画も止まり、消音も残らない");
   await page.waitForTimeout(400); await shot("yt-result"); await fits("result");
   assert(!/\d点/.test(await page.locator(".result").innerText()), "点数を出さない");
-  await page.getByText("次に歌うときのバーにしました").waitFor();
+  await page.getByText("次に歌うときのお手本のバーになります").waitFor();
   // 5) AIの感想: 同意するまで、声を送らない
   assert.equal(sent.length, 0);
   await press("いちばん心地よかったところ"); await page.waitForFunction(() => document.querySelector(".listener audio").duration > 1);
@@ -92,7 +92,7 @@ try {
   assert(!s.log?.length, "正解のメロディで測った記録とは混ぜない");
   assert(!JSON.stringify(s).includes("M7lc1UVf") && book.video === ID && ["fire", "wind", "water"].includes(book.hue) && book.n === 1 && book.keep >= 1, "動画の番号は、歌本だけに残す " + JSON.stringify(book));
   // 6) 2回目は、前に歌った自分の声がバーになる
-  await press("もう一度歌う"); await page.getByText("前に歌った自分の声が、バーになります。").waitFor({ state: "attached" }); await shot("yt-again");
+  await press("もう一度歌う"); await page.getByText("前に歌った自分の歌声が、お手本のバーになります。").waitFor({ state: "attached" }); await shot("yt-again");
   // 7) サビの場所がわからない動画: 歌いながら、サビで一度押すだけ。次からは、そこへ飛ぶ
   await page.evaluate(() => { const l = JSON.parse(localStorage.rpgSongs); l[0].hook = null; l[0].end = null; localStorage.rpgSongs = JSON.stringify(l); }); await press("曲を選び直す"); await page.locator(".songs .song", { hasText: "試験の曲" }).click();
   await button(/^サビだけ/).click(); await page.locator(".sabiat b", { hasText: "0:56" }).waitFor(); await press("歌う"); await button("ここからサビ").waitFor({ timeout: 15000 }); await page.waitForTimeout(4200); await shot("yt-mark"); await press("ここからサビ"); await page.locator(".finishcut").waitFor(); await shot("yt-finish");

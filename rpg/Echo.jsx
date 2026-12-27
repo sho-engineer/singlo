@@ -1,4 +1,5 @@
-// ロロのまねっこ: 戦いの最後の一撃。ロロが歌うひとふしを、自分の高さで返す。自分の番は、何も鳴らさない
+// ロロのまねっこ: 戦いの最後の一撃。笛の音のひとふしを、自分の高さで返す。自分の番は、何も鳴らさない
+// その前に、短い山場がある: 敵が最後の力をふりしぼる（cry）→ 歌がかき消される（mute）→ ロロが前に出る（call）。押すと、すぐ次へ進む
 import { noMic } from "./tally";
 import { micWhy } from "./mic";
 import { Oops } from "./Oops";
@@ -9,12 +10,13 @@ import { Ear } from "./ear";
 import { microphone } from "../Player";
 import { SONGS, lyric } from "./songs";
 import { matchEcho, entryOf, lampOf } from "./duel";
-import { sing, fetchVoice, openVoice } from "./lolo";
+import { flute } from "./flute";
 import { lit } from "./scene";
 import { Stage } from "./Stage";
-import { widthOf } from "./ui";
+import { art, widthOf } from "./ui";
 import { amb } from "./amb";
 
+const LEAD = { cry: ["mute", 2700], mute: ["call", 2300], call: ["ready", 3000] }; // 山場の、次の場面と長さ（ミリ秒）
 const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1], TAIL = 0.75, LAG = 0.05;
 // 拍の音: 木（まねっこの合図）と太鼓（八つ数える）
 export function beat(ctx, at, drum, strong) {
@@ -28,20 +30,29 @@ export function beat(ctx, at, drum, strong) {
 // 声の立ち上がり: 3つ続けて声になった、最初の時刻
 export const onset = (samples, from = -1.2) => { for (let i = 0; i + 2 < samples.length; i++) if (samples[i].t >= from && [0, 1, 2].every((k) => Number.isFinite(samples[i + k].p))) return samples[i].t; return null; };
 const SAY = {
-  plain: ["さいごは、ぼくのまねっこ。きみの声の高さでだいじょうぶ。", EarMark, "ロロのあとに、同じ形で返す"],
-  count: ["ロロが歌ったら、太鼓が八つ。そのあとの八つは、心の中で。つぎの「いち」から歌って。", Drum, "八つ数えて、頭から入る"],
+  plain: ["さいごは、ぼくのまねっこ。きみの声の高さでだいじょうぶ。", EarMark, "お手本のあとに、同じ形で歌う"],
+  count: ["お手本が終わったら、太鼓が八つ。そのあとの八つは、心の中で。つぎの「いち」から歌って。", Drum, "八つ数えて、頭から入る"],
   lamp: ["一度目は、ふつうの声で。二度目は、灯を消さない小さな声で。", Flame, "小さな声でもう一度"],
 };
 export function Echo({ step, save, onDone, onExit }) {
   const song = SONGS[step.echo], last = song.lines.length - 1, first = step.boss ? last - 1 : last, base = song.notes.find((n) => n.i === first).t, sec = 60 / song.bpm,
     notes = song.notes.filter((n) => n.i >= first).map((n) => ({ ...n, t: n.t - base })), span = notes.at(-1).t + notes.at(-1).len, trick = step.trick || "plain", rows = [...new Set(notes.map((n) => n.i))].map((i) => lyric(song, i).map((q) => ({ ...q, t: q.t - base })));
-  const [phase, setPhase] = useState("ready"), [ui, setUi] = useState({}), [say, setSay] = useState(SAY[trick][0]), [error, setError] = useState(""), [tries, setTries] = useState(0), [turn, setTurn] = useState(0);
+  const [phase, setPhase] = useState(step.last ? "cry" : "ready"), [ui, setUi] = useState({}), [say, setSay] = useState(SAY[trick][0]), [error, setError] = useState(""), [tries, setTries] = useState(0), [turn, setTurn] = useState(0);
   const run = useRef(null), scene = useRef(), canvas = useRef(), usual = useRef(null), view = useRef({}), seen = useRef({ samples: [], off: 0 });
   const stop = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); r.hush?.(); r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
-  useEffect(() => { fetchVoice(song.id); paint(canvas.current, notes, span, {}); return stop; }, []);
+  useEffect(() => stop, []);
+  useEffect(() => { if (!run.current) paint(canvas.current, notes, span, {}); }, [!!LEAD[phase]]); // 山場が終わると、枠の大きさが変わる
+  // 山場。敵の一撃で歌が途切れ、しんとしたところへ、ロロが出てくる
+  const lead = LEAD[phase], go = () => lead && setPhase(lead[0]);
+  useEffect(() => {
+    if (!lead) return; const ids = [setTimeout(go, lead[1])], at = (ms, f) => ids.push(setTimeout(f, ms)); let calm = () => {};
+    if (phase === "cry") { calm = amb.tension(); at(60, () => { scene.current?.foe("rage"); amb.se("rage"); }); at(1450, () => { scene.current?.foe("strike"); amb.se("heavy"); }); at(1690, () => scene.current?.hurt(1)); }
+    if (phase === "call") { scene.current?.lend(); scene.current?.play("guard"); amb.se("stand"); }
+    return () => { ids.forEach(clearTimeout); calm(); };
+  }, [phase]);
   const halt = (why) => { stop(); setUi({}); setSay(why); setPhase(tries || turn ? (turn ? "next" : "again") : "ready"); };
   useAway(() => run.current?.stream && halt(LEFT));
-  view.current = { hp: 0, foe: step.foeArt, boss: step.boss, hero: save.hero, stage: phase === "hit" ? lit(step.stage) : step.stage, chorus: 1, dead: phase === "hit", voice: ui.on ? 0.5 : 0 };
+  view.current = { hp: lead ? 0.2 : 0, foe: step.foeArt, boss: step.boss, hero: save.hero, stage: phase === "hit" ? lit(step.stage) : step.stage, chorus: lead && phase !== "call" ? 0 : 1, pale: phase === "mute" ? 1 : phase === "cry" ? 0.5 : 0, eat: phase === "mute" ? 1 : 0, menace: phase === "cry" ? 0.7 : 0, rage: phase === "cry", down: phase === "mute" ? 2 : 0, dead: phase === "hit" && !!ui.hit, voice: ui.on ? 0.5 : 0 };
 
   async function start(k = turn) {
     if (run.current) return;
@@ -51,7 +62,6 @@ export function Echo({ step, save, onDone, onExit }) {
       r.ctx = new AudioContext();
       await r.ctx.resume();
       r.stream = await microphone();
-      r.lolo = await Promise.race([openVoice(r.ctx, song.id), new Promise((f) => setTimeout(f, 2500, null))]);
     } catch (e) {
       stop();
       setPhase("ready");
@@ -63,7 +73,7 @@ export function Echo({ step, save, onDone, onExit }) {
     const ctx = r.ctx, long = Math.ceil(span / 4) * 4, demo = ctx.currentTime + 0.35, small = trick === "lamp" && k > 0, ear = new Ear(ctx, r.stream, { gate: small ? 0.004 : 0.007 });
     // 二度目（小さな声）は、お手本なしで合図から
     const call = small ? demo : demo + long * sec, lead = trick === "count" ? 16 : 4, mine = call + lead * sec, end = mine + span * sec + TAIL;
-    if (!small) r.hush = sing(ctx, ctx.destination, notes, { at: demo, sec, gain: 0.55, voice: r.lolo, from: base - song.notes[0].t });
+    if (!small) r.hush = flute(ctx, ctx.destination, notes, { at: demo, sec, gain: 0.5 });
     for (let i = 0; i < (trick === "count" ? 8 : 4); i++) beat(ctx, call + i * sec, trick === "count", i % 4 === 0);
     setPhase("run");
     const samples = seen.current.samples;
@@ -94,29 +104,33 @@ export function Echo({ step, save, onDone, onExit }) {
     if (ok || n >= 3) {
       setPhase("hit");
       setSay(ok ? "" : "ぼくもいっしょに歌うよ。");
-      setUi({ hit: ok ? (small ? "灯がともった" : trick === "count" ? "頭から入れた" : "響きあった") : "ふたりの声が重なった" });
-      scene.current?.play("magic"); scene.current?.hit(220); amb.se(ok ? "finish" : "hit3");
-      return void (run.current = { timer: setTimeout(() => { run.current = null; onDone({ ok, tries: n }); }, 2100) });
+      // ふたりの声が光になって飛び、当たったところで、敵がほどける
+      setUi({}); scene.current?.finish("#ffd98c"); scene.current?.lend(); amb.se("finish");
+      const land = setTimeout(() => { scene.current?.hit(220); amb.se("hit3"); setUi({ hit: ok ? (small ? "灯がともった" : trick === "count" ? "頭から歌えた" : "響きあった") : "ふたりの声が重なった" }); }, 900);
+      return void (run.current = { hush: () => clearTimeout(land), timer: setTimeout(() => { run.current = null; onDone({ ok, tries: n }); }, 3000) });
     }
     setTries(n);
     setPhase("again"); amb.se("bad");
     setSay(word ? word + "。もう一回。" : heard < 0.35 ? "声が聞こえなかったよ。もう一回。" : res.dir < 0.5 ? "上がるところと下がるところ。形をまねしてみて。" : "おしい！　もう一回。");
   }
-  const Icon = SAY[trick][1], text = ui.part === "demo" ? "ロロが歌う" : ui.part === "mine" ? (turn ? "小さな声で" : "きみの番") : ui.n ? ui.n : "";
+  const Icon = SAY[trick][1], text = ui.part === "demo" ? "お手本" : ui.part === "mine" ? (turn ? "小さな声で" : "きみの番") : ui.n ? ui.n : "";
   return (
-    <div className={"rpg battle echoing is-" + phase + (ui.part ? " p-" + ui.part : "")}>
-      <div className="enemy">
+    <div className={"rpg battle echoing is-" + phase + (lead ? " leading" : "") + (ui.part ? " p-" + ui.part : "")}>
+      <div className="enemy" onClick={lead ? go : undefined}>
         <Stage read={() => view.current} api={scene} names={["sing_" + save.hero.slice(-1), step.foeArt]} />
-        <h2 className="echohead"><Icon size={22} aria-hidden="true" />まねっこ<small>{SAY[trick][2]}</small></h2>
+        {!lead && <h2 className="echohead"><Icon size={22} aria-hidden="true" />まねっこ<small>{SAY[trick][2]}</small></h2>}
+        {phase === "cry" && <div className="keepon truth lastcry" role="status"><small>{step.enemy}</small><b>{step.last[0]}</b></div>}
+        {phase === "call" && <div className="cutin lolocut" role="status"><img src={art("lolo_lend")} alt="" /><div><small>ロロと</small><b>まねっこ</b></div></div>}
         {phase === "hit" && ui.hit && <p className="strike rainbow big" role="status">{ui.hit}</p>}
       </div>
       <div className="singing">
+        {lead && <button className="leadin" onClick={go} aria-label="次へ">{phase === "call" ? <span className="lolosay"><img src="/rpg/lolo.webp" alt="ロロ" /><span>{step.last[1]}</span></span> : <span className="narrate">{phase === "cry" ? <>{step.enemy}が、<span className="nb">最後の力をふりしぼる。</span></> : <>歌が、かき消された。<span className="nb">あとひと声が、届かない。</span></>}</span>}</button>}
         {say ? <p className="lolosay" role="status"><img src="/rpg/lolo.webp" alt="" /><span>{say}</span></p> : <p className="whose" aria-live="polite">{text === ui.n && ui.n ? <b key={ui.n} className={"beatno" + (ui.silent ? " silent" : "")}>{ui.silent && ui.n > 4 && tries === 0 ? "・" : ui.n}</b> : text}</p>}
-        <canvas ref={canvas} className="board" role="img" aria-label="ロロのひとふしと、自分の声" />
+        <canvas ref={canvas} className="board" role="img" aria-label="お手本のひとふしと、自分の声" />
         {rows.map((r, i) => <p key={i} className="songline" style={{ "--n": widthOf(r.map((q) => q.x).join("")) }}>{r.map((q, k) => <span key={k} className={ui.pos >= q.t ? "sung" : ""}>{q.x}</span>)}</p>)}
         {error && <Oops text={error} />}
         <div className="acts">
-          {["ready", "next", "again"].includes(phase) && <button className="go" onClick={() => start()}><Mic size={20} />{phase === "ready" ? "まねっこをはじめる" : phase === "next" ? "小さな声で歌う" : "もう一回"}</button>}
+          {(lead || ["ready", "next", "again"].includes(phase)) && <button className="go" onClick={() => start()}><Mic size={20} />{lead || phase === "ready" ? "まねっこをはじめる" : phase === "next" ? "小さな声で歌う" : "もう一回"}</button>}
           {phase !== "hit" && <button className="quietbtn" onClick={() => { stop(); onDone({ ok: false, tries, skipped: true }); }}>まねっこを飛ばす</button>}
         </div>
       </div>

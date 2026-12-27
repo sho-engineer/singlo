@@ -1,4 +1,4 @@
-// 引き継ぎ: ログインすると、ほかの端末でも続きから遊べる。しなくても、全部遊べる
+// 引き継ぎ: ログインすると、ほかの端末でも続きから遊べる。ログインしなくても、ゲームはすべて遊べる
 import React, { useEffect, useRef, useState } from "react";
 import { Cloud, CloudOff, LogIn, LogOut, Smartphone, Trash2, UserPlus } from "lucide-react";
 import { Room } from "./Places";
@@ -60,7 +60,7 @@ export function Handover({ onBack, backLabel, rain, first }) {
           : <section className="sure"><h2>アカウントを削除しますか？</h2><p>アカウントに保存したデータもすべて削除されます。<span className="nb">元に戻すことはできません。</span><span className="nb">この端末のデータは残ります。</span></p><div className="acts"><button onClick={async () => { setErr(""); if (await c.erase()) setOut(null); else setErr("削除できませんでした。通信状況を確認してください。"); }}>削除する</button><button className="quietbtn" onClick={() => setOut(null)}>やめる</button></div></section>}
         {err && <p className="error" role="alert">{err}</p>}
       </> : c.state === "out" ? <>
-        <p>{first ? <>ユーザー名を登録すると、<span className="nb">続きを保存して、</span><span className="nb">ほかの端末でも遊べます。</span></> : <>ログインすると、<span className="nb">ほかの端末でも続きから遊べます。</span></>}<span className="nb">ログインしなくても、<wbr />すべて遊べます。</span></p>
+        <p>{first ? <>ユーザー名を登録すると、<span className="nb">進行状況が保存され、</span><span className="nb">ほかの端末でも続きから遊べます。</span></> : <>ログインすると、<span className="nb">ほかの端末でも続きから遊べます。</span></>}<span className="nb">ログインしなくても、<wbr />ゲームはすべて遊べます。</span></p>
         <Enter first={first} />
         <p className="fine">保存するのは、主人公の名前、物語の進行状況、歌本、歌の測定結果です。<span className="nb">歌声の録音は送信しません。</span></p>
       </> : <p>現在、ログインを利用できません。続きはこの端末に残っています。</p>}

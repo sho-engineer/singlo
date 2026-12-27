@@ -11,7 +11,7 @@ import { keyFor } from "./range.js";
 const W = +(process.env.W || 1280), H = +(process.env.H || 720), SHOT = process.env.SHOT, EP = +(process.env.EP || 0), HERO = process.env.HERO || "hero_f", FROM = STEPS.findIndex((s) => s.id === process.env.FROM), NAME = HERO === "hero_f" ? "ハル" : "ソラ";
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
 try {
-  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }); plain(page);
+  const page = await browser.newPage({ viewport: { width: W, height: H }, serviceWorkers: "block", hasTouch: W < 900 }); plain(page, true);
   if (process.env.SLOW) await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: +process.env.SLOW }); // 古いスマホを想定して、処理を遅くする
   const errors = [], out = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -59,6 +59,7 @@ try {
     await fits(step.id);
     if (step.kind === "code") {
       await press("まわす"); await page.getByText("錠は動かない").waitFor(); await shot(step.id);
+      await press("まわす"); await page.locator(".hint.stuck .ask").waitFor({ timeout: 4000 }); await ready(400); await shot(step.id + "-ask"); await fits(step.id + " ロロの声かけ"); // 二度まちがえると、ロロのほうから声をかける
       for (const [d, n] of [...step.answer].entries()) for (let j = 0; j < +n; j++) await press(`${d + 1}つ目の数字を増やす`);
       await press("まわす");
     } else if (step.kind === "voice") {
@@ -91,7 +92,7 @@ try {
     const { voice, log, xp } = await read(); assert(voice.mid >= 57 && voice.mid <= 64 && !log.length && !xp, "声の高さだけを覚える " + JSON.stringify(voice));
   }
   async function count(step) {
-    await press("手で入る");
+    await press("手で叩く");
     for (let i = 0; i < step.rounds; i++) { await page.locator(".bignum.now, .bignum .ok, .bignum span").first().waitFor({ timeout: 25000 }); if (await page.locator(".bignum.now b").count()) await page.keyboard.press("Enter"); await page.locator(".rounds li").nth(i).and(page.locator(".ok, .no")).waitFor({ timeout: 5000 }); if (!i) await shot(step.id); await page.waitForFunction(() => !document.querySelector(".bignum span"), null, { timeout: 9000 }); }
     assert(await page.locator(".rounds .ok").count(), "数えて入れる"); await fits(step.id);
     await press("先へ進む");
@@ -100,7 +101,9 @@ try {
   async function echo(step) {
     const song = SONGS[step.echo], end = song.lines.length - 1, from = step.boss ? end - 1 : end, list = song.notes.filter((n) => n.i >= from), base = list[0].t, sec = 60 / song.bpm, notes = list.map((n) => ({ t: n.t - base, len: n.len, p: n.p })), long = Math.ceil((notes.at(-1).t + notes.at(-1).len) / 4) * 4, lead = step.trick === "count" ? 16 : 4;
     const reply = (small) => sing(notes.map((n) => [0.35 + ((small ? 0 : long) + lead + n.t) * sec + 0.06, n.len * sec * 0.92, n.p - 9, small ? 0.09 : 0.4]));
-    await reply(); await press("まねっこをはじめる");
+    // まねっこの前の山場: 敵の最後の言葉 → 歌がかき消される → ロロの呼びかけ
+    await page.locator(".lastcry").waitFor(); await ready(500); await shot(step.id + "-cry"); await fits(step.id + " 山場"); await page.locator(".lolocut").waitFor({ timeout: 9000 }); await ready(500); await shot(step.id + "-call"); const say = await page.evaluate(() => { const b = document.querySelector(".leadin .lolosay > span").getBoundingClientRect(), o = document.querySelector(".leadin").getBoundingClientRect(); return [b.width, b.top - o.top, o.bottom - b.bottom]; }); assert(say[0] > 150 && say[1] > 0 && say[2] > 0, "ロロのひとことが、枠の中に読める幅で入る " + say.map(Math.round)); await fits(step.id + " ロロの呼びかけ");
+    await button("まねっこをはじめる").waitFor({ timeout: 9000 }); await reply(); await press("まねっこをはじめる");
     await page.getByText("きみの番").waitFor({ timeout: 40000 }); await ready(1200); await shot(step.id + "-echo"); await fits(step.id + " まねっこ");
     if (step.trick === "lamp") { await button("小さな声で歌う").waitFor({ timeout: 15000 }); await reply(true); await press("小さな声で歌う"); }
     await page.locator(".is-hit").waitFor({ timeout: 20000 });
@@ -169,7 +172,7 @@ try {
       // だれが決めるか: 相手が出すのはお題だけ。書いた歌の色は、自動で決まる
       await page.locator(".foefeel", { hasText: "はずむ歌がよく届く" }).waitFor();
       assert.equal(await page.locator(".jpop .names button").count(), 5, "J-POPの手がかり");
-      await page.getByLabel("歌える曲をひとつ書こう").or(page.getByLabel("新しく書く")).fill("小さな恋のうた");
+      await page.getByLabel("歌える曲を1曲書こう").or(page.getByLabel("新しく書く")).fill("小さな恋のうた");
       await page.locator(".names button", { hasText: "MONGOL800" }).waitFor();
       await press("書いて歌う");
       await page.locator(".fighting .songname").waitFor(); // 歌の色は自動で決まり、たずねない
@@ -203,7 +206,7 @@ try {
     else if (step.id === "e2boss") { await press("声を出さずに物語だけ進める"); assert(!(await read()).won.e2boss, "歌わなかった戦いを、勝ちとは残さない"); }
     else if (step.steals) {
       // 黒くぬられた、いちばん大事なページ
-      await button("黒くぬられた題").click(); await page.getByText("忘れるわけ、ない。").waitFor(); await shot("black");
+      await button("黒くぬられた題").click(); await page.getByText("忘れるわけがない。").waitFor(); await shot("black");
       await page.locator(".songs .song").first().click(); await button(/ほかの音/).click(); await sing(wail(7)); await press("歌う"); await own(step); await echo(step); await finale(step);
     } else if (step.id === "e3b1") {
       await tab("この場面の歌"); await page.locator(".songs .song", { hasText: "ロロと覚えた歌" }).first().click(); await bars(step, SONGS.yoakeFull); await echo(step); await finale(step);
@@ -228,10 +231,24 @@ try {
     await tag("exit:karaoke").click(); await arrive("夜明け横丁"); assert.equal((await read()).where[0], "karaoke", "来た道を、もどれる");
   }
   let walked = false;
+  // ボス戦の前: セーブするかを聞く。第1話ではセーブし、ほかの話ではそのまま進む
+  async function bossask(step) {
+    await page.locator(".bossask").waitFor(); await ready(500); await shot(`ask-${step.id}`); await fits("ボス戦の前");
+    if (step.ep > 1) return press("セーブせずに進む");
+    await press("セーブする"); await press("ボス戦へ進む"); const s = await page.evaluate(() => JSON.parse(localStorage.rpgSlots)[0].s); assert.equal(s.at, STEPS.indexOf(step), "ボス戦の前の所が残る");
+  }
   async function town(step) {
-    await page.locator(".town canvas").waitFor(); await ready(500); await shot(`town-${step.id}`); await fits("町");
+    // 町に出る前に、次にすることと行き先を見せる。閉じたあとも、上にずっと出ている
+    const card = page.getByRole("dialog", { name: "次のミッション" }), bare = (t) => t.replace(/[\u200b\s]/g, ""), goal = page.locator(".town .goal.task");
+    await page.locator(".town canvas").waitFor(); await card.waitFor(); await ready(500); await shot(`mission-${step.id}`); assert.equal(await page.locator(".gift").count(), 0, "ミッションの札に、知らせをかぶせない"); await fits("ミッションの札");
+    const words = bare(await card.innerText()); assert(words.includes(bare(step.go)) && words.includes(bare(step.say).slice(0, 12)), "札に、することとロロのひとことが出る " + words);
+    await press("出発する"); await card.waitFor({ state: "detached" }); await page.waitForFunction(() => { const g = document.querySelector(".town .goal.task"); return g && getComputedStyle(g).visibility === "visible" && !document.querySelector(".gift"); }, null, { timeout: 9000 }); await ready(400); await page.locator(".gift").waitFor({ state: "detached" }); const task = bare(await goal.innerText()); assert(task.includes(bare(step.go)), `歩いている間も、ミッションが見える ${step.go} / ${task}`);
+    const tip = page.locator(".lolotip", { hasText: "案内してもらう" }); if (step.id === "alley" || step.id === "gate") { await tip.waitFor({ timeout: 9000 }); await shot(`tip-${step.id}`); await fits("ロロの案内"); }
+    await ready(200); await shot(`town-${step.id}`); await fits("町");
     if (!walked && step.ep === 1) { walked = true; await walk(); }
-    await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.replace(/\u200b/g, "").includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 12000 }); await shot(`goal-${step.id}`); await page.locator(".pad .go").click();
+    // 案内してもらうと、ロロについて歩くだけで、目的地に着く
+    if (step.id === "gate") { await tip.click(); await page.locator(".lolotip", { hasText: /ついてきて/ }).waitFor({ timeout: 9000 }); await shot("led"); }
+    else { await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); } await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.replace(/\u200b/g, "").includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 45000 }); await shot(`goal-${step.id}`); await page.locator(".pad .go").click();
   }
 
   // ── 通しで遊ぶ ──
@@ -259,8 +276,8 @@ try {
       else if (step.type === "count") await count(step);
       else if (step.type === "hum") await hum(step);
       else if (step.type === "book") { await page.getByLabel("十八番").fill("帰り道"); await shot("book"); await fits("歌本"); await press("歌本に書く"); await page.getByText("書いた").waitFor(); }
-      else if (step.type === "guess") { await button(step.choices[2]).click(); await press("封をする"); await page.getByText("開けられません").waitFor(); await shot("guess"); await press("先へ進む"); }
-      else await battle(step);
+      else if (step.type === "guess") { await button(step.choices[2]).click(); await press("封をする"); await page.getByText("開けられます").waitFor(); await shot("guess"); await press("先へ進む"); }
+      else { if (step.boss && k > FROM) await bossask(step); await battle(step); }
     }
     // 結び: 黒 →（自分の声）→ 題字 → 次回
     await page.locator(".endtitle").waitFor({ timeout: 12000 });

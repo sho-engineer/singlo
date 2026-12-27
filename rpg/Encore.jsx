@@ -99,7 +99,7 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
         {phase === "ready" && <section className="slip split">
           <div className="hd"><small>アンコール</small><h2 className={widthOf(song.title) > 10 ? "songname long" : "songname"} style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{by && <p className="singer">{by}</p>}</div>
           <Roll fit>
-            <p className="lead"><span className="nb">最初から最後まで。</span><span className="nb">敵も点数もありません。</span></p>
+            <p className="lead"><span className="nb">1曲を最初から最後まで歌えます。</span><span className="nb">敵も点数もありません。</span></p>
             <p className="tip"><Headphones size={20} /><span>{own && !yt ? "伴奏と歌詞は、カラオケアプリなどでご用意ください。なくても歌えます。" : "伴奏はイヤホンで聴くのがおすすめです。"}</span></p>
           </Roll>
           {error && <Oops text={error} />}
@@ -108,7 +108,7 @@ export function Encore({ step, save, pick, gate, onNext, onBack }) {
         {phase === "result" && end && <section className="slip split result">
           <Roll>
             <div className="sungcard"><small>うた　{you}</small><b>{named(song.title)}</b>{by && <small>{by}</small>}{end.n > 0 && <span className="stamp">{end.n}回目</span>}</div>
-            <blockquote className="thanks"><small>{end.who ? end.who[2] : "ロロ"}</small>{told(end.who ? end.who[4] : "聴いてるだけの夜も、いいね。")}</blockquote>
+            <blockquote className="thanks"><small>{end.who ? end.who[2] : "ロロ"}</small>{told(end.who ? end.who[4] : "聴いてるだけの夜もいいね。")}</blockquote>
           </Roll>
           <div className="acts"><button className="go" onClick={() => leave(onNext)}><Compass size={24} />冒険を続ける</button><button className="quietbtn" onClick={() => { setUi({}); setEnd(null); setPhase("ready"); }}><RotateCcw size={17} />もう一度歌う</button></div>
         </section>}

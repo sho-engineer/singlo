@@ -216,6 +216,16 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 - ゲームは、場面ごとに「来た・終えた」を端末につき1回だけ数え、差を「止まった」とします（`rpg/stops.js`）。戦いは「曲えらび」と「戦いの途中」、町を歩く場面は「町を歩く途中」に分かれます。
 - URLの最後に `?from=t01` のように付けて配ると、その名前ごとに分かれます。
 
+### 応援パック（鍵を入れるまで、売り場は出ない）
+物語・歌・点数・強さは売りません。買い切りの3つだけです（`rpg/plans.js`）。上のパックへは差額で変えられるので、1人が払うのは最高でも3,000円です。
+- サーバーは `pay.js`（`/api/pay`）、画面は `rpg/Shop.jsx`・`rpg/shop.js`。支払いは Stripe Checkout（カードのみ）で行い、カード番号・氏名・メールはこちらに届きません。保存するのは、応援コードのハッシュ、支払いの番号と金額、のせたい名前だけです。
+- 開く条件: Upstash Redis と、`STRIPE_SECRET_KEY`・`STRIPE_WEBHOOK_SECRET`・`SHOP_SELLER`（販売者名）・`SHOP_MAIL`（連絡先）がそろうこと。本物の鍵（`sk_live_`）では、さらに `SHOP_OPEN=1` が必要です。1つでも欠けると `{"enabled":false}` を返し、入口も出ません。
+- お試し: 試験用の鍵（`sk_test_`）では、`/app/?shop=test` で開いた端末にだけ「お試し中」と出して見せます。保存先も本番と分かれます。
+- Stripeの管理画面で、Webhook に `https://（住所）/api/pay` を登録し、`checkout.session.completed` と `charge.refunded` を送るようにします。支払い成功の領収メールもオンにします（応援コードが載るので、端末を変えたときの控えになります）。
+- 返金は Stripe の管理画面で行います。知らせが届くと段が下がり、全額なら名前も消えます。名前は `/office/` の「応援」で「のせる」を押すまで公開しません。
+- 曲のファイルは公開の場所にあるので、住所を知っている人は買わずに開けます。
+- 確認: `node pay.test.js`、画面は `node rpg/shop.ui.test.js`（どちらも、にせのStripe `pay.fake.js` を使う。本物のお金は動きません）。**本物のStripeとの接続は未確認です。**
+
 ### AIの聴き手（初期状態は「切」）
 本人が同意したときだけ、歌声を最長30秒、音声AIに聴かせて感想を返します（`listen.js`、`/api/listen`）。点数・勝敗・報酬には使いません。サーバーに音声は保存しません。伴奏が録音に混ざる環境では送れません。
 - 有効にする環境変数: `LISTEN_ENABLED=1`、`GEMINI_API_KEY`。任意で `LISTEN_MODEL`（既定 `gemini-3.8-flash`）、`LISTEN_DAILY`（全体の1日の上限、既定50回）。Vercelでは回数を数えるために Upstash Redis の接続も必要で、無ければ動きません。
@@ -224,4 +234,4 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 
 ### テスト
 - 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node rpg/apart.test.js`（戦いの数字が、ほかの字をよける）、`node rpg/tz.test.js`（端末の「文字の大きさ」への合わせ方）、`node rpg/line.test.js`（物語の、読んでいた行の控え）、`node rpg/awake.test.js`（歌っている間だけ、画面を消さない）、`node listen.test.js`、`node feedback.test.js`
-- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/typing.ui.test.js`（キーボードで画面が低くなる端末で、入力欄が隠れないか）、`node rpg/long.ui.test.js`（長い曲名・歌手名）、`node rpg/back.ui.test.js`（スマホの「戻る」とEsc、歌の途中で画面を離れたとき、マイクが切れたとき、物語の続きの行、二つのタブ）、`node rpg/fit.ui.test.js`（なぞ解き・歌本・稽古などが、小さい画面でも一画面に収まるか。`BIG=1.3` で、端末の文字の大きさが1.3倍のときを再現。lap・ready も同じ）、`node rpg/lap.ui.test.js`（歌っている間に出る文字の、起こりうる組み合わせを全部ならべて、重なりとはみ出しを測る）、`node rpg/ready.ui.test.js`（どの戦いでも、歌う直前の板が一画面に収まるか）、`node rpg/closing.ui.test.js`（話の終わりと次回の画面）、`node rpg/map.ui.test.js`（町の地図）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/menu.ui.test.js`（表紙とえらぶ画面、ロロの声、マイページの保存、「手に入れた」の知らせ）、`node rpg/whole.ui.test.js`（1曲ぜんぶ）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。
+- 画面（サーバー起動後）: `node rpg/fresh.ui.test.js`（開いたままのタブを、新しい版に切り替える）、`node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/typing.ui.test.js`（キーボードで画面が低くなる端末で、入力欄が隠れないか）、`node rpg/long.ui.test.js`（長い曲名・歌手名）、`node rpg/back.ui.test.js`（スマホの「戻る」とEsc、歌の途中で画面を離れたとき、マイクが切れたとき、物語の続きの行、二つのタブ）、`node rpg/fit.ui.test.js`（なぞ解き・歌本・稽古などが、小さい画面でも一画面に収まるか。`BIG=1.3` で、端末の文字の大きさが1.3倍のときを再現。lap・ready も同じ）、`node rpg/lap.ui.test.js`（歌っている間に出る文字の、起こりうる組み合わせを全部ならべて、重なりとはみ出しを測る）、`node rpg/ready.ui.test.js`（どの戦いでも、歌う直前の板が一画面に収まるか）、`node rpg/closing.ui.test.js`（話の終わりと次回の画面）、`node rpg/map.ui.test.js`（町の地図）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/menu.ui.test.js`（表紙とえらぶ画面、ロロの声、マイページの保存、「手に入れた」の知らせ）、`node rpg/whole.ui.test.js`（1曲ぜんぶ）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。

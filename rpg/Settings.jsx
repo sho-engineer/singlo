@@ -47,7 +47,7 @@ export function Settings({ onBack, backLabel, rain, tune, onAccount }) {
       <LoginRow sky={sky} onAccount={onAccount} />
       <p className="fine">歌っている間はBGMが止まり、効果音も小さくなります。</p>
       <p className="fine">ゲームの改善のため、どの場面まで進んだかなどの件数だけを集計しています。名前、歌声、曲名は送信しません。</p>
-      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーポリシー・利用規約</a><span>ロロの声　VOICEVOX:満別花丸</span></p>
+      <p className="fine"><a href={PAGE} target="_blank" rel="noopener">プライバシーポリシー・利用規約</a><span>ロロの声　VOICEVOX:満別花丸</span><span>道場のお手本の声　VOICEVOX:雀松朱司</span></p>
     </Room>
   );
 }

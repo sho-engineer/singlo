@@ -19,7 +19,7 @@ const SCENES = {
 };
 export const scored = Object.keys(SCENES);
 // 音そのものが大事な所では、曲を引く
-const HUSH = new Set(["hum", ...SILENT, "laugh", "drum7", "drum8", "knock4", "breath", "deep", "chime"]);
+const HUSH = new Set([...SILENT, "laugh", "drum7", "drum8", "knock4", "breath", "deep", "chime"]);
 const BIG = new Set(["before", "e2hole", "e3me"]); // 話の大一番の、すぐ前の場面
 const comes = ([who, , a = {}]) => who === "noise" || a.fx === "noise";
 export function tuneAt(step, i, town) {

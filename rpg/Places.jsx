@@ -2,7 +2,8 @@
 import { amb } from "./amb";
 import { FEELS } from "./feel";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck, LogIn, Cloud, ChevronRight, RotateCcw, Save } from "lucide-react";
+import { ArrowLeft, Check, MessageSquare, Swords, Trash2, MailCheck, LogIn, Cloud, ChevronRight, RotateCcw, Save, Heart } from "lucide-react";
+import { useShop } from "./shop";
 import { classicBy } from "./songbook";
 import { Radar5 } from "../Coach";
 import { FOES } from "../engine/songbattle";
@@ -84,7 +85,7 @@ export function Library({ save, onBack, onReplay }) {
         <Found all={ERRANDS} got={(e) => finished(save).includes(e)} row={(e) => <li key={e.id}><b>{e.name}</b>{e.end}</li>} rest={(n) => `残り${n}件　町のだれかが困っています`} /></section>
       <section className="notebook"><h2>ノイズ図鑑</h2>
         <Found all={FOES} got={(f) => seen.has(f.id)} row={(f) => <li key={f.id}><b>{f.name}</b>弱点　{f.weak}</li>} rest={(n) => `残り${n}体`} /></section>
-      {STEPS.some((s) => save.guess[s.id]) && <section className="notebook"><h2>予想の封筒</h2><ul>{STEPS.filter((s) => save.guess[s.id]).map((s) => <li key={s.id} className="envelope"><b><MailCheck size={18} aria-hidden="true" />{s.ask}</b>「{save.guess[s.id].text}」<small>{new Date(save.guess[s.id].at).toLocaleDateString("ja-JP")}に封をしました。答えが出る話まで開けられません。</small></li>)}</ul></section>}
+      {STEPS.some((s) => save.guess[s.id]) && <section className="notebook"><h2>予想の封筒</h2><ul>{STEPS.filter((s) => save.guess[s.id]).map((s) => <li key={s.id} className="envelope"><b><MailCheck size={18} aria-hidden="true" />{s.ask}</b>「{save.guess[s.id].text}」<small>{new Date(save.guess[s.id].at).toLocaleDateString("ja-JP")}に封をしました。答えが分かる話まで進むと開けられます。</small></li>)}</ul></section>}
       <section><h2>回想</h2>{EPISODES.slice(0, MADE).map(([t], e) => save.best > firstOf(e + 1) && <React.Fragment key={t}><h3>第{e + 1}話　{t}</h3><ol className="steps">{STEPS.map((s, i) => s.ep === e + 1 && i < save.best && <li key={s.id}><button onClick={() => onReplay(i)}>{s.name}</button></li>)}</ol></React.Fragment>)}</section>
     </Room>
   );
@@ -131,9 +132,9 @@ function Cast({ save }) {
   </ul></section>;
 }
 // ログインの入口。設定とマイページに、同じ形で置く。使えないとき（off）は出さない
-export const LoginRow = ({ sky, onAccount }) => (!sky || sky.state === "off" ? null : <button className="bigswitch login" onClick={onAccount}>{sky.state === "on" ? <Cloud size={22} /> : <LogIn size={22} />}<b>{sky.state === "on" ? "ログイン中" : "ログイン"}</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "データを選ぶ" : "続きを残す"}</span><ChevronRight size={20} /></button>);
-export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, onDojo, onFeedback }) {
-  const [tab, setTab] = useState("hero"), [draft, setDraft] = useState(null), [ask, setAsk] = useState(null), [saved, setSaved] = useState(false), save = drafted(kept, draft), list = changes(kept, draft), l = levelOf(kept.xp), st = statsOf(kept.xp, save.equip), was = statsOf(kept.xp, kept.equip);
+export const LoginRow = ({ sky, onAccount }) => (!sky || sky.state === "off" ? null : <button className="bigswitch login" onClick={onAccount}>{sky.state === "on" ? <Cloud size={22} /> : <LogIn size={22} />}<b>{sky.state === "on" ? "ログイン中" : "ログイン"}</b><span>{sky.state === "on" ? sky.user.name : sky.state === "clash" ? "データを選ぶ" : "続きを保存する"}</span><ChevronRight size={20} /></button>);
+export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, onDojo, onFeedback, onShop }) {
+  const shop = useShop(), [tab, setTab] = useState("hero"), [draft, setDraft] = useState(null), [ask, setAsk] = useState(null), [saved, setSaved] = useState(false), save = drafted(kept, draft), list = changes(kept, draft), l = levelOf(kept.xp), st = statsOf(kept.xp, save.equip), was = statsOf(kept.xp, kept.equip);
   const edit = (p) => { setSaved(false); setDraft((d) => ({ ...d, ...p, ...(p.equip && { equip: { ...d?.equip, ...p.equip } }) })); };
   const keep = () => { onSave(patchOf(kept, draft)); setDraft(null); setAsk(null); setSaved(true); };
   const press = () => (list.length ? (list.some((x) => x[0] === "名前") ? setAsk({ kind: "name" }) : keep()) : setDraft(null)); // 名前は、もう一度たしかめてから変える
@@ -146,7 +147,7 @@ export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, 
         <div className="herocard"><img src={art(save.hero)} alt="" /><div>
           <h2>{nameOf(save)}</h2><p className="lv">Lv.<b>{l.level}</b></p>
           <div className="xpbar" role="meter" aria-label="次のレベルまで" aria-valuemin="0" aria-valuemax={l.next || 1} aria-valuenow={l.into}><i style={{ width: l.next ? (l.into / l.next) * 100 + "%" : "100%" }} /></div>
-          <small>{l.next ? <>次のレベルまで<wbr /><span className="nb">あと {l.next - l.into}</span></> : "これ以上は上がりません"}</small>
+          <small>{l.next ? <>次のレベルまで<wbr /><span className="nb">あと {l.next - l.into}</span></> : "最高レベルです"}</small>
           <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}{st[k] !== was[k] && <em className={st[k] > was[k] ? "up" : "down"}>{st[k] > was[k] ? "+" : "−"}{Math.abs(st[k] - was[k])}</em>}</dd></div>)}</dl>
         </div></div>
         <ul className="tally">{[["道場", BELTS[beltOf(save.stars).i][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
@@ -154,6 +155,7 @@ export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, 
         <Items save={save} kept={kept} onEquip={(slot, id) => edit({ equip: { [slot]: id } })} ids={save.items} />
         <section><h2>主人公を変える</h2><Profile save={save} onProfile={edit} onEnter={press} /></section>
         <LoginRow sky={sky} onAccount={leave(onAccount)} />
+        {shop.open && <button className="bigswitch login" onClick={leave(onShop)}><Heart size={22} /><b>応援する</b><span>{shop.mine ? "受け取ったもの" : "続きの制作を支える"}</span><ChevronRight size={20} /></button>}
         <button className="quietbtn" onClick={leave(onFeedback)}><MessageSquare size={16} />ご意見・ご感想を送る</button>
       </> : <Voice save={save} onDojo={leave(onDojo)} />}
       {(tab === "hero" || list.length > 0) && <SaveBar list={list} saved={saved} onSave={press} onUndo={() => setDraft(null)} />}
@@ -176,7 +178,7 @@ function Voice({ save, onDojo }) {
     <div className="voicenow"><Radar5 items={c.axes} /><div>
       <p>直近 {c.runs} 回の平均</p>
       {c.low != null && <p>安定して歌えた音域<br /><b>{noteName(c.low)} 〜 {noteName(c.high)}</b></p>}
-      <p>いま伸ばすなら<br /><b>{tip.axis}</b></p><button className="go" onClick={() => onDojo(tip.lesson[0])}><Swords size={18} />{tip.lesson[1]}の稽古</button>
+      <p>次に伸ばしたいところ<br /><b>{tip.axis}</b></p><button className="go" onClick={() => onDojo(tip.lesson[0])}><Swords size={18} />{tip.lesson[1]}の稽古</button>
     </div></div>
     <section><h2>同じ曲での変化</h2>
       <label className="pick">曲<select value={pick || sets[0][0]} onChange={(e) => setPick(e.target.value)}>{sets.map(([k, r]) => <option key={k} value={k}>{titleOf(r[0].sid)}　キー{r[0].key > 0 ? "+" : ""}{r[0].key}（{r.length}回）</option>)}</select></label>

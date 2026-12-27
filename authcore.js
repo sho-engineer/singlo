@@ -42,8 +42,8 @@ function cookies(headers) {
   req: {method, path, headers, ip, secure, body}
   戻り値: {status, json?, cookie?}
 */
-// サーバーに預けてよいもの: 物語の進み・歌本・歌ごとのキー。声の録音は、名前ごと入れていない
-const GAME = ["rpg", "rpgSongs", "rpgKeys"];
+// サーバーに預けてよいもの: 物語の進み・歌本・歌ごとのキー・自分で残したセーブ・応援コード。声の録音は、名前ごと入れていない
+const GAME = ["rpg", "rpgSongs", "rpgKeys", "rpgSlots", "rpgShop"];
 export function authHandler(store) {
   const secure = (req) =>
     req.secure || req.headers["x-forwarded-proto"] === "https";

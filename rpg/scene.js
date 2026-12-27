@@ -1,7 +1,9 @@
 // 戦闘の舞台（canvas）: 絵の背景に、主人公・ロロ・ノイズを別々に重ねて動かす。
 // 座標は元の絵（横528）を基準にした長さで書き、画面に合わせて拡大する
 import { puppet, sprite, BODY } from "./puppet";
+import { SOFT } from "./things";
 import { air } from "./air";
+import { ray } from "./shop";
 import { BURST, POSES, SPOT, poseOf } from "./poses";
 const PAINT = 528, SLICES = 46, EYE = [408, 262], MIC = [206, 268]; // EYE = 敵の中心、MIC = 声の出どころ
 const INDOOR = ["under", "deep"]; // 雨の当たらない舞台
@@ -13,7 +15,7 @@ export class Scene {
   constructor(canvas, names = []) {
     this.c = canvas;
     this.hitAt = -9;
-    this.gone = 0;
+    this.gone = 0; this.ray = ray();
     this.act = ["idle", 0];
     this.move = ["idle", -9]; // 敵の動き
     this.quake = [0, -9]; // 主人公が受けたときの、画面のゆれ
@@ -72,15 +74,15 @@ export class Scene {
   // 敵の絵の大きさ。縦長でも横長でも同じくらいの広さにし、はみ出す分は内側へ寄せる
   box(name, boss) {
     const i = sprite(name), a = i.naturalWidth ? i.naturalWidth / i.naturalHeight : 0.92, H = (boss ? 312 : 262) * Math.sqrt(0.92 / a) * (name === "noise" ? 1 : boss ? 1.06 : 1.1), W = H * a;
-    return { H, W, x: Math.min(EYE[0], PAINT + 16 - W / 2) };
+    return { H, W, x: Math.min(EYE[0], PAINT + 5 - W / 2) };
   }
-  // 敵: 横の帯に切って、波形のように揺らす。ほどけると帯がばらばらになって消える
+  // 敵: 横の帯に切って描く。ふだんは、やわらかいもの（SOFT）だけが波うち、かたいものは、ゆっくり体をゆする。ほどけると帯がばらばらになって消える
   body(g, name, cx, cy, H, t, hurt, quiet) {
     const img = sprite(name);
     if (!img.naturalWidth) return;
     const W = (H * img.naturalWidth) / img.naturalHeight, sh = img.naturalHeight / SLICES, dh = H / SLICES;
     for (let k = 0; k < SLICES; k++) {
-      const u = k / SLICES, sway = quiet ? 0 : Math.sin(t * 2.1 + u * 5) * H * 0.014 + Math.sin(t * 23 + k * 2.4) * hurt * H * 0.05;
+      const u = k / SLICES, sway = quiet ? 0 : (SOFT.includes(name) ? Math.sin(t * 2.1 + u * 5) * 0.014 : Math.sin(t * 1.5) * (0.5 - u) * 0.035) * H + Math.sin(t * 23 + k * 2.4) * hurt * H * 0.05;
       g.globalAlpha = Math.max(0, 1 - this.gone * (1 + (k % 4) * 0.3));
       g.drawImage(img, 0, k * sh, img.naturalWidth, sh, cx - W / 2 + sway + this.gone * Math.sin(k * 7.7) * W * 0.9, cy - H / 2 + k * dh - this.gone * (0.2 + (k % 6) * 0.1) * H, W, dh + 0.7);
     }
@@ -198,25 +200,24 @@ export class Scene {
     }
     g.restore();
   }
+  // 声: マイクから敵へまっすぐ届く、光の帯・声の輪・光の粒。大きさは実際の声の大きさ
   wave(g, a, b, t, loud, pop) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], n = 72, amp = 8 + loud * 9;
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) * 1.06, on = Math.min(1, loud * 1.5), end = 20 + loud * 22 + pop * 26;
     g.save();
-    g.lineCap = "round";
-    g.globalCompositeOperation = "lighter";
-    const at = (u, ph, f, z) => { const e = Math.sin(Math.PI * Math.min(1, u * 1.06)) ** 0.7; return [a[0] + dx * u, a[1] + dy * u + Math.sin(u * f - t * 11 + ph) * amp * z * e]; };
-    // 音の粒（細い縦線）
-    g.strokeStyle = `rgba(150,255,225,${0.5 * loud})`;
-    g.lineWidth = 1.3;
-    g.beginPath();
-    for (let i = 2; i < n; i++) { const u = i / n, [x, y] = at(u, 0, 12, 1), l = 3 + Math.abs(Math.sin(i * 2.7 + t * 9)) * 13 * loud; g.moveTo(x, y - l); g.lineTo(x, y + l); }
-    g.stroke();
-    for (const [ph, f, z, lw, al] of [[0, 12, 1, 9 + pop * 8, 0.2], [0, 12, 1, 3.2 + pop * 2, 0.95], [2.1, 10, 0.8, 1.6, 0.6], [4, 14, 0.62, 1.2, 0.45]]) {
-      g.beginPath();
-      for (let i = 0; i <= n; i++) { const [x, y] = at(i / n, ph, f, z); g[i ? "lineTo" : "moveTo"](x, y); }
-      g.lineWidth = lw;
-      g.strokeStyle = `rgba(118,248,212,${al * Math.min(1, loud * 1.5)})`;
-      g.stroke();
+    g.translate(a[0], a[1]); g.rotate(Math.atan2(dy, dx));
+    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (const [w, c, al] of [[1, this.ray[2][0], 0.2], [0.56, this.ray[2][1], 0.34], [0.2, this.ray[2][2], 0.8]]) {
+      const q = g.createLinearGradient(0, 0, L, 0); q.addColorStop(0, `rgba(${c},${al * on})`); q.addColorStop(0.7, `rgba(${c},${al * 0.62 * on})`); q.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = q; g.beginPath(); g.moveTo(0, -3 * w); g.quadraticCurveTo(L * 0.5, -end * 0.5 * w, L, -end * w); g.quadraticCurveTo(L * 1.05, 0, L, end * w); g.quadraticCurveTo(L * 0.5, end * 0.5 * w, 0, 3 * w); g.fill();
     }
+    for (let i = 0; i < 3; i++) {
+      const u = (t * 1.5 + i / 3) % 1, r = 7 + u * end * 1.25;
+      g.strokeStyle = `rgba(${this.ray[3]},${0.85 * on * Math.sin(Math.PI * u) ** 0.8})`; g.lineWidth = 3.6 - u * 1.8 + pop * 1.4;
+      g.beginPath(); g.ellipse(u * L, 0, r * 0.36, r, 0, -1.25, 1.25); g.stroke();
+    }
+    g.strokeStyle = `rgba(255,250,214,${0.75 * on})`; g.lineWidth = 1.6; g.beginPath();
+    for (let i = 0; i < 16; i++) { const v = (i * 0.618) % 1, u = (t * (1.1 + v) + i * 0.37) % 1, y = Math.sin(i * 2.4) * (3 + u * end * 0.9), l = 5 + 13 * loud * u; g.moveTo(u * L, y); g.lineTo(Math.min(L, u * L + l), y); }
+    g.stroke();
     g.restore();
   }
   draw(ms, { hp = 1, boss = false, rain = true, dead = false, calm = false, still = false, hero = null, party = [], down = false, /* 2 = ひざをつく、3 = 身を守ったまま（低い画面） */ stage = "rain", joy = false, voice = 0, foe = "noise", eat = 0, chorus = 0, pale = 0, mood = null, crowd = [], come = 0, menace = 0, rage = false, mate = null }) {
@@ -259,8 +260,7 @@ export class Scene {
       glow.addColorStop(1, sea ? "rgba(70,150,230,0)" : "rgba(255,110,30,0)");
       g.fillStyle = glow;
       g.fillRect(ex - size, ey - size, size * 2, size * 2);
-      for (let i = 0; i < 3; i++) this.spark(g, ex, ey, size * (1.02 + (quiet ? 0 : Math.sin(t * 3 + i * 2) * 0.03) + hurt * 0.35), i * 2.1 + (quiet ? 0 : Math.floor(t * 5 + i) * 0.35), ((sea ? 0.2 : 0.62) + hurt * 0.4) * live);
-      if (boss && foe === "noise") for (const d of [-1, 1]) this.body(g, foe, ex + d * 118 - 20, ey + 170 + float * d, 130, t + d * 2, hurt, quiet);
+      for (let i = 0; i < 3; i++) this.spark(g, ex, ey, size * (1.02 + (quiet ? 0 : Math.sin(t * 3 + i * 2) * 0.03) + hurt * 0.35), i * 2.1 + (quiet ? 0 : Math.floor(t * 5 + i) * 0.35), ((sea ? 0.2 : foe === "noise" ? 0.62 : 0.3) + hurt * 0.4) * live); // 細かく描いた敵は、火花にまぎれないように
       if (ghost > 0) { g.save(); g.filter = "brightness(.5)"; const a = this.gone; this.gone = Math.max(a, 1 - ghost * 0.55); this.body(g, foe, bx.x, EYE[1], bx.H, t, 0, true); this.gone = a; g.restore(); }
       this.body(g, foe, ex, ey, size, t, Math.max(hurt, this.move[0] === "stagger" && t - this.move[1] < 0.5 && !still ? 0.8 : 0, menace * 0.35), quiet);
       if (hurt > 0.05 && !calm) { g.globalCompositeOperation = "lighter"; g.save(); g.globalAlpha = hurt; this.body(g, foe, ex, ey, size, t, hurt, calm); g.restore(); g.globalCompositeOperation = "source-over"; }
@@ -276,7 +276,7 @@ export class Scene {
       const side = joy ? 0 : this.pair; g.save(); g.translate(-58 * side, 26 * side); let from = this.hero(g, hero, t, age, action, { down, still, joy }); g.restore();
       if (from && side > 0.02) from = [from[0] + 96 * side, from[1] + 16 * side]; // 声の波は、前に出たほうのマイクから
       if (joy) puppet(g, "lolo", 430, 470, 190, { t, dir: 1, still, alpha: 0.999, mood: "lolo_joy" });
-      // 声の波: 歌っているあいだ、マイクからノイズへ届く。大きさは実際の声の大きさ
+      // 声の光: 歌っているあいだ、マイクから敵へ届く
       const since = t - this.hitAt, pop = since >= 0 && since < 0.55 ? 1 - since / 0.55 : 0;
       this.voice = (this.voice || 0) + (Math.max(0, Math.min(1, voice)) - (this.voice || 0)) * 0.25;
       const loud = Math.max(this.voice, pop);

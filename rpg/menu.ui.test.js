@@ -4,7 +4,7 @@ import { chromium } from "playwright-core";
 import { enter, headOff, menu, plain } from "./check.js";
 import { STEPS, firstOf } from "./story.js";
 const BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT, SIZES = [[390, 844], [390, 664], [320, 568], [844, 390], [1280, 800]], errors = [];
-const SAYS = { story: "ストーリー！", dojo: "道場！", song: "好きな曲で、戦う！", town: "町を、歩く！" }; // ロロのふきだし
+const SAYS = { story: "ストーリー！", dojo: "道場！", song: "好きな曲で戦う！", town: "町を歩く！" }; // ロロのふきだし
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--autoplay-policy=no-user-gesture-required"] });
 const NEW = { v: 4, name: "", hero: "hero_m", at: 0, best: 0, clues: [] }, MID = { v: 4, name: "ミナト", hero: "hero_f", at: 8, best: 8, xp: 200, won: { b1: true }, clues: ["clock"], items: ["mic0", "wear0", "mic1"], equip: { mic: "mic0", wear: "wear0", charm: null } };
 const open = async (w, h, save) => {
@@ -41,9 +41,9 @@ const jobs = SIZES.map(([w, h]) => async () => {
 });
 // 「手に入れた」の知らせは、字が読めて、上のボタンの下に出る（.rpg の外に置かれるので、色や書体を引きつがない）
 for (const [w, h] of [[390, 844], [320, 568], [844, 390], [780, 300], [1280, 720]]) jobs.push(async () => {
-  const at = STEPS.findIndex((s, i) => i > firstOf(2) && s.type === "story" && !s.place), [c, p] = await open(w, h, { ...MID, at, best: at, asked: 1 }); await p.evaluate(() => { localStorage.rpgPoll = "1"; }); await p.reload(); await enter(p); await p.getByRole("button", { name: "場面を飛ばす" }).click();
+  const at = STEPS.findIndex((s, i) => i > firstOf(2) && s.type === "story" && !s.place && STEPS[i + 1]?.place), [c, p] = await open(w, h, { ...MID, at, best: at, asked: 1 }); await p.evaluate(() => { localStorage.rpgPoll = "1"; }); await p.reload(); await p.removeLocatorHandler(p.locator(".slip.mission")); await enter(p); await p.getByRole("button", { name: "場面を飛ばす" }).click(); await p.getByRole("button", { name: "出発する" }).waitFor(); await p.waitForTimeout(700); assert.equal(await p.locator(".gift").count(), 0, "ミッションの札が開いている間は、知らせを待たせる"); await p.getByRole("button", { name: "出発する" }).click();
   const g = p.locator(".gift"); await g.waitFor(); await p.waitForTimeout(600); if (SHOT) await p.screenshot({ path: `${SHOT}-${w}x${h}-gift.png` });
   assert.equal(await g.evaluate((e) => { const lum = (c) => c.match(/[\d.]+/g).slice(0, 3).reduce((a, x, i) => a + x * [0.21, 0.72, 0.07][i], 0), s = getComputedStyle(e), b = e.getBoundingClientRect(), bad = []; if (lum(s.color) - lum(s.backgroundColor) < 120) bad.push("字が読めない"); if (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) bad.push("外に出る"); if (getComputedStyle(document.querySelector(".rpg")).zIndex >= +s.zIndex) bad.push("裏にかくれる");
-    for (const x of document.querySelectorAll(".rpg button:not([aria-label=次へ])")) { const q = x.getBoundingClientRect(); if (q.width && Math.min(q.right, b.right) - Math.max(q.left, b.left) > 0 && Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 0) bad.push("ボタンに重なる " + (x.getAttribute("aria-label") || x.textContent)); } return bad.join("、"); }), "", `${w}x${h} 手に入れた`); await c.close();
+    for (const x of document.querySelectorAll(".rpg button:not([aria-label=次へ])")) { const q = x.getBoundingClientRect(); if (q.width && getComputedStyle(x).visibility === "visible" && Math.min(q.right, b.right) - Math.max(q.left, b.left) > 0 && Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 0) bad.push("ボタンに重なる " + (x.getAttribute("aria-label") || x.textContent)); } return bad.join("、"); }), "", `${w}x${h} 手に入れた`); await c.close();
 });
 try { for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map((f) => f())); assert.deepEqual(errors, []); console.log("menu ui: ok"); } finally { await browser.close(); }

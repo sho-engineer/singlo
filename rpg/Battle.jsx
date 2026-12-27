@@ -217,7 +217,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       if (!quiet) rects.forEach((q) => fx.burst(q.x + q.w / 2, q.y, "#85f7dc", 5, 70));
       if (verse && !extra) {
         charge = Math.min(1, charge + acc / 4 + kinds.length * 0.04);
-        note = { id: page.k, text: baton ? "バトンがつながった" : "声がたまる", grade, power: Math.round(charge * 100) + "%" };
+        note = { id: page.k, text: baton ? "バトンがつながった" : "声がたまった", grade, power: Math.round(charge * 100) + "%" };
         return;
       }
       const land = () => {
@@ -347,7 +347,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       if (song.notes[0].x) words(board.current, geo, page, heardAt);
       const plan = free?.plan[page.k];
       while (nextNote < song.notes.length && heardAt > song.notes[nextNote].t + song.notes[nextNote].len + 0.08) noteEnd(song.notes[nextNote++]);
-      if (plan?.hide) { const g = board.current.getContext("2d"), w = board.current.clientWidth, h = board.current.clientHeight; g.clearRect(0, 0, w, h); g.fillStyle = "#d6d9ea"; g.textAlign = "center"; g.font = '400 24px "Dela Gothic One", sans-serif'; g.fillText("さっきと同じ形を、耳で", w / 2, h / 2); }
+      if (plan?.hide) { const g = board.current.getContext("2d"), w = board.current.clientWidth, h = board.current.clientHeight; g.clearRect(0, 0, w, h); g.fillStyle = "#d6d9ea"; g.textAlign = "center"; g.font = '400 24px "Dela Gothic One", sans-serif'; g.fillText("耳だけで、同じ形を歌う", w / 2, h / 2); }
       while (next < pages.length && heardAt > pages[next].b + 0.12) phraseEnd(pages[next], shift(layoutFor(board.current, pages[next]))), next++;
       const chorus = pos >= chorusAt - 0.4, fine = chorus && mood !== "shower";
       if (note !== lastNote) { lastNote = note; noteAt = now; }
@@ -425,7 +425,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       <canvas ref={fxc} className="fx" aria-hidden="true" />
       {versus && <Versus hero={save.hero} name={you} foe={step.enemy} art={foe} />}
       {ui.fell && phase === "sing" && <Fell />}
-      {cut?.hush && <div className="hushcut" role="status"><span>声が、消える。</span><b>歌え。</b><img src={art("lolo")} alt="" /></div>}
+      {cut?.hush && <div className="hushcut" role="status"><span>声が消える。</span><b>歌え。</b><img src={art("lolo")} alt="" /></div>}
       {phase === "ready" && !versus && (ears.ask ? <AskPhones ask={ears.ask} /> :
         <section className="slip split">
           <div className="hd"><small>{free ? free.foe.name + "との戦い" : step.enemy + "との戦い"}</small><h2 className={widthOf(song.title) > 10 ? "songname long" : "songname"} style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2></div>
@@ -433,9 +433,9 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
           {song.rpg ? <p className="words ruby">{song.show.slice(song.drop != null ? 4 : 0).map((l, i) => <span key={i}><Ruby t={l} /></span>)}</p>
             : <p className="words head">{song.lines.slice(0, 3).map((l, i) => <span key={i}>{l}</span>)}<small>{(song.credit || [song.artist]).map((c) => <span key={c}>{c}</span>)}<span>約{Math.round((song.end * 60) / song.bpm / 5) * 5}秒</span></small></p>}
           {free && <p className="weak">弱点　{free.foe.weak}</p>}
-          {startHp < full && <p className="carry">前に歌った分は残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
+          {startHp < full && <p className="carry">前回与えたダメージは残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
           {short && <div className="levels span" role="group" aria-label="歌う長さ">
-            {[[false, "サビだけ", short], [true, "1番まるごと", base]].map(([w, t, s]) => <button key={t} aria-pressed={whole === w} onClick={() => { hush(); setWhole(w); setPitch(keyOf(s, save.voice)); }}>{t}<small>約{Math.round((s.end * 60) / s.bpm / 5) * 5}秒</small></button>)}
+            {[[false, "サビだけ", short], [true, "1番だけ", base]].map(([w, t, s]) => <button key={t} aria-pressed={whole === w} onClick={() => { hush(); setWhole(w); setPitch(keyOf(s, save.voice)); }}>{t}<small>約{Math.round((s.end * 60) / s.bpm / 5) * 5}秒</small></button>)}
           </div>}
           {team && <DuoTip />}
           <div className="opts">

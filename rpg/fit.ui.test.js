@@ -21,6 +21,7 @@ const wrong = () => {
   }
   for (const e of document.querySelectorAll(".rpg :is(.slip, .sheet, .beats, .rounds, .lock, .program, .lips)")) if (box(e) && e.scrollWidth > e.clientWidth + 1) out.add("箱が横にはみ出す: " + e.className);
   const go = [...document.querySelectorAll(".rpg .go")].map(box).filter(Boolean); if (go.length && !go.some((r) => r.top >= 0 && r.bottom <= H + 1)) out.add("大きなボタンが画面の外");
+  const look = [...document.querySelectorAll(".looks button")].map((e) => e.offsetTop); if (look.some((y) => Math.abs(y - look[0]) > 2)) out.add("調べる所が1行に並んでいない");
   const lesson = document.querySelector(".sheet.lesson"), kids = lesson ? [...lesson.children].map((e) => [e, box(e)]).filter(([, r]) => r) : [];
   for (const [i, [e, a]] of kids.entries()) for (const [f, b] of kids.slice(i + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3) out.add(`重なる: ${e.className || e.tagName} と ${f.className || f.tagName}`);
   return [...out];
@@ -40,7 +41,7 @@ await Promise.all([0, 1].map(async () => {
       const off = await page.locator(".seat").evaluateAll((l) => l.filter((e) => { e.scrollIntoView({ block: "center", behavior: "instant" }); const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !e.contains(t) || Math.min(r.width, r.height) < 28; }).length); if (off) bad.push(`${size} ${s.id} 押しにくい席 ${off}`);
     }
     if (s.kind === "word") { const i = page.locator(".word input"); await i.fill("あ".repeat(s.answer[0].length)); if (await i.evaluate((e) => e.scrollWidth > e.clientWidth)) bad.push(`${size} ${s.id} 答えが欄に入りきらない`); }
-    if (s.type === "count") { await page.getByRole("button", { name: "手で入る" }).click(); await page.waitForTimeout(2200); await see("-run"); }
+    if (s.type === "count") { await page.getByRole("button", { name: "手で叩く" }).click(); await page.waitForTimeout(2200); await see("-run"); }
     if (s.type === "dojo") { await page.getByRole("button", { name: "稽古をはじめる" }).click(); await page.locator(".verdict").waitFor({ timeout: 40000 }); await see("-end"); }
     await ctx.close();
   }

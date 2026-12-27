@@ -29,7 +29,7 @@ export function Book({ step, save, onDone, onExit }) {
         {!done && !by && <Names list={recall(title, 3)} onPick={(h) => { setTitle(h.title); setBy(h.artist); }} />}
         <ul className="notes" aria-hidden="true">{NOTE.map((t, i) => <li key={t}>{i + 1}　{t}</li>)}</ul>
         {near && !done && <label className="near"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>{near.artist}の「{near.title}」のこと<small>バーと歌詞つきで歌えます</small></span></label>}
-        <p className="promise"><img src={art("lolo")} alt="" /><span>だれにも見せないよ。<br />この端末の中だけ。</span></p>
+        <p className="promise"><img src={art("lolo")} alt="" /><span>だれにも見せないよ。<br />この端末の中だけに残るから。</span></p>
         {done && <b className="sealed" role="status">書いた</b>}
       </form>
       <div className="acts">
@@ -48,8 +48,9 @@ export function Guess({ step, save, onDone, onExit }) {
       <section className={"booklet letterbox" + (shut ? " done" : "")}>
         <small>{step.name}</small>
         <h2>{step.ask}</h2>
+        {!shut && <p className="how">ひとり選んで、封をしてください。</p>}
         {!shut ? <div className="picks" role="group" aria-label="予想">{step.choices.map((c) => <button key={c} type="button" aria-pressed={pick === c} onClick={() => setPick(c)}>{c}</button>)}</div>
-          : <div className="envelope" role="status"><MailCheck size={54} aria-hidden="true" /><b>「{pick}」</b><p>封をしました。答えが出る話まで開けられません。</p></div>}
+          : <div className="envelope" role="status"><MailCheck size={54} aria-hidden="true" /><b>「{pick}」</b><p>封をしました。答えが分かる話まで進むと開けられます。</p></div>}
       </section>
       <div className="acts">
         {!shut ? <><button className="go" disabled={!pick} onClick={() => setShut(true)}><Mail size={20} />封をする</button><button className="quietbtn" onClick={() => onDone(null)}>今は予想しない</button></>

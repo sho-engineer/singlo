@@ -1,4 +1,4 @@
-// 八つ数えて、入る: 陸の太鼓が八つ鳴り、八つ消える。つぎの「いち」で、声か手で入る
+// 八つ数えて、入る: 陸の太鼓が八つ鳴り、八つ消える。つぎの「いち」で、声か手で叩く
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic, Hand } from "lucide-react";
 import { Ear } from "./ear";
@@ -23,7 +23,7 @@ export function Count({ step, onDone, onExit }) {
     stop();
     const r = (run.current = { voice });
     setError(""); setFlash(null); setMarks([]);
-    try { r.ctx = new AudioContext(); await r.ctx.resume(); if (voice) r.stream = await microphone(); } catch { stop(); setState("ready"); return setError("マイクを使えません。「手で入る」なら、マイクなしで続けられます。"); }
+    try { r.ctx = new AudioContext(); await r.ctx.resume(); if (voice) r.stream = await microphone(); } catch { stop(); setState("ready"); return setError("マイクを使えません。「手で叩く」なら、マイクなしで続けられます。"); }
     if (run.current !== r) return r.stream?.getTracks().forEach((t) => t.stop());
     if (document.hidden) return halt();
     const ctx = r.ctx, ear = r.stream && new Ear(ctx, r.stream, { gate: 0.007 });
@@ -41,7 +41,7 @@ export function Count({ step, onDone, onExit }) {
       if (got == null && d < 1.3) return;
       if (r.shown === round) { if (d > 4.2 * sec) { round++; if (round >= step.rounds) { stop(); setState("done"); setN(null); return; } setFlash(null); begin(now + 0.4); } return; }
       r.shown = round;
-      const e = got == null ? { ok: false, word: voice ? "声が聞こえなかった" : "間に合わなかった", tag: "入れず" } : entryOf(got);
+      const e = got == null ? { ok: false, word: voice ? "声が聞こえなかった" : "間に合わなかった", tag: voice ? "声なし" : "遅れた" } : entryOf(got);
       setMarks((m) => [...m, e]);
       setFlash(e);
       if (e.ok) fill(ctx, t0 + 17 * sec);
@@ -64,11 +64,11 @@ export function Count({ step, onDone, onExit }) {
         {state === "ready" && <p className="aim">{told(step.lead)}</p>}
         {state !== "ready" && <div className={"beats" + (silent ? " silent" : "")} aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} className={n && n.k % 8 >= i && n.k < 16 ? "on" : ""} />)}</div>}
         {state === "run" && <p className={"bignum" + (n?.k >= 16 ? " now" : "")} aria-live="off">{flash ? <span className={flash.ok ? "ok" : ""} role="status">{flash.word}</span> : <b key={n?.k}>{show}</b>}</p>}
-        {state === "done" && <p className="aim" role="status">{good === step.rounds ? "三つとも、頭から入れた。" : good ? `${step.rounds}回のうち、${good}回入れた。` : "きょうは入れなかった。……それでも、数えおわった。"}</p>}
+        {state === "done" && <p className="aim" role="status">{good === step.rounds ? "三回とも、うまく合った。" : good ? `${step.rounds}回のうち、${good}回うまく合った。` : "きょうは合わなかった。……それでも、最後まで数えた。"}</p>}
         <ol className="rounds" aria-label="結果">{Array.from({ length: step.rounds }, (_, i) => <li key={i} className={marks[i] ? (marks[i].ok ? "ok" : "no") : ""}>{marks[i]?.tag || marks[i]?.word || i + 1}</li>)}</ol>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="acts">
-          {state === "ready" && <><button className="go" onClick={() => start(true)}><Mic size={20} />声で入る</button><button onClick={() => start(false)}><Hand size={19} />手で入る</button></>}
+          {state === "ready" && <><button className="go" onClick={() => start(true)}><Mic size={20} />声を出す</button><button onClick={() => start(false)}><Hand size={19} />手で叩く</button></>}
           {state === "run" && !run.current?.stream && <button className="go" onPointerDown={(e) => { e.stopPropagation(); run.current?.hit?.(); }}><Hand size={20} />ここで叩く</button>}
           {state === "done" && <><button className="go" onClick={onDone}>先へ進む</button><button onClick={() => setState("ready")}>もう一度</button></>}
         </div>

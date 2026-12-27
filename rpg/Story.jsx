@@ -11,6 +11,7 @@ import { NOBODY, ahead } from "./later";
 import { dropLine, keepLine, lineOf } from "./line";
 
 const INSIDE = { counter: ["shihan"], "cg-drum": ["riku"] }; // 背景の絵の中にいる人
+const LOOKS = ["joyriku", "joyai"]; // 台本に look とある行だけ、その表情にする。主人公は oh（おどろく）と low（うつむく）
 const QUIET = { hero_f: "hero_f2" }; // ふだんは口を閉じた顔。台本に joy とある行だけ、笑った顔
 // 1行の文。男の子の主人公の言い方（m）、まだ自分の歌を歌っていないときの言い方（ns）
 export const textOf = ([, raw, act = {}], { name, hero, song }) => ((!song && act.ns) || (hero === "hero_m" && act.m) || raw).replaceAll("{name}", name).replaceAll("{song}", song || "あの歌");
@@ -86,8 +87,8 @@ export function Story({ step, name, named = true, hero, song, clues, rain, tune,
     <div className={"rpg story " + (reply ? "" : act.fx || "") + (act.mem ? " mem" : "")}>
       <Backdrop name={bg} pan={pan} />
       <button className="scene" aria-label="次へ" onClick={tap} />
-      {actor && <img key={actor} className={"actor a-" + actor + (actor.startsWith("foe-") ? " a-foe" : "") + (speaker && speaker !== "me" ? "" : " rest")} src={art(actor)} alt="" />}
-      {speaker === "me" && <img className={"actor me a-" + hero} src={art((!act.joy && QUIET[hero]) || hero)} alt="" />}
+      {actor && <img key={actor} className={"actor a-" + actor + (actor.startsWith("foe-") ? " a-foe" : "") + (speaker && speaker !== "me" ? "" : " rest")} src={art(actor + (LOOKS.includes(act.look + actor) ? "_" + act.look : ""))} alt="" />}
+      {speaker === "me" && <img className={"actor me a-" + hero + (act.look && !reply ? " turned" : "")} src={art(act.look && !reply ? hero + "_" + act.look : (!act.joy && QUIET[hero]) || hero)} alt="" />}
       {act.mem && <div className="film" aria-hidden="true"><i /><i /></div>}
       <div className="top">
         <button aria-label={sound ? "音を消す" : "音を出す"} aria-pressed={sound} onClick={() => { setSound(amb.toggle()); amb.on && amb.scene(bg, wet, music); }}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>

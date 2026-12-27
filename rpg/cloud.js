@@ -1,13 +1,16 @@
 // 続きの引き継ぎ: ログインしたときだけ、進み具合をアカウントに預ける。ログインしなくても、全部遊べる
-// 預けるもの: 物語の進み・歌本・歌ごとのキー・マイクで測った数字。歌声の録音は預けない（この端末から出さない）
+// 預けるもの: 物語の進み・自分で残したセーブ・歌本・歌ごとのキー・マイクで測った数字・応援コード。歌声の録音は預けない（この端末から出さない）
 import { STEPS, EPISODES } from "./story.js";
 import { levelOf } from "./hero.js";
-export const KEYS = ["rpg", "rpgSongs", "rpgKeys"];
+export const KEYS = ["rpg", "rpgSongs", "rpgKeys", "rpgSlots", "rpgShop"];
 const NOTE = "rpgCloud"; // { rev: 最後に合わせた保存の番号, sum: そのときの中身 }
 const read = (k, or) => { try { return JSON.parse(localStorage[k]); } catch { return or; } };
 export const snapshot = () => Object.fromEntries(KEYS.filter((k) => localStorage[k] != null).map((k) => [k, localStorage[k]]));
 // 立っている場所のような、遊べばすぐ変わるだけの値では、保存しなおさない
-export const sumOf = (d) => { const { x, ...s } = (() => { try { return JSON.parse(d.rpg || "{}"); } catch { return {}; } })(), t = JSON.stringify([s, d.rpgSongs || "", d.rpgKeys || ""]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return h + ":" + t.length; };
+export const sumOf = (d) => { const { x, ...s } = (() => { try { return JSON.parse(d.rpg || "{}"); } catch { return {}; } })(), t = JSON.stringify([s, d.rpgSongs || "", d.rpgKeys || "", ...(d.rpgSlots ? [d.rpgSlots] : []), ...(codeOf(d.rpgShop) ? ["shop:" + codeOf(d.rpgShop)] : [])]); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return h + ":" + t.length; };
+// 応援コード: 買ったものを失わないよう、中身の多いほうを残す（同じなら、アカウントのほう）
+export const richer = (a, b) => { const lv = (x) => { try { return JSON.parse(x)?.level || 0; } catch { return 0; } }; return lv(b) > lv(a) ? b : a; };
+const codeOf = (x) => { try { return JSON.parse(x)?.code || ""; } catch { return ""; } };
 export const blank = (d) => { try { const s = JSON.parse(d?.rpg || "{}"), l = JSON.parse(d?.rpgSongs || "[]"); return !s.best && !s.at && !s.xp && !s.open?.length && !l.length; } catch { return true; } };
 // えらぶときに見せる、続きの中身
 export function about(d) {
@@ -40,9 +43,9 @@ class Cloud {
     this.ask(game);
   }
   ask(game) { this.rest(); this.theirs = game; this.state = "clash"; this.tell(); }
-  take(game) { for (const k of KEYS) if (game.d[k] != null) localStorage[k] = game.d[k]; else localStorage.removeItem(k); this.note(game.rev, snapshot()); this.saved = game.at; this.theirs = null; this.state = "on"; this.watch(); this.tell(); this.taken(); }
+  take(game) { const shop = richer(game.d.rpgShop, localStorage.rpgShop); for (const k of KEYS) if (game.d[k] != null) localStorage[k] = game.d[k]; else if (k !== "rpgSlots") localStorage.removeItem(k); /* 前の版が預けた記録には、自分で残したセーブがない。その分は、この端末のものを残す */ if (shop) localStorage.rpgShop = shop; this.note(game.rev, { ...snapshot(), rpgShop: game.d.rpgShop }); /* この端末にだけあった応援コードは、このあとアカウントにも預ける */ this.saved = game.at; this.theirs = null; this.state = "on"; this.watch(); this.tell(); this.taken(); }
   // えらんだ結果。mine = この端末の続きを使う
-  async choose(mine) { const g = this.theirs; if (!g) return; if (!mine) return this.take(g); this.theirs = null; this.state = "on"; this.watch(); await this.push(true); }
+  async choose(mine) { const g = this.theirs; if (!g) return; if (!mine) return this.take(g); { const shop = richer(g.d.rpgShop, localStorage.rpgShop); if (shop) localStorage.rpgShop = shop; } this.theirs = null; this.state = "on"; this.watch(); await this.push(true); }
   async push(force = false) {
     if (this.state !== "on" || this.busy) return;
     const d = snapshot(), note = read(NOTE, null), sum = sumOf(d);

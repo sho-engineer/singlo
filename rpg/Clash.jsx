@@ -95,8 +95,8 @@ export class Clash {
 export function Band({ v, hide }) {
   if (!v || hide) return null;
   const { kneel, say, warn } = v;
-  if (kneel) return <div className="keepon clash kneel" role="alert"><small>まだ終わっていない</small><b>声を出して立て</b><i><u style={{ width: kneel.voice * 100 + "%" }} /></i></div>;
-  if (say) return <div key={say.id} className={"keepon clash said " + say.tone + (say.by ? " aid" : "")} role="status">{say.by && <img src={art(say.by)} alt="" className={say.by} />}<div className="row"><small>{say.text[0]}</small><b>{say.text[1]}{!!say.n && <em>−{say.n}</em>}</b>{say.after && <span>{say.after}</span>}</div></div>;
+  if (kneel) return <div className="keepon clash kneel" role="alert"><small>まだ終わっていない</small><b>声を出して立ち上がれ</b><i><u style={{ width: kneel.voice * 100 + "%" }} /></i></div>;
+  if (say) return <div key={say.id} className={"keepon clash said " + say.tone + (say.by ? " aid" : "")} role="status">{say.by && <img src={art(say.by === "lolo" ? say.by : say.by + "_aid")} alt="" className={say.by} />}<div className="row"><small>{say.text[0]}</small><b>{say.text[1]}{!!say.n && <em>−{say.n}</em>}</b>{say.after && <span>{say.after}</span>}</div></div>;
   if (warn) return <div className={"keepon clash warn" + (warn.voice >= 1 ? " safe" : "")} style={{ "--left": warn.left }}><div className="row"><small>{v.foe}の</small><b>{warn.move}</b></div><i><u style={{ width: warn.voice * 100 + "%" }} /></i><p>{warn.voice >= 1 ? <><ShieldCheck size={18} aria-hidden="true" />防げる</> : warn.lesson ? <><em className="coach">ロロ</em>{LESSON.warn}</> : "声を切らすな"}</p></div>;
   return null;
 }

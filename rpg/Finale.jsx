@@ -26,7 +26,7 @@ export function Result({ r, save, children }) {
     <>
       <Roll>
       {head && <h2>{head}</h2>}
-      {r.lost && <p className="carry">ロロがのど飴をくれた。<span className="nb">次は少し打たれ強い。</span></p>}
+      {r.lost && <p className="carry">ロロがのど飴をくれた。<span className="nb">次の戦いでは、少し打たれ強くなる。</span></p>}
       {r.heard && <>
         <div className="sungcard"><small>うた　{r.duo ? r.duo.team.map((x) => x.name).join(" と ") : you}</small><b>{named(r.title)}</b>{r.by && <small>{r.by}</small>}{r.count > 0 && <span className="stamp">{r.first ? "はじめて" : r.count + "回目"}</span>}</div>
         {r.word && <Word w={r.word} />}
@@ -48,7 +48,7 @@ export function Result({ r, save, children }) {
           {r.same != null && <div><dt><AudioLines aria-hidden="true" />前の自分と重なった</dt><dd><em>{pct(r.same)}</em></dd></div>}
         </dl>
         {r.ep && r.voice && <ToEnd ep={r.ep} take={r.voice} />}
-        {r.bars && <p className="note">今の歌声を、次に歌うときのバーにしました。</p>}
+        {r.bars && <p className="note">今の歌声が、次に歌うときのお手本のバーになります。</p>}
         <Listener blob={r.blob} alone={r.alone ?? true} best={r.mood?.best} />
         {r.voice && <ClipButton take={r.voice} save={save} ep={r.ep}>この歌声で予告編を作る</ClipButton>}
         {r.won && r.foe && !five && canDare() ? <PostButton kind="duel" foe={r.foe} save={save} lv={r.after.level} ep={r.ep} song={r.title}>この相手への挑戦状を送る</PostButton>

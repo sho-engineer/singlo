@@ -51,3 +51,9 @@ export function toward(links, from, to) {
   while (q.length) { const [x, first] = q.shift(); if (x === to) return first; if (seen.has(x)) continue; seen.add(x); links(x).forEach((y) => seen.has(y) || q.push([y, first])); }
   return null;
 }
+// 絵の見せ方: [倍率, 足もとを画面の上から何割の所に置くか]。横長の画面では、右下にボタンがならぶので、道に立つ人や宝箱が、その裏に入らないようにする
+export function lens(w, h, wide) {
+  const flat = w / h >= 0.9, pad = h <= 520 ? 74 : 96; // ボタンのならぶ所の高さ
+  if (!flat) return [Math.max(w / wide, h / 1024), Math.min(0.84, (h - 112) / h)];
+  return [Math.max(w / wide, h / 1024, Math.min((pad + 8) / 134, w < 640 ? 0.54 : 1)), Math.min(0.84, (h - pad - 24) / h)];
+}
