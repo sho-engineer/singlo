@@ -27,7 +27,7 @@ export function Backdrop({ name, pan }) {
   );
 }
 // 歌詞の幅（全角の文字数）。長い行は、1行に収まる大きさにする
-export const widthOf = (t) => [...t].reduce((n, c) => n + (c < "\u0100" ? 0.62 : 1.05), 0);
+export const widthOf = (t) => [...t].reduce((n, c) => n + (c >= "\u0100" || /[WM@%]/.test(c) ? 1.05 : /[A-Z]/.test(c) ? 0.8 : 0.62), 0);
 
 // 折れてよい所（改行の印）で分けて、途中では折らせない
 const bits = (t) => { const l = t.split("\n").filter(Boolean); return l.length < 2 ? t : l.map((x, i) => (x.trim() ? <span key={i} className="nb">{x}</span> : " ")); };

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { enter, plain } from "./check.js";
+import { big, enter, plain } from "./check.js";
 import { STEPS, CLUES } from "./story.js";
 const BASE = process.env.BASE || "http://localhost:3000", SHOT = process.env.SHOT, SIZES = (process.env.SIZES || "320x568 360x640 390x664 412x730 568x320 667x331 667x375 780x300 740x360 814x370 844x390 1280x720").split(" ");
 if (SHOT) mkdirSync(SHOT, { recursive: true });
@@ -28,7 +28,7 @@ const wrong = () => {
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/opt/pw-browsers/chromium", args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] }), jobs = SIZES.flatMap((size) => steps.map((x) => ({ size, ...x }))), bad = [];
 await Promise.all([0, 1].map(async () => {
   while (jobs.length) {
-    const { size, s, at } = jobs.shift(), [width, height] = size.split("x").map(Number), ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "ja-JP", hasTouch: true, permissions: ["microphone"] }), page = await ctx.newPage(); plain(page);
+    const { size, s, at } = jobs.shift(), [width, height] = size.split("x").map(Number), ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "ja-JP", hasTouch: true, permissions: ["microphone"] }); await big(ctx); const page = await ctx.newPage(); plain(page);
     const see = async (tag = "") => { await page.waitForTimeout(500); if (SHOT) await page.screenshot({ path: `${SHOT}/${size}-${s.id}${tag}.png` }); bad.push(...(await page.evaluate(wrong)).map((m) => `${size} ${s.id}${tag} ${m}`)); };
     await page.addInitScript(([at, clues]) => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpgPhones = "0"; localStorage.rpgPoll = "1"; localStorage.rpg ??= JSON.stringify({ v: 4, name: "ミナト", hero: "hero_f", at, best: at, xp: 300, coin: 10, asked: 1, clues }); }, [at, Object.keys(CLUES).slice(0, 6)]);
     await page.goto(BASE + "/app/"); await enter(page); await page.locator({ puzzle: ".puzzle", count: ".counting", hum: ".rpg:not(.menu):not(.title)", book: ".booklet", dojo: ".lesson", guess: ".letterbox" }[s.type]).first().waitFor(); await page.waitForTimeout(700); await see();

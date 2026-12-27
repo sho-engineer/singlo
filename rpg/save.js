@@ -11,14 +11,17 @@ export function upgrade(old) {
     s.at = over && old.v !== 3 ? s.best : Math.min(s.best, now(old.at));
     if (old.v !== 3) s.damage = {}; // 敵の残りは、点数から割合に変わった
   }
-  s.v = 4;
+  s.v = 4; s.best = Math.max(0, Math.min(STEPS.length, Math.floor(s.best))); s.at = Math.floor(s.at); if (!["hero_m", "hero_f"].includes(s.hero)) s.hero = EMPTY.hero;
   // 新しい話が増えていたら、その頭から
   if (STEPS[s.best] && s.at === s.best - 1 && STEPS[s.best].ep !== STEPS[s.at].ep) s.at = s.best;
   s.at = Math.max(0, Math.min(STEPS.length - 1, s.at));
   return s;
 }
-export function load() { try { return upgrade(JSON.parse(localStorage.rpg || "{}")); } catch { return { ...EMPTY }; } }
-export function store(s) { try { localStorage.rpg = JSON.stringify(s); } catch { /* 保存できない端末でも、続きは遊べる */ } }
+let seen = ""; // このタブが最後に読み書きした中身
+export function load() { try { seen = localStorage.rpg || ""; return upgrade(JSON.parse(seen || "{}")); } catch { return { ...EMPTY }; } }
+export function store(s) { try { localStorage.rpg = seen = JSON.stringify(s); } catch { /* 保存できない端末でも、続きは遊べる */ } }
+// ほかのタブで進んだとき（別のタブの古い続きで、上書きしないため）
+export function moved() { try { return (localStorage.rpg || "") !== seen; } catch { return false; } }
 // 町の進みの数: 第1話 0〜4、第2話 10〜13、第3話 20〜23（十の位が話、一の位が取り戻したサビ）
 export function progress(s) {
   const at = Math.min(s.best, STEPS.length - 1), ep = STEPS[at].ep;

@@ -28,10 +28,10 @@ export function Letter({ duel, won, save, started, onHero, onFight, onStory, onA
             <h1 ref={top} tabIndex={-1} style={{ "--n": 6.3 }}>声がほどけた</h1>
             <p className="heard">{duel.after[0]}</p>
             <p className="lolosays"><small>ロロ</small>{duel.after[1]}</p>
-            <div className="acts"><button className="go" onClick={onStory}>{started ? <Footprints size={21} /> : <BookOpen size={21} />}{started ? "冒険に戻る" : "第1話をはじめる"}</button></div>
+            <div className="acts"><button className="go" data-back="" onClick={onStory}>{started ? <Footprints size={21} /> : <BookOpen size={21} />}{started ? "冒険に戻る" : "第1話をはじめる"}</button></div>
             {canDare() && <div className="keeps"><PostButton kind="duel" foe={letterId(duel)} save={save} song={save.last?.title}>次の人へ挑戦状を送る</PostButton></div>}
           </>}
-          <button className="quietbtn" onClick={won ? onAgain : onStory}>{won ? <><RotateCcw size={17} />ほかの歌でもう一度</> : "戦わずに表紙へ"}</button>
+          <button className="quietbtn" data-back={won ? undefined : ""} onClick={won ? onAgain : onStory}>{won ? <><RotateCcw size={17} />ほかの歌でもう一度</> : "戦わずに表紙へ"}</button>
         </div>
       </main>
       {children}

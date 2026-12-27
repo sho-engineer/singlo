@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { enter, fakeMic, plain } from "./check.js";
+import { big, enter, fakeMic, plain } from "./check.js";
 import { STEPS } from "./story.js";
 const BASE = process.env.BASE || "http://localhost:3000", SIZES = process.env.SIZES || "320x568 360x640 375x553 390x664 412x730 390x844 412x915 568x320 667x331 667x375 780x300 800x360 814x370 740x360 844x390 932x430 768x1024 1024x768 1280x720";
 const file = (n) => readFileSync(new URL(n, import.meta.url), "utf8"), src = file("./open.ui.test.js"), API = src.slice(src.indexOf("const API = `") + 13, src.indexOf("`;\nconst browser")), ID = "M7lc1UVf-VE", at = (id) => STEPS.findIndex((s) => s.id === id);
@@ -40,7 +40,7 @@ const measure = async ([foe, how, longFoe, longMate]) => {
   for (const [bn, bh] of [...Object.entries(BAND), ["なし", ""]]) for (const hn of Object.keys(HIT)) {
     if (bn.includes("cut") && !["hit", "none"].includes(hn)) continue; // 一枚絵の間、数字の札は隠れている
     const add = [bh, ...hn.split("+").map((k) => HIT[k])].filter(Boolean).map(el); add.forEach((e) => E.append(e)); await new Promise((r) => setTimeout(r)); // 改行の印（breaks.js）がつくのを待つ
-    for (const f of [0.2, 0.45, 0.7, 0.85]) {
+    for (const f of [0.03, 0.1, 0.2, 0.45, 0.7, 0.85]) {
       add.flatMap((e) => e.getAnimations({ subtree: true })).forEach((a) => { try { a.pause(); const d = a.effect.getComputedTiming(); a.currentTime = d.delay + (d.duration || 0) * f; } catch { /* 終わりのない動き */ } });
       const l = N.flatMap((k) => [...shot.querySelectorAll(k)].filter(seen).map((e) => ({ k, e, b: boxes(e) }))).filter((x) => x.b.length);
       for (const [i, p] of l.entries()) {
@@ -53,7 +53,7 @@ const measure = async ([foe, how, longFoe, longMate]) => {
   const w = document.createTreeWalker(root, 4); while (w.nextNode()) if (/^(NaN|undefined|null|false)$/.test(w.currentNode.data) || (w.currentNode.data === "0" && w.currentNode.parentElement.matches("div, section"))) out["消し忘れ " + w.currentNode.data] = w.currentNode.parentElement.className;
   return out;
 };
-const go = async ([w, h], id, how) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", locale: "ja-JP", hasTouch: w < 900 }), p = await c.newPage(), tag = `${w}x${h}-${id}-${how}`; plain(p); p.setDefaultTimeout(9000);
+const go = async ([w, h], id, how) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", locale: "ja-JP", hasTouch: w < 900 }); await big(c); const p = await c.newPage(), tag = `${w}x${h}-${id}-${how}`; plain(p); p.setDefaultTimeout(9000);
   try { await p.addInitScript(fakeMic); await p.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: API })); await p.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: "<body style='background:#ffd84a'>代役の動画" }));
     await p.route("**/api/youtube*", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("q") ? [{ id: ID, title: "試験の曲 カラオケ", channel: "試験", image: "/rpg/port.webp" }] : { enabled: true } })); await p.route("**/api/spot*", (r) => r.fulfill({ json: {} }));
     await p.addInitScript((at) => { localStorage.rpgAgreed = "2026-12-25"; localStorage.rpgPhones = "0"; localStorage.rpg ??= JSON.stringify({ v: 4, name: "ミナト", hero: "hero_f", at, best: at, won: { b1: true }, asked: 1, xp: 80, clues: [], met: [], voice: { low: 52, mid: 60, high: 69, at: 1 } }); }, at(id));
@@ -61,10 +61,10 @@ const go = async ([w, h], id, how) => { const c = await b.newContext({ viewport:
     if (how === "book") { await p.getByRole("tab", { name: "この場面の歌" }).click(); await p.waitForTimeout(250); await p.locator(".songs .song").first().click(); }
     else { await p.locator("#newsong").fill("試験の曲"); await p.getByRole("button", { name: "書いて歌う" }).click(); await p.waitForTimeout(400); if (how === "own") await p.getByRole("button", { name: /^ほかの音/ }).click(); else { await p.getByRole("button", { name: /^YouTube/ }).click(); await p.getByRole("button", { name: /試験の曲 カラオケ/ }).click(); await p.locator(".yt-box iframe").waitFor(); } }
     await p.waitForTimeout(500); await p.getByRole("button", { name: "歌う", exact: true }).click(); await p.locator(".rpg.in-sing .vital").waitFor({ timeout: 20000 }); await p.waitForTimeout(1500);
+    if (how === "book") { await p.locator(".pause").click(); await p.locator(".slip.rest").waitFor(); await p.waitForTimeout(400); const o = await p.evaluate(() => { const s = document.querySelector(".slip.rest"), r = s.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) > 3 || r.left < 2 || r.top < 0 || r.bottom > innerHeight || s.scrollHeight > s.clientHeight + 2 ? [r.left, r.right, r.top, r.bottom].map(Math.round).join() : ""; }); if (o) bad.push(`${tag} ひと休みの板が、まん中に収まらない ${o}`); await p.getByRole("button", { name: "続ける" }).click(); await p.locator(".rpg.in-sing .pause").waitFor(); }
     for (const [k, v] of Object.entries(await p.evaluate(measure, [STEPS[at(id)].enemy, how, LF, LM]))) bad.push(`${tag} ${k} ${v}`);
     await p.evaluate(() => { const [root, shot] = document.querySelectorAll(".rpg"); shot.remove(); root.style.display = ""; }); // 写しを片づけて、本物の画面に戻す
-    if (how === "book") { await p.locator(".pause").click(); await p.locator(".slip.rest").waitFor(); await p.waitForTimeout(400); const o = await p.evaluate(() => { const s = document.querySelector(".slip.rest"), r = s.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) > 3 || r.left < 2 || r.top < 0 || r.bottom > innerHeight || s.scrollHeight > s.clientHeight + 2 ? [r.left, r.right, r.top, r.bottom].map(Math.round).join() : ""; }); if (o) bad.push(`${tag} ひと休みの板が、まん中に収まらない ${o}`); }
-    else for (const [cls, t] of [["go", "最後のまねっこへ"], ["", "サビを歌いきった"], ["early", "歌い終わった"]]) { const o = await p.evaluate(([cls, t]) => { const old = document.querySelector(".lanefoot button"), n = old.cloneNode(false); n.className = cls; n.innerHTML = old.querySelector("svg").outerHTML + t; old.replaceWith(n); n.getAnimations().forEach((a) => a.cancel()); const r = n.getBoundingClientRect(), P = document.querySelector(".singing").getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(n); const q = g.getBoundingClientRect(); return r.left < P.left - 1 || r.right > Math.min(innerWidth, P.right) + 1 || r.bottom > innerHeight + 1 || q.left < r.left + 5 || q.right > r.right - 5 ? [r.left, r.right, r.bottom].map(Math.round).join() : ""; }, [cls, t]); if (o) bad.push(`${tag} ボタン「${t}」がはみ出す ${o}`); }
+    if (how !== "book") for (const [cls, t] of [["go", "最後のまねっこへ"], ["", "サビを歌いきった"], ["early", "歌い終わった"]]) { const o = await p.evaluate(([cls, t]) => { const old = document.querySelector(".lanefoot button"), n = old.cloneNode(false); n.className = cls; n.innerHTML = old.querySelector("svg").outerHTML + t; old.replaceWith(n); n.getAnimations().forEach((a) => a.cancel()); const r = n.getBoundingClientRect(), P = document.querySelector(".singing").getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(n); const q = g.getBoundingClientRect(); return r.left < P.left - 1 || r.right > Math.min(innerWidth, P.right) + 1 || r.bottom > innerHeight + 1 || q.left < r.left + 5 || q.right > r.right - 5 ? [r.left, r.right, r.bottom].map(Math.round).join() : ""; }, [cls, t]); if (o) bad.push(`${tag} ボタン「${t}」がはみ出す ${o}`); }
   } catch (e) { bad.push(`${tag} ${e.message.slice(0, 200)}`); }
   await c.close();
 };

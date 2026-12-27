@@ -2,6 +2,7 @@
 import { noMic } from "./tally";
 import { micWhy } from "./mic";
 import { Oops } from "./Oops";
+import { LEFT, onCut, useAway } from "./Rest";
 import React, { useEffect, useRef, useState } from "react";
 import { X, Mic, Flame, Drum, Ear as EarMark } from "lucide-react";
 import { Ear } from "./ear";
@@ -38,6 +39,8 @@ export function Echo({ step, save, onDone, onExit }) {
   const run = useRef(null), scene = useRef(), canvas = useRef(), usual = useRef(null), view = useRef({}), seen = useRef({ samples: [], off: 0 });
   const stop = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); r.hush?.(); r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
   useEffect(() => { fetchVoice(song.id); paint(canvas.current, notes, span, {}); return stop; }, []);
+  const halt = (why) => { stop(); setUi({}); setSay(why); setPhase(tries || turn ? (turn ? "next" : "again") : "ready"); };
+  useAway(() => run.current?.stream && halt(LEFT));
   view.current = { hp: 0, foe: step.foeArt, boss: step.boss, hero: save.hero, stage: phase === "hit" ? lit(step.stage) : step.stage, chorus: 1, dead: phase === "hit", voice: ui.on ? 0.5 : 0 };
 
   async function start(k = turn) {
@@ -55,6 +58,8 @@ export function Echo({ step, save, onDone, onExit }) {
       noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
+    if (document.hidden) return halt(LEFT);
+    onCut(r.stream, () => run.current === r && halt("マイクが切れちゃった。つなぎ直してみて。"));
     const ctx = r.ctx, long = Math.ceil(span / 4) * 4, demo = ctx.currentTime + 0.35, small = trick === "lamp" && k > 0, ear = new Ear(ctx, r.stream, { gate: small ? 0.004 : 0.007 });
     // 二度目（小さな声）は、お手本なしで合図から
     const call = small ? demo : demo + long * sec, lead = trick === "count" ? 16 : 4, mine = call + lead * sec, end = mine + span * sec + TAIL;

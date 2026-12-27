@@ -3,6 +3,7 @@ import { noMic } from "./tally";
 import { micWhy } from "./mic";
 import { Adjust, AskPhones, usePhones } from "./Phones";
 import { Oops } from "./Oops";
+import { onCut } from "./Rest";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Volume2, Mic, Minus, Plus, Pause, AudioLines, RotateCcw } from "lucide-react";
 import { Ear } from "./ear";
@@ -190,10 +191,12 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       quit.current = () => {};
     };
     let held = false, wish = false; // held = 一時停止、wish = 伴奏の消えている間に押された必殺技
-    const hide = () => (document.hidden || held ? ctx.suspend() : ctx.resume()); // 画面を離れたら止め、戻ったら続ける
+    const hide = () => { if (document.hidden && !held) live.current.hold(true); }; // 画面を離れたら止める。戻ったら、「続ける」を押してから
     document.addEventListener("visibilitychange", hide);
     quit.current = close;
-    live.current.hold = (on) => { held = on; hide(); setPaused(on); if (!on) setDeaf(null); };
+    live.current.hold = (on) => { if (over || (fell && on)) return; held = on; on ? ctx.suspend() : ctx.resume(); try { rec?.[on ? "pause" : "resume"](); } catch { /* 録音していない */ } setPaused(on); if (!on) setDeaf(null); };
+    onCut(stream, () => { if (over || fell) return; setDeaf("cut"); live.current.hold(true); }); if (document.hidden) hide();
+    ctx.onstatechange = () => { if (!held && !over && !["running", "closed"].includes(ctx.state)) live.current.hold(true); }; // 電話などで、端末が音を止めたとき
     function phraseEnd(page, geo) {
       const acc = phraseAccuracy(page.notes, hits), grade = gradeOf(acc), kinds = [...new Set(techs)], plan = free?.plan[page.k], verse = page.notes[0].part === "verse";
       const gone = quiets.includes(page.k), keep = gone ? (acc >= 0.5 ? "keep" : acc >= 0.2 ? "cut" : "gone") : null; // 伴奏のないあいだも、歌えていたか
@@ -391,19 +394,21 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
         {cut?.finish && <FinishCut hero={lead} title={song.title} hue={song.hue} />}
         {cut?.tech && <div className="cutin" style={{ "--c": cut.color }} role="status"><img src={art(lead)} alt="" className={lead} /><div><small>{NAMES[cut.tech]}</small><b>{SPECIAL[cut.tech]}</b></div></div>}
       </div>
-      {!result && <button className="close" aria-label="戦いをやめる" onClick={() => { quit.current(); onExit(); }}><X /></button>}
+      {!result && phase !== "sing" && <button className="close" aria-label="戦いをやめる" onClick={() => { quit.current(); onExit(); }}><X /></button>}
       {phase === "sing" && !paused && <button className="close pause" aria-label="一時停止" onClick={() => live.current.hold(true)}><Pause /></button>}
       {paused && deaf && <div className="veil"><section className="slip rest deaf" role="alertdialog" aria-labelledby="deaf">
-        <h2 id="deaf">声が届いていません</h2>
-        <p>{deaf === "none" ? "マイクに音が入っていません。イヤホンをつけ直すか、通話を終了してください。" : "小さな声でも大丈夫です。口元をマイクに近づけてください。"}</p>
+        <h2 id="deaf">{deaf === "cut" ? "マイクが切れました" : "声が届いていません"}</h2>
+        <p>{deaf === "cut" ? "イヤホンかマイクをつなぎ直してください。" : deaf === "none" ? <><span className="nb">マイクに音が入っていません。</span><span className="nb">イヤホンをつけ直すか、</span><span className="nb">通話を終了してください。</span></> : "小さな声でも大丈夫です。口元をマイクに近づけてください。"}</p>
         <button className="go" autoFocus onClick={again}><Mic size={20} />はじめから歌う</button>
-        <button onClick={() => live.current.hold(false)}>このまま続ける</button>
+        {deaf !== "cut" && <button onClick={() => live.current.hold(false)}>このまま続ける</button>}
         {onSkip && <button className="quietbtn" onClick={() => { quit.current(); onSkip(); }}>声を出さずに進む</button>}
+        <button className="quietbtn" data-back="" onClick={() => { quit.current(); onExit(); }}>戦いをやめる</button>
       </section></div>}
       {paused && !deaf && <div className="veil"><section className="slip rest" role="dialog" aria-label="ひと休み">
         <h2>ひと休み</h2>
         <button className="go" autoFocus onClick={() => live.current.hold(false)}>続ける</button>
         <button onClick={again}>はじめからやり直す</button>
+        <button className="quietbtn" data-back="" onClick={() => { quit.current(); onExit(); }}>戦いをやめる</button>
       </section></div>}
       {phase === "sing" && (
         <div className={"singing" + (team ? " two" : "")}>
@@ -423,7 +428,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       {cut?.hush && <div className="hushcut" role="status"><span>声が、消える。</span><b>歌え。</b><img src={art("lolo")} alt="" /></div>}
       {phase === "ready" && !versus && (ears.ask ? <AskPhones ask={ears.ask} /> :
         <section className="slip split">
-          <div className="hd"><small>{free ? free.foe.name + "との戦い" : step.enemy + "との戦い"}</small><h2 className="songname" style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2></div>
+          <div className="hd"><small>{free ? free.foe.name + "との戦い" : step.enemy + "との戦い"}</small><h2 className={widthOf(song.title) > 10 ? "songname long" : "songname"} style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2></div>
           <Roll fit>
           {song.rpg ? <p className="words ruby">{song.show.slice(song.drop != null ? 4 : 0).map((l, i) => <span key={i}><Ruby t={l} /></span>)}</p>
             : <p className="words head">{song.lines.slice(0, 3).map((l, i) => <span key={i}>{l}</span>)}<small>{(song.credit || [song.artist]).map((c) => <span key={c}>{c}</span>)}<span>約{Math.round((song.end * 60) / song.bpm / 5) * 5}秒</span></small></p>}
@@ -456,7 +461,7 @@ export function Battle({ step, duo, save, track, onEnd, onExit, onBack, onWon, o
       {result && (
         <section className="slip split result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setUi({ hp: startHp, pos: 0 }); onEnd({ retry: true }); setPhase("ready"); }}><RotateCcw size={18} />もう一度歌う</button>
-          {onBack && <button onClick={onBack}>曲を選び直す</button>}
+          {onBack && <button data-back="" onClick={onBack}>曲を選び直す</button>}
           <button onClick={() => onEnd({ dojo: true })}>道場で稽古</button>
           {free && <button onClick={onExit}>終わる</button>}
         </Result></section>

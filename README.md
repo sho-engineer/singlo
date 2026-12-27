@@ -107,7 +107,7 @@ api/youtube.js（Vercelのサーバーレス関数）を追加。Vercelのプロ
 
 1. Vercel → singlo → **Storage** →「Create Database」→ **Upstash for Redis**（無料プラン）を作り、singlo につなぐ。`KV_REST_API_URL` と `KV_REST_API_TOKEN` が自動で入ります。
 2. Googleログインも使うなら、Settings → Environment Variables に `GOOGLE_CLIENT_ID` を入れる。Google Cloud Console の「承認済みの JavaScript 生成元」には `https://sabidorobou.vercel.app`（いまの本番）を追加。
-3. Deployments から Redeploy。`https://sabidorobou.vercel.app/api/auth/config` が `{"google":"…"}` を返せば有効です。
+3. Deployments から Redeploy。`https://sabidorobou.vercel.app/api/auth/config` が `{"google":"…"}` を返せば有効です。 `null` のときは、ログイン画面にGoogleのボタンは出ません（`authcore.js` の `UNREADY` に書いたID＝いまの住所が登録されていないIDのときも同じ）。
 
 Redisに入るのは、表示名・パスワードのハッシュ・Google IDのハッシュ・同期データ（お気に入り・履歴・設定）・ログイン中トークンのハッシュだけです。ログイン失敗回数はIPアドレスをハッシュにして15分だけ数えます。Redisがつながっていない間は、ログイン欄は出ません。
 
@@ -223,5 +223,5 @@ Webのゲームをそのまま開くアプリです（Trusted Web Activity）。
 - **Geminiのまま一般公開しないでください。** 規約上、18歳未満が利用しそうなアプリには組み込めません。公開前に、未成年の利用を認めるAIへの差し替え（`PROVIDERS`）か、確実な年齢制限が必要です。無料枠では送った音声がGoogleの製品改善に使われるため、課金を有効にしたプロジェクトのキーを使ってください。
 
 ### テスト
-- 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node rpg/apart.test.js`（戦いの数字が、ほかの字をよける）、`node listen.test.js`、`node feedback.test.js`
-- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/fit.ui.test.js`（なぞ解き・歌本・稽古などが、小さい画面でも一画面に収まるか）、`node rpg/lap.ui.test.js`（歌っている間に出る文字の、起こりうる組み合わせを全部ならべて、重なりとはみ出しを測る）、`node rpg/ready.ui.test.js`（どの戦いでも、歌う直前の板が一画面に収まるか）、`node rpg/closing.ui.test.js`（話の終わりと次回の画面）、`node rpg/map.ui.test.js`（町の地図）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/menu.ui.test.js`（表紙とえらぶ画面、ロロの声、マイページの保存、「手に入れた」の知らせ）、`node rpg/whole.ui.test.js`（1曲ぜんぶ）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。
+- 計算だけ: `node rpg/core.test.js`、`node rpg/song.test.js`（曲・三すくみ・まねっこ・保存の引きつぎ）、`node rpg/engine.test.js`、`node rpg/open.test.js`、`node rpg/apart.test.js`（戦いの数字が、ほかの字をよける）、`node rpg/tz.test.js`（端末の「文字の大きさ」への合わせ方）、`node rpg/line.test.js`（物語の、読んでいた行の控え）、`node rpg/awake.test.js`（歌っている間だけ、画面を消さない）、`node listen.test.js`、`node feedback.test.js`
+- 画面（サーバー起動後）: `node rpg/rpg.ui.test.js`（合成した歌声で第1〜3話を最後まで遊ぶ。`EP=2` で1話だけ、`FROM=e3boss` で途中から）、`node rpg/typing.ui.test.js`（キーボードで画面が低くなる端末で、入力欄が隠れないか）、`node rpg/long.ui.test.js`（長い曲名・歌手名）、`node rpg/back.ui.test.js`（スマホの「戻る」とEsc、歌の途中で画面を離れたとき、マイクが切れたとき、物語の続きの行、二つのタブ）、`node rpg/fit.ui.test.js`（なぞ解き・歌本・稽古などが、小さい画面でも一画面に収まるか。`BIG=1.3` で、端末の文字の大きさが1.3倍のときを再現。lap・ready も同じ）、`node rpg/lap.ui.test.js`（歌っている間に出る文字の、起こりうる組み合わせを全部ならべて、重なりとはみ出しを測る）、`node rpg/ready.ui.test.js`（どの戦いでも、歌う直前の板が一画面に収まるか）、`node rpg/closing.ui.test.js`（話の終わりと次回の画面）、`node rpg/map.ui.test.js`（町の地図）、`node rpg/open.ui.test.js`（YouTubeは代役）、`node rpg/letter.ui.test.js`（挑戦状）、`node rpg/cold.ui.test.js`（冒頭の戦い）、`node rpg/duo.ui.test.js`（ふたりで歌う）、`node rpg/menu.ui.test.js`（表紙とえらぶ画面、ロロの声、マイページの保存、「手に入れた」の知らせ）、`node rpg/whole.ui.test.js`（1曲ぜんぶ）、`node rpg/page.ui.test.js`、`node rpg/start.ui.test.js`（入口・電波が切れたとき）、`node rpg/safe.ui.test.js`、`node rpg/clip.ui.test.js`（15秒の予告編）。`W` `H` で画面の大きさ、`HERO=hero_m` で主人公を変えられます。

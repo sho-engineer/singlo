@@ -4,8 +4,9 @@ import { noMic } from "./tally";
 import { micWhy } from "./mic";
 import { Adjust, AskPhones, usePhones } from "./Phones";
 import { Oops } from "./Oops";
+import { Rest, onCut, useAway } from "./Rest";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Mic, Square, Check, Video, Speaker, AudioLines, MicVocal } from "lucide-react";
+import { X, Mic, Square, Check, Pause, Video, Speaker, AudioLines, MicVocal } from "lucide-react";
 import { Ear } from "./ear";
 import { STEP } from "../freescore";
 import { gradeOf } from "../phrase";
@@ -55,7 +56,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
   const foeOf = (i) => { if (story) return { ...WAVES.find((w) => w.id === (WEAK[step.foeArt] || "plain")), name: step.enemy, from: step.from, hp: full, attack: step.foe, art: step.foeArt, feel: step.feel }; const w = waveAt(i, level); return { ...w, art: foeLook(w.id, save), feel: WILD[w.id] }; };
   const [phase, setPhase] = useState("ready"), // ready → tune → loud? → sing → result
     [find, setFind] = useState(given.src === "yt" && !given.video), [own, setOwn] = useState(false), [ui, setUi] = useState({}), [cut, setCut] = useState(null), [result, setResult] = useState(null), [error, setError] = useState(""), [vErr, setVErr] = useState(""),
-    [shared, setShared] = useState(null), [length, setLength] = useState(given.length || 0), [drag, setDrag] = useState(null), [live, setLive] = useState(false), [versus, setVersus] = useState(false); // shared = みんなの印、length = 動画の長さ、live = 動画が鳴っているか
+    [shared, setShared] = useState(null), [length, setLength] = useState(given.length || 0), [drag, setDrag] = useState(null), [live, setLive] = useState(false), [versus, setVersus] = useState(false), [rest, setRest] = useState(null); // rest = ひと休み（hold = 止めた、cut = マイクが切れた）、shared = みんなの印、length = 動画の長さ、live = 動画が鳴っているか
   const st = statsOf(save.xp, save.equip), hero = levelOf(save.xp).level, bg = step?.stage || "rain", mood = useMemo(() => moodOf(song), [song.title, song.by, song.hue]); // mood = 歌の景色。サビで舞台に広がる
   const ears = usePhones();
   const team = useMemo(() => (duo ? pairOf(save) : null), [duo]); // ふたりで歌うときの、ふたり
@@ -74,12 +75,9 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
   useEffect(() => { common.current = null; setShared(null); setDrag(null); if (!yt) return; let on = true; sharedSpot(song.video).then((x) => { if (on && !run.current) { common.current = x; setShared(x); } }); return () => { on = false; }; }, [song.video, yt]);
   useEffect(() => { if (!book.current.hue) askCard(book.current).then((c) => c && !book.current.hue && change({ hue: c.hue, mood: c.mood })); }, []); // いま書いたばかりの、一覧にない歌
   useEffect(() => { guide.current = null; if (yt) loadGuide(song.video).then((g) => { guide.current = g || null; setOwn(!!g); }); }, [song.video, yt]);
-  // 画面を離れたら、動画も測定も止める（裏での再生はしない）
-  useEffect(() => {
-    const f = () => { if (document.hidden) { player.current?.pauseVideo?.(); run.current?.ctx?.suspend(); } else run.current?.ctx?.resume(); };
-    document.addEventListener("visibilitychange", f);
-    return () => document.removeEventListener("visibilitychange", f);
-  }, []);
+  // 画面を離れたら、動画も測定も止める（裏での再生はしない）。戻ったら、「続ける」を押してから
+  const stopAll = (why) => { quit(); player.current?.pauseVideo?.(); setRest(null); setCut(null); setPhase("ready"); if (why) setError(why); }, halt = (why = "hold") => run.current?.hold?.(why);
+  useAway(() => { player.current?.pauseVideo?.(); const r = run.current; if (r?.stream && !r.hold) return stopAll(); halt(); }); // マイクの許可を聞いている間は、そのまま待つ
   const read = () => (phase === "sing" ? view.current : { hp: story ? startHp / full : 1, boss: step?.boss, foe: step?.foeArt || "noise", hero: save.hero, stage: bg, pale: 1 });
 
   // どこから流すか。サビだけなら、サビの少し前から
@@ -102,6 +100,9 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
       noMic(); return setError(micWhy(e));
     }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
+    if (document.hidden) return stopAll();
+    if (yt && !playing.current) player.current?.playVideo?.();
+    onCut(r.stream, () => { if (run.current === r) r.hold ? r.hold("cut") : stopAll("マイクが切れました。つなぎ直して、もう一度お試しください。"); });
     r.se = new Se(r.ctx, 0.62);
     r.ear = new Ear(r.ctx, r.stream, { gate: 0.004, hop: STEP });
     tune();
@@ -143,7 +144,15 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     askTalk("fight", book.current, { id: (!step?.wild && step?.id) || "free" }).then((x) => run.current === r && talk.learn(x));
     Object.assign(r, { scores: [], phrases: [], techs: {}, beaten: 0, foes: [], ph, match, relay }); let gap = 0; // gap = 声の切れている秒
     if (r.alone && window.MediaRecorder) try { r.chunks = []; r.rec = new MediaRecorder(r.stream); r.rec.ondataavailable = (e) => e.data.size && r.chunks.push(e.data); r.rec.start(); r.recAt = r.ctx.currentTime; } catch { r.rec = null; }
-    setPhase("sing");
+    // ひと休み。戻るときは、押した直後に動画を流す（押さないと流れない端末がある）
+    r.hold = (why) => {
+      if (run.current !== r || r.done || fell || r.held === "cut" || r.held === why) return;
+      r.held = why || null; setRest(r.held);
+      if (why) { if (r.muted) { r.muted = false; sound(true); } r.ctx.suspend(); player.current?.pauseVideo?.(); } else { r.ctx.resume(); if (hush && yt && MUTE) { r.muted = true; sound(false); } player.current?.playVideo?.(); }
+      try { r.rec?.[why ? "pause" : "resume"](); } catch { /* 録音していない */ }
+    };
+    r.ctx.onstatechange = () => { if (!r.held && !["running", "closed"].includes(r.ctx.state)) r.hold("hold"); }; // 電話などで、端末が音を止めたとき
+    setPhase("sing"); setRest(null);
     const later = (f, ms) => setTimeout(() => run.current === r && !r.done && f(), ms), flash = (x, ms) => { if (truth && seenAt && !x.tech && performance.now() - seenAt < 2000) seenAt = 0; /* 読んでいる途中の気持ちの文は、演出のあとで、もう一度見せる */ setCut(x); cutEnd = performance.now() + ms; clearTimeout(r.cutTimer); r.cutTimer = setTimeout(() => setCut(null), ms); }, telling = () => truth && (!seenAt || performance.now() - seenAt < 3000); // 本音が出ているあいだは、ほかの演出を重ねない
     const take = (r.take = (p) => { r.scores.push(p.score); r.phrases.push({ ...p, who: relay?.who, end: r.ctx.currentTime - r.recAt }); });
     r.sum = () => ({ hp, kept, hushes, clear, lost: !!fell });
@@ -266,7 +275,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
     const draw = (now) => {
       if (run.current !== r) return;
       r.raf = requestAnimationFrame(draw);
-      if (now - last < 33) return;
+      if (now - last < 33 || r.held) return;
       last = now;
       clash.busy = soon > 0 || !!hush || !!truth || performance.now() < cutEnd; clash.react(now).forEach((e) => e.kind === "stand" && talk.hear("stand", now));
       if (fell) { view.current = { hp: hp / foe.hp, boss: step?.boss, foe: foe.art, hero: relay ? team[relay.who === JOIN ? relay.last : relay.who].hero : save.hero, down: 2, stage: bg, pale: 1, eat: 0.75, rage: true }; return setUi((u) => ({ ...u, fell: true, clash: null, note: null, soon: false, hush: null, until: null, telop: false, truth: null, near: null })); }
@@ -323,11 +332,11 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
   const move = (v) => { moved.current = v >= 5; setDrag(null); change({ hook: v, end: null }); spent.current = true; player.current?.seekTo?.(v, true); player.current?.playVideo?.(); };
   const leave = (f) => { quit(); player.current?.pauseVideo?.(); f(); };
   useFire(phase === "sing", () => run.current?.fire?.());
-  const n = ui.note, foe = ui.foe || foeOf(0), me = nameOf(save), name = team ? team.map((x) => x.name).join(" と ") : me, now = team && phase === "sing" && ui.turn ? ui.turn.who : 0, lead = team ? team[now === JOIN ? 0 : now] : null, arena = phase === "sing", down = !!ui.clash?.kneel, banded = down || !!(ui.clash?.warn || ui.clash?.say), spot = yt ? spotOf(song, shared, length) : null, most = Math.max(30, Math.round((length || 300) * 0.8));
+  const n = ui.note, foe = ui.foe || foeOf(0), me = nameOf(save), name = team ? team.map((x) => x.name).join(" と ") : me, now = team && phase === "sing" && ui.turn ? ui.turn.who : 0, lead = team ? team[now === JOIN ? 0 : now] : null, arena = phase === "sing" && !rest, down = !!ui.clash?.kneel, banded = down || !!(ui.clash?.warn || ui.clash?.say), spot = yt ? spotOf(song, shared, length) : null, most = Math.max(30, Math.round((length || 300) * 0.8));
   return (
-    <div className={"rpg openb fighting in-" + phase + (yt ? " with-yt" : "") + (ui.hush != null && arena ? " hush" : "")}>
+    <div className={"rpg openb fighting in-" + (rest ? "halt" : phase) + (yt ? " with-yt" : "") + (ui.hush != null && arena ? " hush" : "")}>
       {/* プレーヤーは歌う前も戦いの間も同じ場所に置き、何も重ねない */}
-      {yt && <YtPane key={song.video} id={song.video} player={player} onState={(s) => { playing.current = s === 1; setLive(s === 1); if (s === 1) lengthOf(); tick.current.info({ playerState: s }); if (s === 0 && run.current) run.current.ended = true; }} error={vErr} onError={setVErr} onClose={phase === "ready" ? () => { playing.current = false; setLive(false); setVErr(""); setLength(0); change({ video: null, length: null, hook: null, end: null, near: null, src: "yt" }); setFind(true); } : null} />}
+      {yt && <YtPane key={song.video} id={song.video} player={player} onState={(s) => { playing.current = s === 1; setLive(s === 1); if (s === 1) { lengthOf(); if (run.current?.held === "hold") run.current.hold(null); /* 動画のほうの再生ボタンで戻ったとき */ } tick.current.info({ playerState: s }); if (s === 0 && run.current) run.current.ended = true; }} error={vErr} onError={setVErr} onClose={phase === "ready" ? () => { playing.current = false; setLive(false); setVErr(""); setLength(0); change({ video: null, length: null, hook: null, end: null, near: null, src: "yt" }); setFind(true); } : null} />}
       <div className="arena battle">
         <div className="enemy">
           <Stage read={read} api={scene} names={[...(team || [save]).map((x) => "sing_" + x.hero.slice(-1)), foe.art]} />
@@ -358,7 +367,7 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
         </div>}
         {phase === "ready" && ears.ask && <AskPhones ask={ears.ask} />}
         {phase === "ready" && !ears.ask && <section className="slip split">
-          <div className="hd"><small>{story ? step.enemy + "との戦い" : "好きな曲で戦う"}</small><h2 className="songname" style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{song.by && <p className="singer">{song.by}</p>}</div>
+          <div className="hd"><small>{story ? step.enemy + "との戦い" : "好きな曲で戦う"}</small><h2 className={widthOf(song.title) > 10 ? "songname long" : "songname"} style={{ "--n": widthOf(song.title) }}>{named(song.title)}</h2>{song.by && <p className="singer">{song.by}</p>}</div>
           <Roll fit>
           {startHp < full && <p className="carry">前に歌った分は残っています（敵の残り {Math.round((startHp / full) * 100)}%）</p>}
           {!yt && <div className="levels" role="group" aria-label="伴奏">
@@ -393,10 +402,11 @@ export function Fight({ step, duo, level = "normal", save, song: given, onEnd, o
         {phase === "loud" && <section className="slip loud" role="alert"><h2>声を測れませんでした</h2><p>まわりの音が大きく、声と区別できません。イヤホンを使うか、伴奏の音を下げて、<span className="nb">もう一度お試しください。</span></p><div className="acts"><button className="go" onClick={() => { if (yt) { cue(); player.current?.playVideo?.(); run.current.cued = false; } tune(); }}>もう一度測る</button><button onClick={() => { quit(); player.current?.pauseVideo?.(); setPhase("ready"); }}>やめる</button></div></section>}
         {result && <section className="slip split result"><Result r={result} save={save}>
           <button className="go" onClick={() => { setResult(null); setPhase("ready"); }}>もう一度歌う</button>
-          <button onClick={() => leave(onBack)}>曲を選び直す</button>
+          <button data-back="" onClick={() => leave(onBack)}>曲を選び直す</button>
           {!story && <button onClick={() => leave(onExit)}>終わる</button>}
         </Result></section>}
-        {!result && <button className="close" aria-label="戦いをやめる" onClick={() => leave(onExit)}><X /></button>}
+        {rest && <Rest cut={rest === "cut"} onGo={() => run.current?.hold?.(null)} onAgain={() => stopAll()} onQuit={() => leave(onExit)} />}
+        {arena ? !ui.fell && <button className="close" aria-label="一時停止" onClick={() => halt()}><Pause /></button> : !result && !rest && <button className="close" aria-label="戦いをやめる" onClick={() => leave(onExit)}><X /></button>}
       </div>
     </div>
   );

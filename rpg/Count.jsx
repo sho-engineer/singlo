@@ -6,12 +6,14 @@ import { microphone } from "../Player";
 import { entryOf } from "./duel";
 import { beat } from "./Echo";
 import { Backdrop, art, told } from "./ui";
+import { LEFT, useAway } from "./Rest";
 
 export function Count({ step, onDone, onExit }) {
   const [state, setState] = useState("ready"), [n, setN] = useState(null), [marks, setMarks] = useState([]), [error, setError] = useState(""), [flash, setFlash] = useState(null);
   const run = useRef(null), sec = 60 / step.bpm, good = marks.filter((m) => m.ok).length;
   const stop = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
   useEffect(() => stop, []);
+  const halt = () => { stop(); setState("ready"); setN(null); setFlash(null); setMarks([]); setError(LEFT); }; useAway(() => run.current?.hit && halt());
   // 数えられたら、そこからバンドが入る（入れた手ごたえ）
   function fill(ctx, t) {
     for (const k of [0, 1, 2, 3]) beat(ctx, t + k * sec, true, k % 2 === 0);
@@ -23,6 +25,7 @@ export function Count({ step, onDone, onExit }) {
     setError(""); setFlash(null); setMarks([]);
     try { r.ctx = new AudioContext(); await r.ctx.resume(); if (voice) r.stream = await microphone(); } catch { stop(); setState("ready"); return setError("マイクを使えません。「手で入る」なら、マイクなしで続けられます。"); }
     if (run.current !== r) return r.stream?.getTracks().forEach((t) => t.stop());
+    if (document.hidden) return halt();
     const ctx = r.ctx, ear = r.stream && new Ear(ctx, r.stream, { gate: 0.007 });
     let round = 0, t0, got, near = 0;
     const begin = (at) => { t0 = at; got = null; near = 0; for (let i = 0; i < 8; i++) beat(ctx, t0 + i * sec, true, i % 4 === 0); };

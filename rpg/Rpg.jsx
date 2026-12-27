@@ -2,7 +2,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, SlidersHorizontal, CloudDownload, LogIn } from "lucide-react";
 import { STEPS, EPISODES, MADE, TITLE, firstOf, lastOf } from "./story";
-import { load, store, progress } from "./save";
+import { load, moved, store, progress } from "./save";
+import { dropLine } from "./line";
 import { SONGS } from "./songs";
 import { amb } from "./amb";
 import { townTune } from "./bgm";
@@ -20,6 +21,8 @@ import { here } from "./watch";
 import { forgets } from "./mic";
 import { FREE, retell } from "./poll";
 import { duelOf, letterIn } from "./letter";
+import * as turn from "./back";
+import { start as watchNet } from "./again";
 import { Before } from "./Before";
 import { agreed, agree, PAGE } from "./agree";
 import { Backdrop, Coming, art } from "./ui";
@@ -29,6 +32,7 @@ import "./scenes.css";
 
 const DRY = STEPS.findIndex((s) => s.id === "e2nine"); // この場面で、雨があがる
 const AWAY = { e2store: ["riku"], e2hole: ["riku"], e3ai: ["ai"], e3deep: ["ai"] }; // 物語でいっしょにいる人は、町に立っていない
+const OFFLINE = ["インターネットに", "接続されていません"], FORGET = ["進みぐあいを、", "この端末に保存できません"];
 // 表紙の、うしろの人たち。遊びはじめに要るものを読んでから、そっと出す。表紙を離れたら、読みかけはやめる
 function Side({ n, on }) {
   const img = useRef(null);
@@ -39,7 +43,11 @@ export function Rpg({ exit }) {
   const [save, setSave] = useState(load), [dare, setDare] = useState(() => letterIn(location.search)), [view, setView] = useState(dare ? "letter" : "title"), [lesson, setLesson] = useState(null), [got, setGot] = useState(null), [home, setHome] = useState(null), [mode, setMode] = useState("story"), [ended, setEnded] = useState(1), [gate, setGate] = useState(null); // home = 戻る先（title = 表紙、menu = えらぶ画面、なし = 町）、mode = えらんでいる遊びかた、gate = 同意のあとにすること
   const latest = useRef(save), sky = useCloud(), via = useRef("title"), signup = useRef(false), [P, setP] = useState(loaded), [lost, setLost] = useState(null), [wild, setWild] = useState(null), told = useRef(null), hello = useRef(true), [beat, setBeat] = useState(false), duel = useMemo(() => dare && duelOf(dare, levelOf(latest.current.xp).level), [dare]); // dare = 届いた挑戦状の番号、duel = その相手、beat = 勝ったか、wild = 町の外で戦っている相手、told = 町にもどったとき、はじめに出すせりふ、via = 引き継ぎの画面から、戻る先。P = 表紙のほかの画面
   // ログインしている人だけ: アカウントのデータと合わせる。置きかわったら、新しい続きで表紙から
-  useEffect(() => { sky.start(() => { const s = load(); latest.current = s; setSave(s); setView((v) => (["account", "letter", "menu"].includes(v) ? v : "title")); }); return () => sky.rest(); }, []);
+  useEffect(() => {
+    const take = () => { const s = load(); latest.current = s; setSave(s); setView((v) => (["account", "letter", "menu"].includes(v) ? v : "title")); }, look = () => { if (!document.hidden && moved()) take(); };
+    sky.start(take); addEventListener("storage", look); addEventListener("pageshow", look); document.addEventListener("visibilitychange", look); // ほかのタブで進んでいたら、このタブも、その続きから
+    return () => { sky.rest(); removeEventListener("storage", look); removeEventListener("pageshow", look); document.removeEventListener("visibilitychange", look); };
+  }, []);
   // 条件を満たした装備は、その場で手に入る
   const put = (patch) => {
     const s = { ...latest.current, ...patch }, gift = [["mic2", s.tapes.length >= TAPES.length], ["wear2", Object.values(s.stars).reduce((a, b) => a + b, 0) >= 3], ["charm3", s.best >= firstOf(2)], ["wear4", s.boxes.length >= BOXES.length]].filter(([id, ok]) => ok && !s.items.includes(id)).map(([id]) => id);
@@ -73,8 +81,17 @@ export function Rpg({ exit }) {
     else if (view === "dojo" || (view === "play" && !["story", "battle"].includes(step.type))) amb.leave();
   }, [view, save.at, P, rest]);
 
+  // スマホの「戻る」と Esc。閉じるものがない画面では、えらぶ画面へ。歌ったあとの、まだしまっていない所では、なにもしない
+  const spot = useRef({}); spot.current = { inside: view !== "title" || !!gate, stay: ["play", "duel", "wild", "karaoke"].includes(view) };
+  useEffect(() => turn.start({ inside: () => spot.current.inside, otherwise: () => { if (!spot.current.stay) { setHome(null); setView("menu"); } } }), []);
+
+  // 端末からの知らせ: 圏外になった・この端末には保存できない。歌っている間は出さない
+  const [tip, setTip] = useState(() => (window.rpgForget ? FORGET : null)), quiet = spot.current.stay || view === "title";
+  useEffect(() => { const a = turn.once(), b = watchNet((off) => setTip(off ? OFFLINE : null)); return () => { a(); b(); }; }, []);
+  useEffect(() => { if (!tip || quiet || got) return; const id = setTimeout(() => setTip(null), 5000); return () => clearTimeout(id); }, [tip, quiet, got]);
+
   // 話の頭なら、題字から
-  const goTo = (at) => unlock(STEPS[at].ep, () => { put({ at, best: Math.max(latest.current.best, at) }); setView(at === 0 ? (latest.current.best > 0 || !fought() ? "cold" : "opening") : at === firstOf(STEPS[at].ep) ? "card" : "play"); }); // 第1話の前には、冒頭の戦いと、はじまりの映像。はじめての人には戦いを一度だけ、読み返すときは毎回
+  const goTo = (at) => unlock(STEPS[at].ep, () => { dropLine(); put({ at, best: Math.max(latest.current.best, at) }); setView(at === 0 ? (latest.current.best > 0 || !fought() ? "cold" : "opening") : at === firstOf(STEPS[at].ep) ? "card" : "play"); }); // 第1話の前には、冒頭の戦いと、はじまりの映像。はじめての人には戦いを一度だけ、読み返すときは毎回
   // 次の場面へ。place がある場面は、町を歩いてその場所へ行くと始まる
   const next = () => {
     const s = latest.current, at = s.at + 1, ep = STEPS[s.at].ep;
@@ -113,7 +130,7 @@ export function Rpg({ exit }) {
     if (r.skipped) story();
   };
   // 挑戦状を閉じて、物語へ。はじめての人は第1話、遊んでいる人は続きから。住所も、ふつうのものにもどす
-  const shut = () => { setDare(null); setBeat(false); history.replaceState(null, "", "/app/"); }, begin = () => { tally.once("start"); goTo(0); },
+  const shut = () => { setDare(null); setBeat(false); history.replaceState(history.state, "", "/app/"); }, begin = () => { tally.once("start"); goTo(0); },
     story = () => { tally.hit("duel:next"); shut(); if (latest.current.best > 0) { setHome(null); return resume(); } begin(); };
   const before = gate && <Before onNo={() => setGate(null)} onYes={() => { agree(); setGate(null); gate(); }} />;
   const enter = (f) => (agreed() ? f() : setGate(() => f)); // 遊びはじめる前に、一度だけ同意をもらう
@@ -165,7 +182,8 @@ export function Rpg({ exit }) {
     onGo={(m) => ({ story: over ? () => setView("episodes") : () => enter(started ? resume : begin), dojo: () => enter(() => visit("dojo")), song: () => enter(() => visit("karaoke")), town: () => enter(() => { setHome(null); town(); }) })[m]()}
     onEpisodes={() => setView("episodes")} onStatus={() => visit("status")} onSettings={() => visit("settings")} onLogin={() => account("menu", started && forgets())} onFeedback={() => { via.current = "menu"; visit("feedback"); }}>{before}</P.Menu>;
   else if (view === "episodes") page = <P.Episodes save={save} step={step} started={started} over={over} riddle={riddle} onBack={() => setView("menu")} onPick={(k) => enter(() => goTo(k))} onUnlock={(ep) => enter(() => unlock(ep, !over && step.ep === ep ? resume : () => goTo(firstOf(ep))))}>{before}</P.Episodes>;
-  if (page) return <>{page}{got && <p className="gift" role="status"><span>「{got}」</span><span>を手に入れた</span></p>}</>;
+  const news = got ? [`「${got}」`, "を手に入れた"] : quiet ? null : tip;
+  if (page) return <>{page}{news && <p className="gift" role="status">{news.map((x) => <span key={x}>{x}</span>)}</p>}</>;
 
   return (
     <div className={"rpg title" + (started ? " again" : "")}>

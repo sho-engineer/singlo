@@ -160,6 +160,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
     const world = (cx, cy) => { const r = c.current.getBoundingClientRect(), v = s.view; return [v.x + (cx - r.left) / v.k, v.y + (cy - r.top) / v.k]; };
     s.world = world;
     const frame = (now) => {
+      if (!c.current) return; // 町を離れたあと
       raf = requestAnimationFrame(frame); tick++;
       const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000, L = live.current, f = s.field, w = c.current.clientWidth, h = c.current.clientHeight, d = Math.min(2, devicePixelRatio || 1);
       last = now;
@@ -303,7 +304,7 @@ export function Town({ save, n, rain, tune, goal, hint, chapter, away = [], news
       </div>
       <div className="town-ui">
         <div className="town-top">
-          <button className="me-card" aria-label={`${you} レベル${level} マイページ`} onClick={() => onEnter("status")}><Face hero={save.hero} /><span><b>{you}<small>Lv.{level}</small></b><small>HP<em>{hp}/{hp}</em></small><i /></span></button>
+          <button className="me-card" aria-label={`${you} レベル${level} マイページ`} onClick={() => onEnter("status")}><Face hero={save.hero} /><span><b><bdi>{you}</bdi><small>Lv.{level}</small></b><small>HP<em>{hp}/{hp}</em></small><i /></span></button>
           <button className="ring" aria-label="メニュー" onClick={() => setMenu("menu")}><Menu /></button>
         </div>
         {hint && <p className="goal"><b aria-hidden="true">!</b>{hint}</p>}

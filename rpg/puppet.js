@@ -5,6 +5,7 @@ export function sprite(name, priority = "auto") {
   if (!cache.has(name)) { const i = new Image(); i.fetchPriority = priority; i.src = file(name); cache.set(name, i); i.onerror = () => setTimeout(() => cache.delete(name), 4000); } // 読めなかった絵は、少し待って読み直す
   return cache.get(name);
 }
+if (typeof window !== "undefined") window.addEventListener("online", () => { for (const [n, i] of cache) if (i.complete && !i.naturalWidth) cache.delete(n); }); // 圏外から戻ったら、すぐに読み直す
 export const bring = (name, priority) => settle(sprite(name, priority), name);
 // face = 絵が向いている方向
 export const BODY = {

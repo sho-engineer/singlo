@@ -7,6 +7,7 @@ import { microphone } from "../Player";
 import { voiceLock, sameWord } from "./core";
 import { beat } from "./Echo";
 import { Backdrop, art, tallScreen, told } from "./ui";
+import { LEFT, useAway } from "./Rest";
 
 const DONE = { word: "読めた", program: "わかった", lips: "読めた", crowd: "見つけた" };
 export function Puzzle({ step, onSolve, onExit }) {
@@ -79,11 +80,12 @@ function Word({ step, onRight, onWrong }) {
 // 1音ずつ、声が安定するまで聞きとる（約0.7秒の声が集まったら次へ）
 function Voice({ step, onRight, onWrong }) {
   const [on, setOn] = useState(false), [mids, setMids] = useState([]);
-  const stop = useRef(() => {});
+  const stop = useRef(() => {}), live = useRef(false);
   useEffect(() => () => stop.current(), []);
+  useAway(() => { if (!live.current) return; stop.current(); onWrong(LEFT); });
   async function start() {
     let ctx, stream, timer, dead = false;
-    const end = () => { dead = true; clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== "closed") ctx.close(); setOn(false); stop.current = () => {}; };
+    const end = () => { dead = true; live.current = false; clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); if (ctx && ctx.state !== "closed") ctx.close(); setOn(false); stop.current = () => {}; };
     stop.current = end;
     onWrong("");
     setMids([]);
@@ -97,6 +99,8 @@ function Voice({ step, onRight, onWrong }) {
       return onWrong("マイクを使えません。ブラウザのマイク許可を確認してください。");
     }
     if (dead) return stream.getTracks().forEach((t) => t.stop());
+    if (document.hidden) { end(); return onWrong(LEFT); }
+    live.current = true;
     const ear = new Ear(ctx, stream, { hop: 0.045 }), takes = [], t0 = ctx.currentTime;
     let run = [], quiet = 1;
     timer = setInterval(() => {
@@ -133,6 +137,7 @@ function Knock({ step, onRight, onWrong }) {
   const run = useRef(null), sec = 60 / step.bpm;
   const stop = () => { const r = run.current; run.current = null; if (r) { clearInterval(r.timer); r.ctx.close(); } };
   useEffect(() => stop, []);
+  useAway(() => { if (!run.current) return; stop(); setState("idle"); setAt(-9); setHits([]); onWrong(LEFT); });
   async function start() {
     stop();
     onWrong("");

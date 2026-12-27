@@ -29,3 +29,4 @@ for (const id of ["wipe", "wipe-en"]) { const box = $("#" + id), first = box.fir
 }; }
 show(); answers();
 import("../rpg/breaks").then((m) => m.start()).catch(() => {});
+import { steady } from "../rpg/tz.js"; steady();

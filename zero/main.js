@@ -7,6 +7,7 @@ import * as C from "./count.js"; import { dial } from "./dial.js"; import { note
 import { watch, phrase, even, later } from "./wrap.js";
 import { Voice } from "./voice.js";
 import { Sound } from "./sound.js";
+import { steady } from "../rpg/tz.js"; import { typing } from "../rpg/typing.js"; steady(); typing();
 
 const $ = (s) => document.querySelector(s), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };

@@ -128,7 +128,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhoneを横
 @keyframes jit { 50% { transform: translate(5px, -2px) skewX(-9deg); } }
 @keyframes quake { 20% { transform: translate(-12px, 5px); } 40% { transform: translate(11px, -5px); } 60% { transform: translate(-7px, 3px); } 80% { transform: translate(4px); } }
 @keyframes flashout { from { opacity: 0.85; } to { opacity: 0; } }
-@keyframes strike { 0% { opacity: 0; transform: scale(1.9); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
+@keyframes strike { 0% { opacity: 0; transform: scale(1.9); } 6% { opacity: 0.4; transform: scale(1.05); } 9% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
 @keyframes strike-in { from { opacity: 0; transform: scale(1.6); } }
 @keyframes slash { 0% { transform: translateX(-110%); } 18%, 78% { transform: none; } 100% { transform: translateX(110%); } }
 @media (prefers-reduced-motion: reduce) { .rpg *, .rpg *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; } .story.glow::after { display: none; } }
@@ -287,7 +287,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* iPhoneを横
   .battle:not(.arena) .singing, .openb.fighting:not(.with-yt) .singing { display: flex; flex-direction: column; justify-content: center; border-top: 0; border-left: 1px solid var(--gold); min-width: 0; padding-inline: 18px; }
   .battle:not(.arena) .singing { padding-top: 64px; } .battle:not(.arena) .board { height: min(56svh, 560px); } .openb.fighting:not(.with-yt) .voicelane { height: 46svh; }
   .battle:not(.arena) .foe, .openb.fighting:not(.with-yt) .foe { width: calc(100% - 40px); }
-  .battle:not(.arena).in-ready .enemy, .battle:not(.arena).in-result .enemy, .openb.fighting:not(.with-yt):is(.in-ready, .in-result, .in-tune, .in-loud) .enemy { position: absolute; inset: 0 45% 0 0; }
+  .battle:not(.arena).in-ready .enemy, .battle:not(.arena).in-result .enemy, .openb.fighting:not(.with-yt):is(.in-ready, .in-result, .in-tune, .in-loud, .in-halt) .enemy { position: absolute; inset: 0 45% 0 0; }
   .battle:not(.arena):is(.in-ready, .in-result) .slip:not(.rest), .openb.fighting:not(.with-yt) .arena > .slip { position: absolute; left: 55%; right: 0; top: 0; bottom: 0; translate: none; width: auto; max-width: none; max-height: none; margin: 0; align-self: stretch; border-radius: 0; border-width: 0 0 0 1px; align-content: safe center; padding: 60px clamp(18px, 3vw, 44px) 24px; }
   .victory { right: 45%; font-size: clamp(28px, 4.6vw, 64px) !important; }
 }

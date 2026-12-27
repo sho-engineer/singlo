@@ -17,17 +17,18 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { set } from "idb-keyval";
+import { awake } from "./rpg/awake";
 import { yin, score, arrange } from "./sound";
 import { detect, bonus } from "./technique";
 export async function microphone() {
-  let stream = await navigator.mediaDevices.getUserMedia({
+  const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       echoCancellation: true,
       autoGainControl: false,
       noiseSuppression: true,
     },
   });
-  return stream;
+  return awake(stream);
 }
 // コンボ達成の一瞬の演出（5・10・20・30・50コンボ）
 const STAR =

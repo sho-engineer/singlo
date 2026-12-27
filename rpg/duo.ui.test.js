@@ -32,7 +32,7 @@ try {
       const s = await read(); assert(s.xp > 300 && !s.log?.length && !s.open?.length, "ふたりの声は、本人の記録に混ぜない " + JSON.stringify([s.xp, s.log, s.open]));
     }),
     run("own", async ({ page, button, shot, read, fits, turns }) => {
-      await page.locator("#newsong").fill("試験の曲"); await button("書いて歌う").click(); await button(/ほかの音/).click(); await button(/^サビだけ/).click(); await page.waitForTimeout(400); await shot("ready"); await fits("歌う前");
+      await page.locator("#newsong").fill("試験の曲"); await button("書いて歌う").click(); await page.waitForTimeout(400); await button(/ほかの音/).click(); await button(/^サビだけ/).click(); await page.waitForTimeout(400); await shot("ready"); await fits("歌う前");
       const wail = []; for (let i = 0, t = 7.4; t < 60; i++) { wail.push([t, 0.44, [57, 60, 62, 64, 62, 60, 59, 57][i % 8] + (t > 17.5 && t < 27 ? -12 : 0)]); t += i % 8 === 7 ? 1.1 : 0.5; }
       await page.evaluate((l) => { window.sing = l; }, wail); await button("歌う").click(); await turns();
       await page.locator(".turn.t0").waitFor({ timeout: 20000 }); await page.waitForTimeout(3000); await shot("a"); await fits("ひとりめ"); await page.locator(".turn.t1").waitFor({ timeout: 20000 }); await page.waitForTimeout(700); await shot("b"); await page.locator(".turn.t2").waitFor({ timeout: 20000 }); await page.waitForTimeout(900); await shot("c"); await fits("ふたりで");
@@ -49,7 +49,7 @@ try {
       playVideo() { if (this.on) return; setTimeout(() => { this.on = 1; this.at = performance.now(); this.o.events.onStateChange({ data: 1 }); }, 300); } pauseVideo() { if (this.on) this.t = this.getCurrentTime(); this.on = 0; this.o.events.onStateChange({ data: 2 }); } destroy() { this.f.remove(); } } }; onYouTubeIframeAPIReady();` }));
     await page.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: "<body style='margin:0;height:100vh;background:linear-gradient(135deg,#fff,#ffd84a,#7fe3ff)'>代役の動画" }));
     await page.route("**/api/youtube*", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("q") ? [{ id: "M7lc1UVf-VE", title: "試験の曲 カラオケ", channel: "試験", image: "/rpg/port.webp" }] : { enabled: true } })); await page.route("**/api/spot*", (r) => r.fulfill(r.request().method() === "GET" ? { json: {} } : { status: 204 }));
-    await page.locator("#newsong").fill("試験の曲"); await button("書いて歌う").click(); await button(/^YouTube/).click(); await button(/試験の曲 カラオケ/).click(); await page.locator(".yt-box iframe").waitFor(); await page.waitForTimeout(500); await shot("ready"); await fits("歌う前");
+    await page.locator("#newsong").fill("試験の曲"); await button("書いて歌う").click(); await page.waitForTimeout(400); await button(/^YouTube/).click(); await button(/試験の曲 カラオケ/).click(); await page.locator(".yt-box iframe").waitFor(); await page.waitForTimeout(500); await shot("ready"); await fits("歌う前");
     const wail = []; for (let i = 0, t = 7.6; t < 60; i++) { wail.push([t, 0.44, [57, 60, 62, 64, 62, 60, 59, 57][i % 8]]); t += i % 8 === 7 ? 1.1 : 0.5; }
     await page.evaluate((l) => { window.sing = l; }, wail); await button("歌う").click(); await page.locator(".turn.t0").waitFor({ timeout: 20000 });
     for (const n of [0, 1]) {

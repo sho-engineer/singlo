@@ -11,6 +11,7 @@ import { detect } from "../technique";
 import { TECH_PATH, TECH_COLOR } from "../fx";
 import { LESSONS, BELTS, beltOf, goalText, judge, listenSec, modelAt, modelSec, lessonOf, TOLERANCE, SPECIAL } from "./core";
 import { Backdrop, art } from "./ui";
+import { LEFT, useAway } from "./Rest";
 
 const VOICES = [["低め", 48], ["ふつう", 55], ["高め", 60]];
 export function Dojo({ save, onPass, onBack, only, start, onNext }) {
@@ -54,7 +55,7 @@ export function Dojo({ save, onPass, onBack, only, start, onNext }) {
 function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
   const have = save.stars[l.id] || 0;
   const [level, setLevel] = useState(Math.min(2, have)),
-    [voice, setVoice] = useState(localStorage.rpgVoice != null ? +localStorage.rpgVoice : 1),
+    [voice, setVoice] = useState(VOICES[localStorage.rpgVoice] ? +localStorage.rpgVoice : 1),
     [state, setState] = useState("idle"), // idle / model / count / sing
     [count, setCount] = useState(0),
     [res, setRes] = useState(null),
@@ -62,6 +63,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
   const canvas = useRef(), stop = useRef(() => {}), base = VOICES[voice][1];
   const data = useRef({ samples: [], t: null });
   useEffect(() => () => stop.current(), []);
+  const halt = () => { stop.current(); setError(LEFT); }; useAway(() => state !== "idle" && halt());
   useEffect(() => { data.current = { samples: [], t: null }; setRes(null); paint(); }, [level, voice]);
   useEffect(() => { const f = () => paint(); addEventListener("resize", f); return () => removeEventListener("resize", f); });
 
@@ -157,6 +159,7 @@ function Lesson({ lesson: l, save, onPass, onBack, onNext }) {
       noMic(); return setError(micWhy(e));
     }
     if (dead) return stream?.getTracks().forEach((t) => t.stop());
+    if (document.hidden) return halt();
     // お手本 → 3つ数える → 自分の番（この間は何も鳴らさないので、スピーカーの音は入らない）
     const m = ctx.currentTime + 0.1, len = model(ctx, m), t0 = m + len + 0.3, sing0 = t0 + 1.8, total = listenSec(l, level);
     setState("model");

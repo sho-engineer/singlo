@@ -106,3 +106,5 @@ details { border-bottom: 1px solid rgba(90, 60, 40, .28); } summary { min-height
 .early :is(#caps, #title, #lend, #panel, #bubble, #spots) { display: none !important; }
 /* 見える高さが300ほどの横画面: 針の下の案内を、ふたりの頭に重ねない */
 @media (orientation: landscape) and (max-height: 325px) { #radio { top: 26px; } #radio .dial small:last-child { font-size: 12px; margin-top: 2px; } .glass { height: 52px; } }
+/* 端末の文字の大きさが何倍で効いているかを、測るためのもの（rpg/tz.js） */
+.tzprobe { position: fixed; left: 0; top: 0; visibility: hidden; font-size: 100px; line-height: 1; font-style: normal; }

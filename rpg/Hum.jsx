@@ -6,6 +6,7 @@ import { microphone } from "../Player";
 import { paint } from "./lane";
 import { rangeOf } from "./range";
 import { Backdrop, told } from "./ui";
+import { LEFT, useAway } from "./Rest";
 
 const NEED = 6, LIMIT = 15; // 声が合わせて6秒たまったら終わる。15秒でも終わる
 export function Hum({ step, onDone, onExit }) {
@@ -13,6 +14,7 @@ export function Hum({ step, onDone, onExit }) {
   const run = useRef(null), lane = useRef();
   const stop = () => { const r = run.current; run.current = null; if (!r) return; clearInterval(r.timer); clearTimeout(r.end); r.stream?.getTracks().forEach((t) => t.stop()); r.ctx?.close(); };
   useEffect(() => stop, []);
+  const halt = () => { stop(); setState("ready"); setError(LEFT); }; useAway(() => run.current?.stream && halt());
   const wake = (voice) => { stop(); setState("done"); run.current = { end: setTimeout(() => { run.current = null; onDone(voice); }, 2600) }; };
   async function start() {
     stop();
@@ -20,6 +22,7 @@ export function Hum({ step, onDone, onExit }) {
     setError("");
     try { r.ctx = new AudioContext(); await r.ctx.resume(); r.stream = await microphone(); } catch { stop(); return setError("マイクを使えません。声を出さずに進めます。"); }
     if (run.current !== r) return r.stream.getTracks().forEach((t) => t.stop());
+    if (document.hidden) return halt();
     const ctx = r.ctx, ear = new Ear(ctx, r.stream, { gate: 0.006 }), trace = [], from = ctx.currentTime;
     setUi({ sec: 0, on: false });
     setState("run");

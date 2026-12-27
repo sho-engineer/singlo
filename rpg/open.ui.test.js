@@ -97,7 +97,7 @@ try {
   await page.evaluate(() => { const l = JSON.parse(localStorage.rpgSongs); l[0].hook = null; l[0].end = null; localStorage.rpgSongs = JSON.stringify(l); }); await press("曲を選び直す"); await page.locator(".songs .song", { hasText: "試験の曲" }).click();
   await button(/^サビだけ/).click(); await page.locator(".sabiat b", { hasText: "0:56" }).waitFor(); await press("歌う"); await button("ここからサビ").waitFor({ timeout: 15000 }); await page.waitForTimeout(4200); await shot("yt-mark"); await press("ここからサビ"); await page.locator(".finishcut").waitFor(); await shot("yt-finish");
   const hook = (await read("rpgSongs"))[0].hook; assert(hook > 31 && hook < 45 && spots.length === 2 && spots[1].at === hook, "押した所を覚える " + hook);
-  await page.waitForTimeout(1500); await press("戦いをやめる"); await enter(page, "好きな曲で戦う");
+  await page.waitForTimeout(1500); await press("一時停止"); await page.locator(".halt").waitFor(); await page.waitForTimeout(400); await press("戦いをやめる"); await enter(page, "好きな曲で戦う");
   await page.locator(".song", { hasText: "試験の曲" }).waitFor(); assert.match(await page.locator(".song", { hasText: "試験の曲" }).innerText(), /(燃える|はずむ|泣ける)歌[\s\S]*YouTube[\s\S]*サビ 0:[34]/); await shot("book");
   await press("やめる"); await page.locator(".rpg.menu, .town").first().waitFor();
   assert.equal(await laps(page), "", "歌っている間、文字が重ならない");
