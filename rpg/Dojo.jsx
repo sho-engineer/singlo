@@ -1,5 +1,5 @@
 // コブシ道場: 音程の稽古と技の稽古。お手本 → 自分の声の線 → 実測で合否
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowLeft, Volume2, Mic, Square, ChevronRight } from "lucide-react";
 import { Oops } from "./Oops";
 import { TECH_PATH, TECH_COLOR } from "../fx";
@@ -9,9 +9,9 @@ import { useTake } from "./take";
 import { amb } from "./amb";
 
 const VOICES = [["低め", 48], ["ふつう", 55], ["高め", 60]];
-export function Dojo({ save, onPass, onBelt, onBack, only, start, onNext }) {
+export function Dojo({ save, onPass, onBelt, onScene, onBack, only, start, onNext }) {
   const [id, setId] = useState(only || start || null), [exam, setExam] = useState(false);
-  if (exam) return <Exam save={save} onBelt={onBelt} onBack={() => setExam(false)} />;
+  if (exam) return <Exam save={save} onBelt={onBelt} onScene={onScene} onBack={() => setExam(false)} />;
   if (id) return <Lesson key={id} lesson={lessonOf(id)} save={save} onPass={onPass} onNext={onNext} onBack={() => (only ? onBack() : setId(null))} />;
   return (
     <div className="rpg dojo">
@@ -119,12 +119,12 @@ const NTH = ["一", "二", "三"], SAY = {
   1: ["届いておる。", "今日から、黄帯じゃ。"], 2: ["声に、芯が通ってきたの。", "緑帯を締めい。"], 3: ["もう、手本はいらんかもしれんの。", "茶帯じゃ。"], 4: ["黒帯は、終わりの印ではない。", "ここからが、稽古じゃ。"],
 };
 const Say = ({ of }) => <p className="saying"><span className="nb">「{SAY[of][0]}</span><span className="nb">{SAY[of][1]}」</span></p>;
-function Exam({ save, onBelt, onBack }) {
+function Exam({ save, onBelt, onScene, onBack }) {
   const [to] = useState(save.belt + 1), [tasks] = useState(() => examOf(save)), [at, setAt] = useState(-1), [up, setUp] = useState(false), // at = いまの稽古（-1 は始まる前）
     [voice] = useState(VOICES[localStorage.rpgVoice] ? +localStorage.rpgVoice : 1), { l, level } = tasks[Math.max(0, at)],
     { canvas, state, count, res, error, busy, start, stop, clear } = useTake({ l, level, base: VOICES[voice][1], shown: at >= 0, onDone: (r) => amb.se(r.passed ? "good" : "bad") }),
     last = at === tasks.length - 1, belt = BELTS[to], name = examName(to);
-  if (up) return <BeltUp to={to} hero={save.hero} onBack={onBack} />;
+  if (up) return <BeltUp to={to} hero={save.hero} onScene={onScene} onBack={onBack} />;
   const win = () => { onBelt(to); amb.se("win"); setUp(true); }, again = () => { clear(); setAt(-1); };
   if (at < 0) return (
     <div className="rpg dojo exam">
@@ -166,7 +166,8 @@ function Exam({ save, onBelt, onBack }) {
 }
 
 // 帯が変わる場面: 主人公の前で、新しい帯が結ばれる
-function BeltUp({ to, hero, onBack }) {
+function BeltUp({ to, hero, onScene, onBack }) {
+  useEffect(() => { onScene(true); return () => onScene(false); }, []); // 「手に入れた」の知らせは、この場面が終わってから出す
   return (
     <div className="rpg dojo beltup" style={{ "--old": BELTS[to - 1][2], "--belt": BELTS[to][2] }}>
       <Backdrop name="dojo" />

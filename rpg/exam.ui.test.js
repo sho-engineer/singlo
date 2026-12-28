@@ -21,7 +21,7 @@ const full = Object.fromEntries(LESSONS.map((l) => [l.id, 3])), name = Object.fr
 async function open(size, stars, belt, hero) {
   const [width, height] = size.split("x").map(Number), c = await browser.newContext({ viewport: { width, height }, locale: "ja-JP", serviceWorkers: "block", permissions: ["microphone"] }); await big(c);
   const p = await c.newPage(); p.on("pageerror", (e) => { throw e; }); await p.addInitScript(fakeMic);
-  await p.addInitScript(([stars, belt, hero]) => { sessionStorage.rpgMaker = 1; localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify({ v: 4, name: "ミナト", hero, at: 8, best: 8, xp: 200, stars, belt, won: { b1: true }, clues: ["clock"], items: ["mic0", "wear0", "wear2"], equip: { mic: "mic0", wear: "wear0" } }); }, [stars, belt, hero]);
+  await p.addInitScript(([stars, belt, hero]) => { sessionStorage.rpgMaker = 1; localStorage.rpgAgreed = "2026-12-25"; localStorage.rpg ??= JSON.stringify({ v: 4, name: "ミナト", hero, at: 8, best: 8, xp: 200, stars, belt, won: { b1: true }, clues: ["clock"], items: belt ? ["mic0", "wear0", "wear2"] : ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" } }); }, [stars, belt, hero]);
   await p.goto(BASE + "/app/"); await enter(p, "コブシ道場"); await p.locator(".belts").waitFor();
   const see = async (tag) => { await p.waitForTimeout(350); if (SHOT) await p.screenshot({ path: `${SHOT}/${size}-${tag}.png` }); assert.deepEqual(await p.evaluate(wrong), [], `${size} ${tag}`); };
   return { c, p, see, held: () => p.evaluate(() => JSON.parse(localStorage.rpg).belt) };
@@ -30,7 +30,7 @@ const press = (p, n) => p.getByRole("button", { name: n }).click();
 // 次に出る稽古に合う声を作って歌う。off = 外す高さ（半音）
 async function sing(p, off = 0) {
   const l = lessonOf(name[(await p.locator(".lesson h1").innerText()).replace(/\u200b/g, "").trim()]), n = +(await p.evaluate(() => localStorage.rpgVoice || 1)) && 55, t = 0.1 + modelSec(l) + 0.3 + 1.8;
-  await p.evaluate((v) => { window.sing = v; }, (l.notes || [[0, 8, 0]]).map(([a, d, q]) => [t + a + 0.02, d, n + q + off])); await p.getByRole("button", { name: /^(もう一度|歌う)$/ }).click(); return l;
+  await p.evaluate((v) => { window.sing = v; window.withBand = true; /* 声は、お手本の始まりに合わせて出す */ }, (l.notes || [[0, 8, 0]]).map(([a, d, q]) => [t + a + 0.02, d, n + q + off])); await p.getByRole("button", { name: /^(もう一度|歌う)$/ }).click(); return l;
 }
 const verdict = (p, l) => p.locator(".verdict").waitFor({ timeout: (listenSec(l, 2) + modelSec(l) + 8) * 1000 });
 async function rise(size, hero) { // 白帯 → 黄帯（一音を合わせる の一段と二段）
@@ -41,8 +41,8 @@ async function rise(size, hero) { // 白帯 → 黄帯（一音を合わせる �
   await press(p, "受け直す"); await press(p, "審査をはじめる");
   l = await sing(p); await p.getByText("あなたの番").waitFor({ timeout: 9000 }); await see("5-sing"); await verdict(p, l); await p.getByRole("heading", { name: /^合格/ }).waitFor(); await see("6-ok"); assert.equal(await held(), 0, "1つだけでは、まだ上がらない");
   await press(p, "次の稽古へ"); assert.equal(await p.locator(".verdict").count(), 0); l = await sing(p); await verdict(p, l); await p.getByRole("heading", { name: /^合格/ }).waitFor(); await press(p, "帯を受けとる");
-  await p.locator(".beltup").waitFor(); assert.equal(await held(), 1); await p.waitForTimeout(2600); await see("7-belt"); await press(p, "道場へもどる");
-  assert.equal(await p.locator(".belts .here b").innerText(), "黄帯"); assert.equal(await p.getByRole("button", { name: /審査を受ける/ }).count(), 0); await see("8-after"); await c.close();
+  await p.locator(".beltup").waitFor(); assert.equal(await held(), 1); await p.waitForTimeout(2600); await see("7-belt"); assert.equal(await p.locator(".gift").count(), 0, "帯の場面に、知らせを重ねない"); await press(p, "道場へもどる");
+  assert.equal(await p.locator(".belts .here b").innerText(), "黄帯"); assert.equal(await p.getByRole("button", { name: /審査を受ける/ }).count(), 0); await p.locator(".gift").waitFor(); await see("8-after"); await c.close();
 }
 async function black(size) { // 昇段審査は3つ。途中でやめても、帯はそのまま
   const { c, p, see, held } = await open(size, full, 3, "hero_f"); await press(p, "黒帯の審査を受ける"); await p.getByRole("heading", { name: "昇段審査" }).waitFor();
