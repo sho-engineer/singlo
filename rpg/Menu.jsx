@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronRight, Cloud, Footprints, Heart, List, Lock, LogIn, MessageSquare, MicVocal, NotebookPen, Save, SlidersHorizontal, Swords, UserRound } from "lucide-react";
 import { STEPS, EPISODES, MADE, CLUES, firstOf, lastOf } from "./story";
-import { BELTS, beltOf } from "./core";
+import { BELTS, canExam } from "./core";
 import { FREE } from "./poll";
 import { amb } from "./amb";
 import { useShop } from "./shop";
@@ -18,7 +18,7 @@ const VIEW = (step) => { const n = step.stage || step.bg; return PAINT[n] && !/^
 export function Menu({ save, step, started, sky, story, walked, mode, onMode, onGo, onEpisodes, onStatus, onSave, onSettings, onLogin, onFeedback, onShop, onBack, children }) {
   const shop = useShop(), suit = save.hero.slice(-1), now = MODES.find((m) => m[0] === mode), [views, setViews] = useState([mode]), first = useRef(null);
   const look = { story: [VIEW(step), save.hero], dojo: ["dojo", "shihan", 8], song: ["roof", "sing_" + suit], town: ["dawn", "stroll_" + suit] };
-  const say = { story: [story.line, story.go], dojo: [`いまは${BELTS[beltOf(save.stars).i][0]}。声の技をひとつずつ覚えます。`, "道場へ行く"], song: ["知っている歌なら何でも歌えます。ふたりでも遊べます。", "曲を選ぶ"], town: [walked ? "人と話したり、宝箱を探したり、町の外へ出たりできます。" : "第1話を進めると歩けるようになります。", "町を歩く"] };
+  const say = { story: [story.line, story.go], dojo: [`いまは${BELTS[save.belt][0]}。${canExam(save) ? `${BELTS[save.belt + 1][0]}の審査を受けられます。` : "声の技をひとつずつ覚えます。"}`, "道場へ行く"], song: ["知っている歌なら何でも歌えます。ふたりでも遊べます。", "曲を選ぶ"], town: [walked ? "人と話したり、宝箱を探したり、町の外へ出たりできます。" : "第1話を進めると歩けるようになります。", "町を歩く"] };
   useEffect(() => { first.current?.focus({ preventScroll: true }); }, []);
   const pick = (m) => { if (m === mode) return walked || m !== "town" ? go() : undefined; amb.se("click"); setViews([mode, m]); onMode(m); };
   const go = () => { amb.se("click"); onGo(mode); };

@@ -7,7 +7,7 @@ export const Face = ({ hero }) => <span className={"face " + hero}><img src={art
 export const Brush = () => <svg className="brush" viewBox="0 0 300 26" aria-hidden="true"><path d="M4 17C70 9 150 5 296 3c-70 5-130 9-190 17 52-5 98-7 150-8-50 4-92 7-128 13-18 1-22-2-8-5C74 20 40 21 4 17Z" /></svg>;
 // 場所ごとの絵 [横長の画面用, 縦長の画面用（なければ横長の絵を切り取る）]
 export const PAINT = {
-  street: ["bg-street", "stage-shop"], shop: ["bg-street", "stage-shop"], roof: ["bg-rain", "stage-rain"], dawn: ["bg-dawn", "stage-dawn"], under: ["bg-under", "stage-under"], deep: ["bg-deep", "stage-deep"],
+  street: ["bg-street", "stage-shop"], shop: ["bg-street", "stage-shop"], shops: ["bg-shops"], roof: ["bg-rain", "stage-rain"], dawn: ["bg-dawn", "stage-dawn"], under: ["bg-under", "stage-under"], deep: ["bg-deep", "stage-deep"],
   room: ["bg-room"], dojo: ["bg-dojo"], counter: ["bg-counter"], home: ["bg-home"], store: ["bg-store"], class: ["bg-class"], music: ["bg-music"], hall: ["bg-hall"], bath: ["bg-bath"],
   cape: ["bg-cape"], beach: ["bg-beach"], "m-kitchen": ["bg-home"], "m-hill": ["bg-hill-day"], "m-phone": ["bg-phone"], "m-yard": ["bg-yard"], "cg-phone": ["cg-phone"], "cg-drum": ["cg-drum"], seat_f: ["cg-seat_f"], seat_m: ["cg-seat_m"],
 };

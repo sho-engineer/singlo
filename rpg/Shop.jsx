@@ -13,7 +13,7 @@ const SONGS = [["title", "表紙"], ["town", "港町・雨"], ["town2", "港町�
 // [絵, 題, ひとこと]。まだ出ていない話の絵は入れない
 const ARTS = [["人物", [["hero_m", "ソラ"], ["hero_f", "ハル"], ["sing_m", "歌うソラ"], ["sing_f", "歌うハル"], ["lolo", "ロロ"], ["shihan", "コブシ師範"], ["riku", "陸"], ["ai", "藍"], ["mute", "サビどろぼう"]]],
   ["ノイズ", [["noise", "ノイズ"], ["foe-pair", "ふたつのノイズ"], ["foe-horn", "ラッパのノイズ"], ["foe-thirty", "三十年のノイズ"], ["foe-rope", "縄のノイズ"], ["foe-cymbal", "シンバルのノイズ"], ["foe-eight", "八つ目の穴"], ["foe-jelly", "くらげのノイズ"], ["foe-hand", "手のノイズ"], ["foe-lips", "閉じた口"]]],
-  ["景色", [["bg-street", "岸壁通り・雨"], ["bg-street-dry", "岸壁通り・雨あがり"], ["bg-shops", "商店街"], ["bg-counter", "店のカウンター"], ["bg-room", "5番ルーム"], ["bg-dojo", "道場"], ["bg-under", "高架下"], ["bg-beach-dry", "浜辺"], ["bg-cape-dry", "岬"], ["bg-hill-day", "丘"], ["bg-bath", "銭湯"], ["bg-dawn", "夜明けの港"]]]];
+  ["景色", [["bg-street", "夜明け横丁・雨"], ["bg-street-dry", "夜明け横丁・雨あがり"], ["bg-shops", "岸壁通り"], ["bg-counter", "店のカウンター"], ["bg-room", "5番ルーム"], ["bg-dojo", "道場"], ["bg-under", "高架下"], ["bg-beach-dry", "浜辺"], ["bg-cape-dry", "岬"], ["bg-hill-day", "丘"], ["bg-bath", "銭湯"], ["bg-dawn", "夜明けの港"]]]];
 const FAIL = { 409: "すでに受け取っている内容です。", 429: "しばらくしてから、もう一度お試しください。", 507: "この端末にコードを保存できません。ブラウザのプライベートモードを終了してから、お試しください。", 503: "いまは受けつけていません。" }, NET = "つながりませんでした。お金はかかっていません。もう一度お試しください。";
 
 export function Shop({ paid, onPaid, onBack, backLabel }) {

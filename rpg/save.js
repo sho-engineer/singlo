@@ -1,6 +1,7 @@
 // 進み具合の保存（この端末の中だけ）。前の版の保存も、今の場面の並びに合わせて引きつぐ
 import { STEPS, V1, V2, V3, firstOf } from "./story.js";
-export const EMPTY = { v: 4, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, help: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], learned: [], guess: {}, fav: null, last: null, voice: null, where: [], errands: {}, pal: "lolo", boxes: [], asked: 0 }; // asked = アンケートに答えた時（0 はまだ）
+import { beltOf } from "./core.js";
+export const EMPTY = { v: 4, name: "", hero: "hero_m", at: 0, best: 0, clues: [], stars: {}, damage: {}, help: {}, won: {}, xp: 0, coin: 0, items: ["mic0", "wear0"], equip: { mic: "mic0", wear: "wear0" }, tapes: [], foes: [], log: [], open: [], met: [], learned: [], guess: {}, fav: null, last: null, voice: null, where: [], errands: {}, pal: "lolo", boxes: [], asked: 0, belt: 0 }; // asked = アンケートに答えた時（0 はまだ）、belt = 審査に合格した帯
 export function upgrade(old) {
   const s = { ...EMPTY, ...old };
   // こわれた値は、はじめの値にもどす（形がちがうと、画面が止まるため）
@@ -12,6 +13,8 @@ export function upgrade(old) {
     if (old.v !== 3) s.damage = {}; // 敵の残りは、点数から割合に変わった
   }
   s.v = 4; s.best = Math.max(0, Math.min(STEPS.length, Math.floor(s.best))); s.at = Math.floor(s.at); if (!["hero_m", "hero_f"].includes(s.hero)) s.hero = EMPTY.hero;
+  // 帯: 審査ができる前から遊んでいる人は、そのときの段数の帯をそのまま持つ
+  { const most = beltOf(s.stars).i; s.belt = old.belt == null ? most : Math.max(0, Math.min(most, Math.floor(s.belt))); }
   // 新しい話が増えていたら、その頭から
   if (STEPS[s.best] && s.at === s.best - 1 && STEPS[s.best].ep !== STEPS[s.at].ep) s.at = s.best;
   s.at = Math.max(0, Math.min(STEPS.length - 1, s.at));

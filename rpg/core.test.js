@@ -4,7 +4,7 @@ import { SONGS, COUNT, kanaOf, lyric } from "./songs.js";
 import { STEPS, CLUES, WHO } from "./story.js";
 import { pagesOf } from "../phrase.js";
 import { triad } from "./band.js";
-import { strike, noteHit, battleAdvice, LESSONS, judge, modelAt, modelSec, listenSec, beltOf, BELTS, voiceLock, sameWord } from "./core.js";
+import { strike, noteHit, battleAdvice, LESSONS, judge, modelAt, modelSec, listenSec, beltOf, BELTS, canExam, examOf, examName, voiceLock, sameWord } from "./core.js";
 
 for (const s of Object.values(SONGS)) {
   assert.equal(pagesOf(s).length, s.lines.length, "1行が1フレーズ");
@@ -63,4 +63,18 @@ assert.deepEqual([...found].sort(), Object.keys(CLUES).sort(), "手がかりは�
 assert(STEPS.flatMap((x) => x.lines || []).every((l) => l[0] === "" || l[0] in WHO));
 assert.equal(BELTS[beltOf({}).i][0], "白帯");
 assert.equal(BELTS[beltOf(Object.fromEntries(LESSONS.map((l) => [l.id, 3]))).i][0], "黒帯");
+// 審査
+{
+  const full = Object.fromEntries(LESSONS.map((l) => [l.id, 3])), names = (t) => t.map((x) => x.l.id + x.level);
+  assert(!canExam({ belt: 0, stars: { one: 2 } }) && canExam({ belt: 0, stars: { one: 3 } }) && !canExam({ belt: 1, stars: { one: 3 } }) && !canExam({ belt: 4, stars: full }));
+  assert.deepEqual(names(examOf({ belt: 0, stars: { one: 3 } }, 0)), ["one0", "one1"], "1つだけ修めた人");
+  assert.deepEqual(names(examOf({ belt: 0, stars: { kobushi: 1, fall: 2 } }, 1)), ["fall0", "kobushi0"]);
+  for (let turn = 0; turn < 12; turn++) for (let belt = 0; belt < 4; belt++) {
+    const stars = belt === 3 ? full : { one: 2, step: 3, shakuri: 1, fall: 2 }, t = examOf({ belt, stars }, turn);
+    assert.equal(t.length, belt === 3 ? 3 : 2); assert.equal(new Set(t.map((x) => x.l.id)).size, t.length, "同じ稽古は重ならない");
+    assert(t.every((x) => x.level >= 0 && x.level < stars[x.l.id]), "合格したことのない段は出さない"); assert.equal(new Set(t.map((x) => x.l.course)).size, 2, "音程と技の両方");
+    if (belt === 3) assert(t[0].l.notes && t[1].l.id === "long" && t[2].l.need && t.every((x) => x.level === 2));
+  }
+  assert.equal(examName(3), "昇級審査"); assert.equal(examName(4), "昇段審査");
+}
 console.log("rpg core: ok");

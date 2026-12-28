@@ -10,7 +10,7 @@ import { FOES } from "../engine/songbattle";
 import { ITEMS, SLOTS, STAT, statsOf, levelOf, nameOf, HERO_NAME } from "./hero";
 import { current, compare, advise } from "./voice";
 import { CAST, known } from "./people";
-import { beltOf, BELTS } from "./core";
+import { BELTS } from "./core";
 import { loadTakes, dropTakes } from "./takes";
 import { CLUES, STEPS, EPISODES, MADE, firstOf } from "./story";
 import { SONGS } from "./songs";
@@ -150,7 +150,7 @@ export function Status({ save: kept, sky, onAccount, onBack, backLabel, onSave, 
           <small>{l.next ? <>次のレベルまで<wbr /><span className="nb">あと {l.next - l.into}</span></> : "最高レベルです"}</small>
           <dl>{Object.entries(STAT).map(([k, n]) => <div key={k}><dt>{n}</dt><dd>{st[k]}{st[k] !== was[k] && <em className={st[k] > was[k] ? "up" : "down"}>{st[k] > was[k] ? "+" : "−"}{Math.abs(st[k] - was[k])}</em>}</dd></div>)}</dl>
         </div></div>
-        <ul className="tally">{[["道場", BELTS[beltOf(save.stars).i][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
+        <ul className="tally">{[["道場", BELTS[save.belt][0]], ["祓ったノイズ", save.foes.length + Object.keys(save.won).filter((k) => save.won[k] && !k.startsWith("q")).length], ["手がかり", `${save.clues.length} / ${Object.keys(CLUES).length}`], ["テープ", `${save.tapes.length} / ${TAPES.length}`], ["歌った回数", save.log.length + save.open.length], ["夜光貨", save.coin]].map(([a, b]) => <li key={a}><small>{a}</small><b>{b}</b></li>)}</ul>
         {palsOf(save).length > 1 && <section><h2>となりで戦う仲間</h2><Pals save={save} onPal={(pal) => edit({ pal })} /></section>}
         <Items save={save} kept={kept} onEquip={(slot, id) => edit({ equip: { [slot]: id } })} ids={save.items} />
         <section><h2>主人公を変える</h2><Profile save={save} onProfile={edit} onEnter={press} /></section>

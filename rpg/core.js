@@ -133,3 +133,14 @@ export const sameWord = (text, answers) => { const n = (x) => x.normalize("NFKC"
 // 帯: 道場で取った星の合計で決まる（8稽古 × 3段 = 24）
 export const BELTS = [["白帯", 0, "#f4f1ea"], ["黄帯", 3, "#f3c63f"], ["緑帯", 8, "#3fae74"], ["茶帯", 15, "#8a5a3a"], ["黒帯", 24, "#17151c"]];
 export const beltOf = (stars) => { const n = Object.values(stars).reduce((a, b) => a + b, 0); return { n, i: BELTS.findLastIndex((b) => n >= b[1]) }; };
+// 審査: 段数がたまると、次の帯の審査を受けられる。一度に上がるのは、帯ひとつ。黄・緑・茶は昇級、黒は昇段
+export const canExam = (s) => s.belt < BELTS.length - 1 && beltOf(s.stars).i > s.belt;
+export const examName = (to) => (to === BELTS.length - 1 ? "昇段審査" : "昇級審査");
+// 出す稽古は、覚えたものの中から。段は、合格したことのある段まで（黄は一段、緑と茶は二段、黒は三段）。turn = 何回目か（受け直すと、顔ぶれが変わる）
+export function examOf({ belt, stars }, turn = Math.floor(Math.random() * 12)) {
+  const to = belt + 1, black = to === BELTS.length - 1, top = [0, 0, 1, 1, 2][to], have = (c) => LESSONS.filter((l) => l.course === c && stars[l.id] > 0), at = (list, k) => list[(turn + k) % list.length],
+    set = (l, level = Math.min(top, stars[l.id] - 1)) => ({ l, level }), pitch = have("pitch"), tech = have("tech");
+  if (black) { const p = pitch.filter((l) => l.notes); return [set(at(p, 0)), set(lessonOf("long")), set(at(tech, 0))]; }
+  if (pitch.length && tech.length) return [set(at(pitch, 0)), set(at(tech, 0))];
+  const all = [...pitch, ...tech]; return all.length > 1 ? [set(at(all, 0)), set(at(all, 1))] : [set(all[0], 0), set(all[0], 1)]; // 1つだけを三段まで修めた人は、その一段と二段
+}
