@@ -9,7 +9,7 @@ import { cardOf } from "./cards";
 import { loadSongs } from "./songbook";
 import { FIELDS, PEOPLE, TAPES, VIEWS, fieldOf, links, roads, lineOf, moreOf, whereIs, bossAt, loloAt, place, revive, lampsAt, textAt } from "./townmap";
 import { ERRANDS, XP, errandAt, stageOf, doing } from "./errands";
-import { clamp, gap, inside, route, stride, lens, tall, toward } from "./walk";
+import { beside, clamp, gap, inside, route, stride, lens, tall, toward } from "./walk";
 import { bring, puppet, sprite, walker, walkOf } from "./puppet";
 import { callOf } from "./people";
 import { Coming, Face, art } from "./ui";
@@ -63,7 +63,7 @@ export function Town({ save, n, rain, tune, goal, task, brief, chapter, away = [
   const way = useMemo(() => { const l = [fid], to = goal && place(goal).field; while (to && l.at(-1) !== to && l.length < 14) l.push(toward(roads, l.at(-1), to)); return l; }, [fid, goal]);
   const aim = items.find((x) => x.type === "goal") || items.find((x) => x.lead), dest = goal && place(goal).name, out = aim?.type === "exit", step1 = !aim ? "" : aim.type === "goal" ? `「${aim.name}」へ` : !out ? `「${aim.name}」の中へ` : field.room ? "外へ" : `${SIDE[aim.dir]}の「${aim.name}」へ`,
     route1 = !aim ? "" : aim.type === "goal" ? `「${aim.name}」のしるしが、目的地だよ。` : !out ? `${dest}は、「${aim.name}」の中だよ。` : field.room ? "いったん、外へ出よう。" : aim.name === dest || way.length === 2 ? `${dest}は、${SIDE[aim.dir]}の道の先だよ。` : `${dest}は、${SIDE[aim.dir]}の「${aim.name}」の先だよ。`;
-  live.current = { items, talk, menu, save, near, aim, led, dist: way.length, goal, fading: fading || !here, on: live.current.on };
+  live.current = { items, talk, menu, tip, save, near, aim, led, dist: way.length, goal, fading: fading || !here, on: live.current.on };
   useEffect(() => { live.current.on = true; return () => { live.current.on = false; }; }, []);
   useEffect(() => { townAsk(save.last); }, []);
   useEffect(() => { st.current.field = field; for (const id of links(field.id)) later(() => bring(picOf(fieldOf(id, dawn), !rain || FIELDS[id].room), "low")); }, [field, rain]); // となりの場面の絵は、先に読んでおく
@@ -106,7 +106,7 @@ export function Town({ save, n, rain, tune, goal, task, brief, chapter, away = [
     const s = st.current, H = tall(s.field.size, it.pos[1]);
     setMoved(true); setTalk(null);
     // 人のとなり（来た側。床がせまければ、反対側）に立つ
-    const side = Math.sign(s.pos[0] - it.pos[0]) || -1, beside = [side, -side].map((d) => clamp(s.field.floor, [it.pos[0] + d * H * 0.46, it.pos[1] + 5])), wide = (q) => Math.abs(q[0] - it.pos[0]) > H * 0.28, clear = (q) => !items.some((o) => o.person && o !== it && Math.abs(o.pos[0] - q[0]) < H * 0.36 && Math.abs(o.pos[1] - q[1]) < 90), to = it.person ? beside.find((q) => wide(q) && clear(q)) || beside.find(wide) || beside[0] : it.pos; // となりの人の前に、立たない
+    const side = Math.sign(s.pos[0] - it.pos[0]) || -1, both = [side, -side].map((d) => clamp(s.field.floor, [it.pos[0] + d * H * 0.46, it.pos[1] + 5])), wide = (q) => Math.abs(q[0] - it.pos[0]) > H * 0.28, clear = (q) => !items.some((o) => o.person && o !== it && Math.abs(o.pos[0] - q[0]) < H * 0.36 && Math.abs(o.pos[1] - q[1]) < 90), to = it.person ? both.find((q) => wide(q) && clear(q)) || both.find(wide) || both[0] : it.pos; // となりの人の前に、立たない
     s.finger = null;
     s.way = gap(s.pos, to) < 6 ? [] : route(s.field.floor, s.pos, to); s.then = it.key;
   }
@@ -224,7 +224,7 @@ export function Town({ save, n, rain, tune, goal, task, brief, chapter, away = [
         else if (e.foe) { ghost(g, e.foe.foeArt, x, y, T, quiet ? 0 : t + x, s.pos[0] < x ? -1 : 1); }
         else if (e.type === "box") chest(g, x, y, T / 340, e.open, quiet ? 0 : t + x);
         else if (e.me) {
-          if (mate) { const foe = !!L.talk?.foe, want = foe ? s.dir * 0.54 : 0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir); lx += (want - lx) * (quiet ? 1 : 0.07); ly += ((foe ? 0.94 : 0.52) - ly) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * ly, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999, mood: L.talk?.found ? "lolo_joy" : "" }); }
+          if (mate) { const foe = !!L.talk?.foe, want = foe ? s.dir * 0.54 : beside(0.4 * (by !== null ? -Math.sign(by) || 1 : s.face === "back" ? 1 : -s.dir), x - cx, vw, T); lx += (want - lx) * (quiet ? 1 : 0.07); ly += ((foe ? 0.94 : 0.52) - ly) * (quiet ? 1 : 0.07); puppet(g, "lolo", x + lx * T, y - T * ly, T * 0.3, { t, dir: 1, still: quiet, alpha: 0.999, mood: L.talk?.found ? "lolo_joy" : "" }); }
           if (s.face === "back") back(g, save.hero, x, y, T, s.step, going && !quiet); else if (!going || quiet || !walker(g, hero, x, y, T, s.step, s.dir)) puppet(g, hero, x, y, T, { t: going ? s.step / 18 : t, dir: s.dir, action: going && !quiet ? "walk" : "idle", still: quiet });
         } else {
           const z = T / 340, yy = y - 16 * z + (quiet ? 0 : Math.sin(t * 3 + x) * 3), l = g.createRadialGradient(x, yy, 2, x, yy, 62 * z), bell = e.type === "bell";
@@ -243,24 +243,39 @@ export function Town({ save, n, rain, tune, goal, task, brief, chapter, away = [
       if (it !== seen) { seen = it; setNear(it); }
       // 札: 人の頭の上・入口・道のさき。画面の外のものは、はしに寄せて矢印にする。重なるときは、上へずらす
       if (!!L.talk !== talked) { talked = !!L.talk; solidAt = 0; s.spots.clear(); } // 話しおわったら、待たずに置き直す
-      if (now - solidAt > 400) { solidAt = now; const o = c.current.getBoundingClientRect(); solid = [...box.current.querySelectorAll(".me-card, .town-top .ring, .goal, .howto, .found, .pad > *")].map((x) => { const r = x.getBoundingClientRect(); return [r.left - o.left - 4, r.top - o.top - 4, r.right - o.left + 4, r.bottom - o.top + 4]; }); const q = box.current.querySelector(".placard"), r = q && +getComputedStyle(q).opacity > 0.2 && document.createRange(); s.sign = null; if (r) { r.selectNodeContents(q); const z = r.getBoundingClientRect(); s.sign = [z.left - o.left - 4, z.top - o.top - 2, z.right - o.left + 4, z.bottom - o.top + 2]; } }
+      if (now - solidAt > 400) { solidAt = now; const o = c.current.getBoundingClientRect();
+        // 名前とミッションの札（と「手に入れた」の知らせ）が、立っている人の顔や体にかかるときは、横の空いた所へよける。横長の画面だけ（縦長では、頭より上にある）。場所の名前が出ている間は、重なるので動かさない
+        if (w > h) {
+          const cards = [...box.current.querySelectorAll(".me-card, .goal")].map((x) => { const r = x.getBoundingClientRect(), m = parseFloat(getComputedStyle(x).translate) || 0; return [r.left - o.left - m, r.top - o.top, r.right - o.left - m, r.bottom - o.top]; }).filter((r) => r[2] > r[0]), wide = Math.max(0, ...cards.map((r) => r[2]));
+          const folk = [[...s.pos, 0.17], ...L.items.filter((x) => x.person || x.foe).map((x) => [...x.pos, x.foe ? 0.3 : 0.17])].map(([x, y, q]) => { const T = tall(f.size, y) * k, X = (x - cx) * k, Y = (y - cy) * k; return [X - T * q, Y - T, X + T * q, Y - T * 0.36]; });
+          const hit = (d) => cards.reduce((n, [a, b, c, e]) => folk.reduce((m, [p, q, r, t]) => m + Math.max(0, Math.min(c + d, r) - Math.max(a + d, p) - 4) * Math.max(0, Math.min(e, t) - Math.max(b, q) - 4), n), 0);
+          const titled = box.current.querySelector(".placard")?.getAnimations?.().length > 0; let best = 0, low = titled ? 0 : hit(0); if (low && s.dodge && !hit(s.dodge)) best = s.dodge; else for (let d = 20; low && d + wide < w - 84; d += 20) { const n = hit(d); if (n < low * 0.7) { low = n; best = d; } }
+          if (best !== s.dodge) { s.dodge = best; box.current.parentElement.style.setProperty("--dodge", best + "px"); }
+        } else if (s.dodge) { s.dodge = 0; box.current.parentElement.style.removeProperty("--dodge"); }
+        solid = [...box.current.querySelectorAll(".me-card, .town-top .ring, .goal, .howto, .found, .pad > *")].map((x) => { const r = x.getBoundingClientRect(); return [r.left - o.left - 4, r.top - o.top - 4, r.right - o.left + 4, r.bottom - o.top + 4]; }); const q = box.current.querySelector(".placard"), r = q && +getComputedStyle(q).opacity > 0.2 && document.createRange(); s.sign = null; if (r) { r.selectNodeContents(q); const z = r.getBoundingClientRect(); s.sign = [z.left - o.left - 4, z.top - o.top - 2, z.right - o.left + 4, z.bottom - o.top + 2]; } }
       const face = (x, y, H, q) => { const X = (x - cx) * k, Y = (y - cy) * k, T = H * k; return [X - T * q, Y - T - 2, X + T * q, Y - T * 0.6]; }; // 顔に札をかけない（主人公は、立ち止まっているとき）
       const taken = [...solid, ...L.items.filter((x) => x.person).map((x) => face(...x.pos, tall(f.size, x.pos[1]), 0.12)), ...(s.way.length || s.finger || s.key[0] || s.key[1] ? [] : [face(...s.pos, tall(f.size, s.pos[1]), 0.13)])], byKey = new Map([...tags.current.children].map((x) => [x.dataset.key, x]));
       const still = !(s.way.length || s.finger || s.key[0] || s.key[1]), body = (x, y, H, q, top = 1, foot = 0) => [(x - cx) * k - H * k * q, (y - cy) * k - H * k * top, (x - cx) * k + H * k * q, (y - cy) * k - H * k * foot]; // 道の札は、立っている人の体やロロにも重ねない
-      const bodies = [...L.items.filter((x) => x.person).map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.15)), ...L.items.filter((x) => x.type === "box" || x.type === "tape").map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.16, 0.26)), ...(still ? [body(...s.pos, tall(f.size, s.pos[1]), 0.12)] : []), ...(still && mate ? [body(s.pos[0] + lx * tall(f.size, s.pos[1]), s.pos[1], tall(f.size, s.pos[1]), 0.13, 0.84, 0.46)] : [])];
+      const bodies = [...L.items.filter((x) => x.person).map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.2)), ...L.items.filter((x) => x.type === "box" || x.type === "tape").map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.16, 0.26)), ...(still ? [body(...s.pos, tall(f.size, s.pos[1]), 0.2)] : []), ...(still && mate ? [body(s.pos[0] + lx * tall(f.size, s.pos[1]), s.pos[1], tall(f.size, s.pos[1]), 0.13, 0.84, 0.46)] : [])];
       const folk = L.items.filter((x) => x.person).map((x) => body(...x.pos, tall(f.size, x.pos[1]), 0.21));
       for (const x of [...L.items].sort((a, b) => (a.key === seen ? -1 : b.key === seen ? 1 : RANK[a.type] - RANK[b.type]))) {
         const el = byKey.get(x.key);
         if (!el) continue;
         const T = tall(f.size, x.pos[1]), far = !(f.room || x.type === "exit" || x.type === "door" || x.type === "goal" || x.lead || x.errand), [ax, ay] = x.person || x.foe ? [x.pos[0], x.pos[1] - T - 24 / k] : x.at || (x.type === "exit" ? { d: [x.pos[0], 912], u: [x.pos[0], x.pos[1] - T * 0.75], l: [x.pos[0], x.pos[1] - T * 0.5], r: [x.pos[0], x.pos[1] - T * 0.5] }[x.dir] : [x.pos[0], x.pos[1] - T * (x.type === "box" ? 0.36 : 0.3)]);
-        const W = el.offsetWidth, Q = el.offsetHeight, px = (ax - cx) * k, py = (ay - cy) * k, off = px < -W * 0.2 ? -1 : px > w + W * 0.2 ? 1 : 0, X0 = Math.max(W / 2 + 8, Math.min(w - W / 2 - 8, px)), gone = (off && far) || (x.type === "box" && gap(x.pos, s.pos) > T * 1.3), show = (m) => { if (el.dataset.off !== m) el.dataset.off = m; }; // 宝箱の札は、近くまで行ってから
+        const W = el.offsetWidth, Q = el.offsetHeight, px = (ax - cx) * k, py = (ay - cy) * k, off = px < -W * 0.2 ? -1 : px > w + W * 0.2 ? 1 : 0, X0 = Math.max(W / 2 + 8, Math.min(w - W / 2 - 8, px)), gone = (off && far) || (x.type === "box" && gap(x.pos, s.pos) > T * 1.3) || (L.tip && w < 360 && h < 620 && !x.person && !x.lead && !/goal|exit|foe/.test(x.type)), show = (m) => { if (el.dataset.off !== m) el.dataset.off = m; }; // 宝箱の札は、近くまで行ってから。とても小さい画面では、ロロが道を教えている間、行き先のほかの札をしまう
         if (gone) { show("far"); el.style.transform = `translate(${(X0 - W / 2).toFixed(1)}px, ${Math.max(8, Math.min(h - Q - 10, py - Q / 2)).toFixed(1)}px)`; continue; }
         let X = X0, Y = Math.max(Q / 2 + 8, Math.min(h - Q / 2 - 10, py)); const Y0 = Y;
         const wall = x.key === seen && s.sign ? [...taken, s.sign] : taken, hit = (y) => wall.find(([a, b, c, d]) => X + W / 2 > a && X - W / 2 < c && y + Q / 2 > b && y - Q / 2 < d);
-        if (x.type === "exit" && /[lr]/.test(x.dir)) { const free = (y) => y > Q / 2 + 6 && y < h - Q / 2 - 8 && ![...taken, ...bodies].some(([a, b, c, d]) => X + W / 2 > a && X - W / 2 < c && y + Q / 2 > b && y - Q / 2 < d); for (let m = 0; m < 300; m += 6) { const y = free(Y + m) ? Y + m : free(Y - m) ? Y - m : null; if (y !== null) { Y = y; break; } } }
+        let set = false; if (x.type === "exit" && /[lr]/.test(x.dir)) { const free = (y) => y > Q / 2 + 6 && y < h - Q / 2 - 8 && ![...taken, ...bodies].some(([a, b, c, d]) => X + W / 2 > a && X - W / 2 < c && y + Q / 2 > b && y - Q / 2 < d); for (let m = 0; m < 300; m += 6) { const y = free(Y + m) ? Y + m : free(Y - m) ? Y - m : null; if (y !== null) { Y = y; set = true; break; } } }
         for (let m = 0, dir = -1, q; m < 14 && (q = hit(Y)); m++) { Y = dir < 0 ? q[1] - Q / 2 - 1 : q[3] + Q / 2 + 1; if (Y < Q / 2 + 6) { dir = 1; Y = q[3] + Q / 2 + 1; } }
         // 上下にずらすだけでは置けないときや、遠くまで飛んでしまうとき（低い画面）は、もとの場所にいちばん近い空きを、横にも探す
-        if (hit(Y) || Y > h - Q / 2 - 6 || Math.abs(Y - Y0) > 96) { let best = null; for (let v = Q / 2 + 8; v < h - Q / 2 - 8; v += 8) for (let u = W / 2 + 8; u <= w - W / 2 - 8; u += 12) { const over = ([a, b, c, d]) => u + W / 2 > a && u - W / 2 < c && v + Q / 2 > b && v - Q / 2 < d, z = Math.hypot(u - X0, v - Y0) + (bodies.some(over) ? 60 : 0); if ((!best || z < best[0]) && !wall.some(over)) best = [z, u, v]; } if (best) [, X, Y] = best; }
+        if (hit(Y) || Y > h - Q / 2 - 6 || (!set && Math.abs(Y - Y0) > 96)) { let best = null; for (let v = Q / 2 + 8; v < h - Q / 2 - 8; v += 8) for (let u = W / 2 + 8; u <= w - W / 2 - 8; u += 12) { const over = ([a, b, c, d]) => u + W / 2 > a && u - W / 2 < c && v + Q / 2 > b && v - Q / 2 < d, z = Math.hypot(u - X0, v - Y0) + (bodies.some(over) ? 60 : 0); if ((!best || z < best[0]) && !wall.some(over)) best = [z, u, v]; } if (best) [, X, Y] = best; }
+        // 立っている人・主人公・ロロの体にかかる札は、すぐ近く（なにの札か分かる所）で、いちばんかからない所へよける
+        if (!x.person && !x.foe) {
+          const lap = (u, v) => bodies.reduce((n, [a, b, c, d]) => { const m = Math.min(u + W / 2, c) - Math.max(u - W / 2, a); return m > 2 && v + Q / 2 > b + 2 && v - Q / 2 < d - 2 ? n + m : n; }, 0), now0 = lap(X, Y);
+          if (now0) { const R = x.key === seen || (x.type === "exit" && !set) || (x.type === "door" && h < 360) ? 126 : 62; let best = [2 * now0, X, Y]; for (let v = R > 62 ? -96 : -48; v <= (R > 62 ? 96 : 48); v += 8) for (let u = -R; u <= R; u += 6) { const far = Math.hypot(u, v), m = X + u, n = Y + v; if (far > R || far >= best[0] || m - W / 2 < 8 || m + W / 2 > w - 8 || n - Q / 2 < 8 || n + Q / 2 > h - 8 || wall.some(([a, b, c, d]) => m + W / 2 > a && m - W / 2 < c && n + Q / 2 > b && n - Q / 2 < d)) continue; const z = far + 2 * lap(m, n); if (z < best[0] - 1) best = [z, m, n]; } [, X, Y] = best; }
+          if (now0 && x.key !== seen && !x.lead && /spot|tape|box/.test(x.type) && lap(X, Y) > 24) { show("far"); el.style.transform = `translate(${(X - W / 2).toFixed(1)}px, ${(Y - Q / 2).toFixed(1)}px)`; continue; } // どこへ置いても人にかかる小物の札は、主人公が動くまでしまう
+        }
         // 人の体に、はしだけがかかる札は、横へ少しよける
         if (!x.person && !x.foe) for (const [a, b, c, d] of folk) { if (X + W / 2 <= a || X - W / 2 >= c || Y + Q / 2 <= b || Y - Q / 2 >= d) continue; const l = X + W / 2 - a, r = c - X + W / 2, go = l < r ? -l - 2 : r + 2, was = X; if (Math.abs(go) > 44) continue; X += go; if (X - W / 2 < 6 || X + W / 2 > w - 6 || hit(Y)) X = was; }
         const [a1, b1, c1, d1] = (x.key !== seen && s.sign) || []; show(X + W / 2 > a1 && X - W / 2 < c1 && Y + Q / 2 > b1 && Y - Q / 2 < d1 ? "far" : String(off)); // 地名が出ている間は、そこにかかる札を待たせる
@@ -271,7 +286,8 @@ export function Town({ save, n, rain, tune, goal, task, brief, chapter, away = [
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); save1(); };
+    const home = box.current.parentElement;
+    return () => { cancelAnimationFrame(raf); home.style.removeProperty("--dodge"); s.dodge = 0; save1(); };
   }, [n, save.hero, mate, rain]);
   const meet1 = useRef(); meet1.current = meet;
 
@@ -323,7 +339,7 @@ export function Town({ save, n, rain, tune, goal, task, brief, chapter, away = [
         <p className={"placard" + (talk ? " hush" : "")} key={fid} role="status">{field.name}</p>
         {won && <p className="found" role="status">寄り道「{won}」を終えた　経験値 +{XP}</p>}
         {tip && !talk && mate && (task && aim ? <button className="howto lolotip" onClick={guide} disabled={tip === "led"}><img src={art("lolo")} alt="ロロ" /><span role="status">{tip === "led" ? "こっちだよ。ついてきて！" : <>{!moved ? <span className="walkword">行きたい場所を押すと、歩けるよ。</span> : tip === "back" ? <span className="walkword">目的地から、はなれてるよ。</span> : ""}{route1}</>}{tip !== "led" && <em>案内してもらう</em>}</span></button>
-          : !moved ? <p className="howto lolotip"><img src={art("lolo")} alt="ロロ" /><span>行きたい場所を押すと、歩けるよ。</span></p> : chapter?.go && tip === "rest" ? <p className="howto lolotip"><img src={art("lolo")} alt="ロロ" /><span>上の「{chapter.text}」を押すと、話が進むよ。</span></p> : null)}
+          : !moved ? <p className="howto lolotip"><img src={art("lolo")} alt="ロロ" /><span>行きたい場所を押すと、歩けるよ。</span></p> : chapter?.go && tip === "rest" ? <p className="howto lolotip"><img src={art("lolo")} alt="ロロ" /><span>上の<span className="nb">「{chapter.text}」を</span>押すと、<span className="nb">話が進むよ。</span></span></p> : null)}
         {talk ? (
           <>
             {last && talk.asks && <div className={"asks" + (talk.foe ? " duo" : "")}>{talk.asks.map(([a, f]) => <button key={a} onClick={f}>{a}</button>)}</div>}

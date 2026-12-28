@@ -42,6 +42,11 @@ export function stride(pos, way, dist) {
   }
   return [pos, way];
 }
+// 主人公のどちらの肩にロロを出すか（横のずれ。背の高さの何倍か）。画面の外へ出る分は内側に寄せ、寄せると主人公の背中に隠れるなら、反対の肩へ。x = 画面の左はしから主人公まで、wide = 画面の幅
+export function beside(want, x, wide, T, half = 0.15) {
+  const hold = (q) => Math.max(half - x / T, Math.min((wide - x) / T - half, q)), near = hold(want), far = hold(-want), side = Math.sign(want);
+  return near * side >= 0.26 ? near : far * -side > near * side ? far : near;
+}
 // その奥行きに立つ人の背の高さ
 export const tall = ([y1, h1, y2, h2], y) => h1 + ((h2 - h1) * (y - y1)) / (y2 - y1);
 // from から to へ行くとき、つぎに入る場所

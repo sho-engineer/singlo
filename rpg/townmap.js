@@ -1,5 +1,5 @@
 // 凪ヶ浦の町: 歩ける場面・人・落とし物。進みの数 n（save.js の progress）で、せりふ・居場所・灯りが変わる
-import { clamp } from "./walk.js";
+import { clamp, tall } from "./walk.js";
 // 1つの場面。座標は絵の中の位置（高さ1024）。floor = 歩ける床、size = [奥のy, 背の高さ, 手前のy, 背の高さ]、flip = 絵を左右逆に使う（座標は、もとの絵のまま書く）
 // exits = [行き先, x, y, 向き（l r u d）, 札の位置, その場面のあとに開く]、spots = 調べる所・入口（x, y は立つ位置、at は札の位置）
 const ALLEY = { w: 1536, floor: [[590, 870], [965, 870], [945, 780], [925, 700], [900, 612], [830, 612], [760, 660], [690, 700], [650, 780]], size: [680, 262, 870, 402] }, DOOR = { x: 742, y: 700, at: [716, 470] };
@@ -96,7 +96,7 @@ export const VIEWS = { karaoke: "karaoke", dojo: "dojo", craft: "craft", library
 // 左右を逆に使う絵は、ここで座標も逆にする。朝焼けのときは、床も変わる
 export function fieldOf(id, dawn) {
   const f = FIELDS[id], g = { ...f, ...(dawn && f.dawn) }, X = (x) => (f.flip ? f.w - x : x), S = { l: "r", r: "l" }, on = (x, y) => clamp(floor, [X(x), y]);
-  const floor = g.floor.map(([x, y]) => [X(x), y]);
+  const floor = g.floor.map(([x, y]) => { const half = 0.21 * tall(g.size, y); return [X(Math.max(half, Math.min(f.w - half, x))), y]; }); // 絵のはしに立っても、体が切れない所まで
   return { ...g, id, floor, on, exits: f.exits.map(([to, x, y, d, at, after]) => ({ to, pos: on(x, y), dir: (f.flip && S[d]) || d, at, after })), spots: f.spots.map((s) => ({ ...s, pos: on(s.x, s.y), at: [X(s.at[0]), s.at[1]] })) };
 }
 export const links = (id) => [...FIELDS[id].exits.map((e) => e[0]), ...FIELDS[id].spots.filter((s) => s.go).map((s) => s.go)];

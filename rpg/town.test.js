@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { FIELDS, PLACES, PEOPLE, TAPES, VIEWS, fieldOf, links, place, whereIs, lineOf, moreOf, bossAt, textAt, loloAt, lampsAt } from "./townmap.js";
 import { ERRANDS, XP, errandAt, stageOf, doing, finished } from "./errands.js";
-import { inside, clamp, route, stride, gap, tall, toward, DEEP } from "./walk.js";
+import { inside, clamp, route, stride, gap, tall, toward, DEEP, beside, lens } from "./walk.js";
 import { STEPS } from "./story.js";
 import { BOXES, OUT, outOf, outAt, calm } from "./outside.js"; import { ITEMS } from "./hero.js"; import { hintsFor } from "./jpop.js"; import { roads } from "./townmap.js";
 import { EMPTY, upgrade } from "./save.js";
@@ -59,4 +59,8 @@ for (const x of OUT) {
 // 入った所で、手前の主人公に、人がすっぽり隠れない（体の幅の半分より多くは重ならない）
 for (const id of ids) for (const n of NS) { const f = fieldOf(id, n === 4), from = [...f.exits.map((e) => [e.pos[0] + (e.dir === "l" ? 90 : e.dir === "r" ? -90 : 0), e.pos[1] + (e.dir === "u" ? 30 : e.dir === "d" ? -45 : 0)]), ...f.spots.filter((x) => x.go || x.view).map((x) => x.pos)];
   for (const p of PEOPLE) { const w = whereIs(p, n); if (w?.[0] !== id) continue; const at = f.on(w[1], w[2]); for (const q of from) { const wide = 0.13 * (tall(f.size, q[1]) + tall(f.size, at[1])); assert(at[1] >= q[1] || q[1] - tall(f.size, q[1]) > at[1] || Math.abs(at[0] - q[0]) > wide / 2, `${id} ${n}: 入ると ${p.id} が主人公のうしろに隠れる`); } } }
+// どの画面でも、絵のはしに立った主人公は体が切れず、ロロは画面の中にいて、主人公の背中にも隠れない
+for (const id of ids) for (const dawn of FIELDS[id].dawn ? [false, true] : [false]) { const f = fieldOf(id, dawn);
+  for (const [w, h] of [[320, 568], [390, 664], [390, 844], [768, 1024], [568, 320], [844, 390], [1280, 720], [1920, 1080]]) { const [k] = lens(w, h, f.w), wide = w / k;
+    for (const [px, y] of f.floor) for (const want of [-0.4, 0.4]) { const T = tall(f.size, y), x = px - Math.max(0, Math.min(f.w - wide, px - wide / 2)), q = beside(want, x, wide, T); assert(px - 0.205 * T >= -1 && px + 0.205 * T <= f.w + 1, `${id}: はしで主人公が切れる`); assert(x + (q - 0.145) * T >= 0 && x + (q + 0.145) * T <= wide && Math.abs(q) >= 0.2, `${id} ${w}x${h}: ロロが切れるか隠れる ${q}`); } } }
 console.log("town ok");

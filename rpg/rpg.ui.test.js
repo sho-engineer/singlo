@@ -188,7 +188,7 @@ try {
       const s = await read(), book = (await read("rpgSongs")).find((x) => x.title === "小さな恋のうた");
       assert(s.open.length === 1 && s.open[0].name === book.title && !("total" in s.open[0]) && !s.log.length, "自分の歌は、音程の記録と混ぜない");
       const taught = await page.evaluate(() => window.taught), knows = await read("rpgTaught"); console.log("ロロが教えたこと", JSON.stringify(taught), JSON.stringify(knows));
-      assert(knows.includes("hit") && taught.some((t) => t.includes("声が攻撃になるよ")), "はじめて届いたときに、教える"); if (taught.some((t) => t.includes("歌いつづけて"))) assert(taught.some((t) => /盾になった|とぎれた|かわした|ひるんだ/.test(t)), "防げたか、防げなかったかを、伝える");
+      assert(knows.includes("hit") && taught.some((t) => t.includes("声が攻撃になるよ")), "はじめて届いたときに、教える"); if (taught.some((t) => t.includes("歌いつづけて"))) assert(taught.some((t) => /盾になった|とぎれた|かわした|ひるんだ/.test(t)), "防げたか、防げなかったかを、伝える"); if (knows.includes("guard") && taught.some((t) => /防げる/.test(t))) assert(taught.some((t) => /盾になった|とぎれた/.test(t)), "見えないうちに、教えたことにしない");
       assert(book.hue === "wind" && book.n >= 1 && book.keep >= 1 && book.to.includes(step.enemy), JSON.stringify(book));
     } else if (step.id === "b2" || step.id === "e2b2") {
       const title = step.id === "b2" ? "桃太郎" : "あめふり", song = CLASSICS.find((s) => s.title === title);
@@ -248,7 +248,8 @@ try {
     if (!walked && step.ep === 1) { walked = true; await walk(); }
     // 案内してもらうと、ロロについて歩くだけで、目的地に着く
     if (step.id === "gate") { await tip.click(); await page.locator(".lolotip", { hasText: /ついてきて/ }).waitFor({ timeout: 9000 }); await shot("led"); }
-    else { await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); } await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.replace(/\u200b/g, "").includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 45000 }); await shot(`goal-${step.id}`); await page.locator(".pad .go").click();
+    else { await press("町の案内"); await page.locator(".townmap").waitFor(); await shot("map"); await page.locator(".townmap .goal").click(); } await page.waitForFunction(() => document.querySelector(".pad .go")?.textContent.replace(/\u200b/g, "").includes("進む") && !document.querySelector(".is-fading"), null, { timeout: 45000 }); await shot(`goal-${step.id}`);
+    await Promise.any([page.locator(".pad .go").click(), page.locator(".town").waitFor({ state: "detached", timeout: 30000 })]); // 押す前に、案内で着いて、自動で先へ進むこともある
   }
 
   // ── 通しで遊ぶ ──

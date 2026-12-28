@@ -1432,3 +1432,8 @@ html:has(.rpg) { touch-action: manipulation; overscroll-behavior-y: contain; } h
 @media (max-height: 620px) and (max-aspect-ratio: 9/10) { .beltup .obi { height: 34px; margin-bottom: -12px; } .beltup .obi svg { width: 78px; } .beltup .won { padding-top: 60px; padding-bottom: 14px; gap: 4px; } .beltup .won h1 { font-size: 42px; } .beltup .h { top: 9svh; } .rpg.exam .lesson:has(> .verdict) .graph canvas { height: 72px; } .rpg.exam .lesson { gap: 9px; } }
 @media (max-width: 340px) and (max-aspect-ratio: 9/10) { .rpg.exam .lesson .acts > button:not(.go) svg { display: none; } }
 .bg-shops > i { background-position: 38% 50%; }
+/* とても小さい画面: ロロの案内は2行までにして、主人公の頭にかけない */
+@media (max-width: 374px) and (max-height: 620px) { .rpg .town-ui .lolotip em { display: inline-block; margin: 0 0 0 0.7em; font-size: 13.5px; } .rpg .town-ui .lolotip > span { text-wrap: wrap; } }
+/* 横長の画面: 名前とミッションの札は、立っている人にかかるとき、横へよける（Town.jsx の --dodge） */
+.town .me-card, .town .town-ui .goal, .town ~ .gift { translate: var(--dodge, 0px); transition: translate 0.3s; }
+@media (prefers-reduced-motion: reduce) { .town .me-card, .town .town-ui .goal, .town ~ .gift { transition: none; } }

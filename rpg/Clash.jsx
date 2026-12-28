@@ -33,10 +33,19 @@ export class Clash {
     if (!this.queue.length) this.me = b.me;
     // busy = 帯がかくれている間（合図や、本音の文）。見えないうちに、教えたことにしない
     const free = !b.kneel && !b.lost && !b.warn && !this.queue.length && now > (this.say?.till || 0) && !this.busy;
-    if (free && this.hitAt && now - this.hitAt < 3500 && this.coach.needs("hit")) { this.hitAt = 0; this.coach.done("hit"); this.tell(...LESSON.hit, 2400, "mate"); }
-    else if (free && this.wait) { const { words, at } = this.wait; this.wait = null; if (now - at < 12000) this.tell(...words); }
+    // はじめて防げたときのひとことは、帯に見えている時間がたりるまで、教えたことにしない（かくれたり、次の知らせに消されたりしたら、もう一度言う）
+    const o = this.praise;
+    if (o) {
+      if (!this.busy && this.say?.id === o.id && now < this.say.till) o.seen += Math.min(200, Math.max(0, now - (o.last ?? now)));
+      o.last = now;
+      if (o.seen >= 1400) { this.praise = null; this.coach.done("guard"); b.slow = false; }
+      else if (now - o.at > 9000) this.praise = null; // 時間がたちすぎたら、次に防げたときに言う
+      else if (free) { this.tell(...LESSON.guard, 2200, "good mate"); o.id = this.id; }
+    }
+    if (free && !this.praise && this.hitAt && now - this.hitAt < 3500 && this.coach.needs("hit")) { this.hitAt = 0; this.coach.done("hit"); this.tell(...LESSON.hit, 2400, "mate"); }
+    else if (free && !this.praise && this.wait) { const { words, at } = this.wait; this.wait = null; if (now - at < 12000) this.tell(...words); }
     // 力が満ちたのに、まだ一度も必殺技を出していない人には、間をおいて、もう一度知らせる
-    else if (b.ready && free && this.coach.needs("fin") && (this.hint?.() ?? true) && this.called < 3 && now - (this.calledAt || -1e6) > 9000) { this.called++; this.calledAt = now; this.tell(...LESSON.fin, 2600, "best"); }
+    else if (b.ready && free && !this.praise && this.coach.needs("fin") && (this.hint?.() ?? true) && this.called < 3 && now - (this.calledAt || -1e6) > 9000) { this.called++; this.calledAt = now; this.tell(...LESSON.fin, 2600, "best"); }
     // 倒れそうなときの、心臓の音
     if (!b.lost && (b.kneel || b.me <= b.max * DANGER) && now - this.pulse > (b.kneel ? 640 : 1050)) { this.pulse = now; this.se.play("heart", { vol: b.kneel ? 1 : 0.7 }); }
     return due;
@@ -69,7 +78,7 @@ export class Clash {
     let say = SAY[e.kind];
     if (this.coach.needs("guard") && ["guard", "parry", "hit", "crit"].includes(e.kind)) { // はじめて防げるまで
       const ok = e.kind === "guard" || e.kind === "parry";
-      say = ok ? [...LESSON.guard, 2200, "good mate"] : [LESSON.miss, say[1], 1700, "bad"]; ok ? this.coach.done("guard") : this.coach.tried("guard"); this.bout.slow = this.coach.needs("guard");
+      say = ok ? [...LESSON.guard, 2200, "good mate"] : [LESSON.miss, say[1], 1700, "bad"]; if (ok) this.praise = { at: now, seen: 0, id: this.id + 1 }; else { this.praise = null; this.coach.tried("guard"); } this.bout.slow = this.coach.needs("guard");
     }
     if (e.kind === "aid") { const p = PALS[e.by]; this.say = { id: ++this.id, text: [p.name + "の", p.big], n: 0, till: now + 1700, tone: "best", by: e.by, after: { lolo: "歌の力がたまった", riku: `${e.move || "技"}を止めた`, ai: "声が戻った" }[e.by] }; }
     if (say) this.say = { id: ++this.id, text: say.slice(0, 2).map((x) => x.replace("{foe}", this.foe).replace("{move}", e.move || "")), n: e.n || 0, till: now + say[2], tone: say[3] };
